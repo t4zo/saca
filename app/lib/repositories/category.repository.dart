@@ -1,24 +1,19 @@
 import 'package:dio/dio.dart';
 import 'package:saca/models/category.model.dart';
 import 'package:saca/models/user.model.dart';
-import 'package:saca/settings.dart';
+import 'package:saca/services/http.service.dart';
 
 class CategoryRepository {
-  Dio dio;
-  String baseUrl;
+  HttpService _httpService;
 
   CategoryRepository() {
-    this.baseUrl = '$API_URL/categories';
-    this.dio = Dio(
-      BaseOptions(
-        baseUrl: this.baseUrl,
-      ),
-    );
+    _httpService = HttpService();
+    _httpService.dio.options.baseUrl += '/categories';
   }
 
   Future<List<Category>> getAllHome() async {
     try {
-      Response response = await this.dio.get('');
+      Response response = await _httpService.dio.get('');
 
       if (response.statusCode == 200) {
         var categories = (response.data as List)
@@ -36,14 +31,10 @@ class CategoryRepository {
   }
 
   Future<List<Category>> getAll(User user) async {
-    try {
-      Response response = await Dio(
-        BaseOptions(
-          headers: {'Authorization': 'Bearer ${user.token}'},
-        ),
-      ).get(
-        '${this.baseUrl}/${user.id}',
-      );
+    try {  
+      _httpService.addToken(user.token);
+      
+      Response response = await _httpService.dio.get('/${user.id}');
 
       if (response.statusCode == 200) {
         var categories = (response.data as List)

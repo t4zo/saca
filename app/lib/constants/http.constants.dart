@@ -3,5 +3,5 @@ class HttpConstants {
 
   // static const API_URL = 'http://10.0.2.2:5800/v2';
   // static const API_URL = 'http://***REMOVED***:5500/v2';
-  static const API_URL = 'https://saca.t4zo.com/saca/v2';
+  static const API_URL = 'https://saca.t4zo.com/v2';
 }

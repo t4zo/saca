@@ -34,7 +34,7 @@ class _SignUpScreenView extends State<SignUpView> {
             child: Container(
               height: MediaQuery.of(context).size.height - MediaQuery.of(context).padding.top - 56,
               child: Consumer(builder: (context, watch, child) {
-                // final _userStateNotifier = watch(userStateNotifier.state);
+                // final _userStateNotifier = watch(userNotifier.state);
                 return Column(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: <Widget>[
@@ -60,7 +60,7 @@ class _SignUpScreenView extends State<SignUpView> {
                                 if (value.isEmpty) return 'Por favor, informe seu nome';
                                 return null;
                               },
-                              onSaved: (value) => signUpViewModel.username = value,
+                              onSaved: (value) => signUpViewModel.username = value.trim(),
                             ),
                             SizedBox(
                               height: 10,
@@ -75,7 +75,7 @@ class _SignUpScreenView extends State<SignUpView> {
                                 if (value.isEmpty) return 'Por favor, informe seu email';
                                 return null;
                               },
-                              onSaved: (value) => signUpViewModel.email = value,
+                              onSaved: (value) => signUpViewModel.email = value.trim(),
                             ),
                             SizedBox(
                               height: 10,
@@ -96,7 +96,7 @@ class _SignUpScreenView extends State<SignUpView> {
                                 if (value != _confirmPasswordController.text) return 'Senhas não conferem';
                                 return null;
                               },
-                              onSaved: (value) => signUpViewModel.password = value,
+                              onSaved: (value) => signUpViewModel.password = value.trim(),
                             ),
                             SizedBox(
                               height: 10,
@@ -114,20 +114,20 @@ class _SignUpScreenView extends State<SignUpView> {
                                 if (value != _passwordController.text) return 'Senhas não conferem';
                                 return null;
                               },
-                              onSaved: (value) => signUpViewModel.confirmPassword = value,
+                              onSaved: (value) => signUpViewModel.confirmPassword = value.trim(),
                             ),
                           ],
                         ),
                       ),
                     ),
-                    RaisedButton(
+                    ElevatedButton(
                         child: Text('Registrar'),
-                        elevation: 2,
-                        color: Theme.of(context).primaryColor,
-                        textColor: Theme.of(context).primaryTextTheme.headline6.color,
+                        // elevation: 2,
+                        // color: Theme.of(context).primaryColor,
+                        // textColor: Theme.of(context).primaryTextTheme.headline6.color,
                         onPressed: () async {
                           await _handleSignUpAsync();
-                          if (context.read(userStateNotifier).isAuthenticated()) {
+                          if (context.read(userNotifier).isAuthenticated()) {
                             return Navigator.pushNamed(context, CategoriesView.routeName);
                           }
                         }),
@@ -152,7 +152,7 @@ class _SignUpScreenView extends State<SignUpView> {
     if (response.isEmpty) {
       await sessionStore.signInAsync(SignInViewModel(email: signUpViewModel.email, password: signUpViewModel.password));
     } else {
-      Scaffold.of(context).showSnackBar(SnackBar(content: Text(response)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(response)));
     }
   }
 }

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:saca/constants/application.constants.dart';
-import 'package:saca/constants/services.constants.dart';
 import 'package:saca/models/image.model.dart' as Images;
 import 'package:saca/providers.dart';
 import 'package:saca/widgets/create_update_image.modal.dart';
@@ -50,7 +49,7 @@ class _ImagesViewState extends State<ImagesView> {
                         onTap: () => _ttsService.speak(_categoryNotifier.images[i].name),
                         onDoubleTap: () => _showBottomSheetAsync(_categoryNotifier.images[i]),
                         child: GridTile(
-                          child: Image.network('${ServicesConstants.CLOUDINARY_URL}/${_categoryNotifier.images[i].url}'),
+                          child: Image.network(_categoryNotifier.images[i].url),
                           footer: LayoutBuilder(
                             builder: (BuildContext context, BoxConstraints constraints) => Container(
                               padding: const EdgeInsets.symmetric(horizontal: 15),
@@ -75,7 +74,7 @@ class _ImagesViewState extends State<ImagesView> {
               );
             }),
       ),
-      floatingActionButton: context.read(userStateNotifier).isAuthenticated()
+      floatingActionButton: context.read(userNotifier).isAuthenticated()
           ? FloatingActionButton(
               tooltip: 'Adicionar Imagem',
               onPressed: _showBottomSheetAsync,
@@ -110,14 +109,14 @@ class _ImagesViewState extends State<ImagesView> {
               title: const Text('Remover Imagem'),
               content: Text('Tem certeza que deseja remover ${image.name}?'),
               actions: <Widget>[
-                FlatButton(
+                TextButton(
                   child: Text(
                     'Voltar',
                     style: TextStyle(color: Theme.of(context).textTheme.headline6.color),
                   ),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
-                FlatButton(
+                TextButton(
                     child: const Text(
                       'Remover',
                       style: TextStyle(color: Colors.red),

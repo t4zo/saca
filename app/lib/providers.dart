@@ -9,13 +9,13 @@ import 'notifiers/category.notifier.dart';
 import 'notifiers/session.notifier.dart';
 import 'notifiers/user.notifier.dart';
 
-final userStateNotifier = StateNotifierProvider((ref) => UserStateNotifier());
+final userNotifier = StateNotifierProvider((ref) => UserStateNotifier(UserRepository()));
 
-final sessionNotifier = StateNotifierProvider((ref) => SessionStore(ref.read(userStateNotifier), UserRepository()));
+final sessionNotifier = StateNotifierProvider((ref) => SessionStore(ref.read(userNotifier), UserRepository()));
 
 final categoryNotifier = StateNotifierProvider(
   (ref) => CategoryStateNotifier(
-    ref.read(userStateNotifier),
+    ref.read(userNotifier),
     CategoryRepository(),
     ImageRepository(),
     List<CategoryViewModel>.empty(),

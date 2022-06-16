@@ -16,12 +16,13 @@ class _SignInViewState extends State<SignInView> {
   final _passwordFocusNode = FocusNode();
 
   var signInViewModel = SignInViewModel(busy: false);
+  var removingAccount = false;
   var _initialValues = {'email': '', 'password': ''};
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final _userNotifier = context.read(userStateNotifier.state);
+    final _userNotifier = context.read(userNotifier.state);
 
     if (_userNotifier.isAuthenticated) {
       _initialValues = {
@@ -46,7 +47,7 @@ class _SignInViewState extends State<SignInView> {
           onTap: () => FocusScope.of(context).requestFocus(FocusNode()),
           child: SingleChildScrollView(
             child: Consumer(builder: (context, watch, child) {
-              final _userStateNotifier = watch(userStateNotifier.state);
+              final _userStateNotifier = watch(userNotifier.state);
               return Container(
                 height: MediaQuery.of(context).size.height - MediaQuery.of(context).padding.top - 56,
                 child: Column(
@@ -76,7 +77,7 @@ class _SignInViewState extends State<SignInView> {
                                 if (value.isEmpty) return 'Por favor, informe seu email';
                                 return null;
                               },
-                              onSaved: (value) => signInViewModel.email = value,
+                              onSaved: (value) => signInViewModel.email = value.trim(),
                             ),
                             SizedBox(
                               height: 20,
@@ -92,32 +93,51 @@ class _SignInViewState extends State<SignInView> {
                                 if (value.isEmpty) return 'Por favor, informe sua senha';
                                 return null;
                               },
-                              onSaved: (value) => signInViewModel.password = value,
+                              onSaved: (value) => signInViewModel.password = value.trim(),
                             ),
                             SizedBox(
                               height: 10,
                             ),
                             Align(
                               alignment: Alignment.centerLeft,
-                              child: FlatButton(
+                              child: Padding(
                                 padding: const EdgeInsets.only(left: 0),
-                                child: context.read(userStateNotifier.state).isAuthenticated
-                                    ? Text('Remover conta', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700))
-                                    : Text('Esqueceu a senha?'),
-                                onPressed: () => _userStateNotifier.isAuthenticated ? _handleRemoveAccount : _handleRecoverPassword,
+                                child: TextButton(
+                                  child: context.read(userNotifier.state).isAuthenticated
+                                      ? Text('Remover conta', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700))
+                                      : Text('Esqueceu a senha?'),
+                                  onPressed: () => _userStateNotifier.isAuthenticated
+                                      ? showDialog(
+                                          context: context,
+                                          builder: (_) {
+                                            return AlertDialog(
+                                              title: Text('Remover Conta'),
+                                              content: Text('Deseja realmente remover a conta?'),
+                                              actions: [
+                                                TextButton(onPressed: Navigator.of(context).pop, child: Text('Cancelar')),
+                                                TextButton(
+                                                    onPressed: () => _handleRemoveAccount(),
+                                                    child: removingAccount
+                                                        ? SizedBox(height: 15, child: const CircularProgressIndicator(strokeWidth: 3))
+                                                        : Text('Remover')),
+                                              ],
+                                            );
+                                          })
+                                      : _handleRecoverPassword(),
+                                ),
                               ),
                             ),
                           ],
                         ),
                       ),
                     ),
-                    RaisedButton(
+                    ElevatedButton(
                       child: signInViewModel.busy
                           ? SizedBox(height: 15, child: const CircularProgressIndicator(strokeWidth: 3))
-                          : Text(!context.read(userStateNotifier.state).isAuthenticated ? 'Entrar' : 'Sair'),
-                      elevation: 2,
-                      color: Theme.of(context).primaryColor,
-                      textColor: Theme.of(context).primaryTextTheme.headline6.color,
+                          : Text(!context.read(userNotifier.state).isAuthenticated ? 'Entrar' : 'Sair'),
+                      // elevation: 2,
+                      // color: Theme.of(context).primaryColor,
+                      // textColor: Theme.of(context).primaryTextTheme.headline6.color,
                       onPressed: _handleSignInAndSignOutAsync,
                     ),
                   ],
@@ -141,8 +161,13 @@ class _SignInViewState extends State<SignInView> {
     return result;
   }
 
+  Future _signOutAsync() async {
+    context.read(sessionNotifier).signOutAsync();
+    _initialValues['password'] = '';
+  }
+
   Future _handleSignInAndSignOutAsync() async {
-    final _userStateNotifier = context.read(userStateNotifier.state);
+    final _userStateNotifier = context.read(userNotifier.state);
 
     setState(() {
       signInViewModel.busy = true;
@@ -153,13 +178,12 @@ class _SignInViewState extends State<SignInView> {
       if (result.isEmpty) {
         Navigator.pushNamed(context, CategoriesView.routeName);
       } else {
-        Scaffold.of(context).showSnackBar(SnackBar(
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(result),
         ));
       }
     } else {
-      context.read(sessionNotifier).signOutAsync();
-      _initialValues['password'] = '';
+      await _signOutAsync();
     }
 
     setState(() {
@@ -167,7 +191,24 @@ class _SignInViewState extends State<SignInView> {
     });
   }
 
-  void _handleRemoveAccount() {}
+  Future _handleRemoveAccount() async {
+    setState(() {
+      removingAccount = true;
+    });
+
+    final _userStateNotifier = context.read(userNotifier);
+    var result = await _userStateNotifier.removeAsync();
+    await _signOutAsync();
+    Navigator.of(context).pop();
+
+    setState(() {
+      removingAccount = false;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(result)),
+    );
+  }
 
   void _handleRecoverPassword() {}
 }

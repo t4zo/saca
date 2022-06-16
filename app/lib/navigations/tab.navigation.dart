@@ -56,7 +56,7 @@ class _TabsScreenState extends State<TabsScreen> {
       bottomNavigationBar: Container(
         child: Consumer(
           builder: (context, watch, child) {
-            final _userStateNotifier = watch(userStateNotifier.state);
+            final _userStateNotifier = watch(userNotifier.state);
 
             return Container(
               child: BottomNavigationBar(

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:saca/models/user.model.dart';
+import 'package:saca/repositories/user.repository.dart';
 
 class UserState {
   User user;
@@ -14,11 +15,21 @@ class UserState {
 }
 
 class UserStateNotifier extends StateNotifier<UserState> {
-  UserStateNotifier() : super(UserState.empty());
+  final UserRepository _userRepository;
+
+  UserStateNotifier(this._userRepository) : super(UserState.empty());
 
   bool isAuthenticated() => state.isAuthenticated;
 
   void setUser(User user) {
     state = UserState(user);
+  }
+
+  Future<String> removeAsync() async {
+    final http = await _userRepository.removeAsync(this.state.user);
+    if (http.error != null) return http.errorMessage;
+
+    state = UserState.empty();
+    return http.response as String;
   }
 }

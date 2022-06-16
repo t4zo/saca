@@ -3,14 +3,12 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_keyboard_visibility/flutter_keyboard_visibility.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart' as syspaths;
 import 'package:saca/constants/application.constants.dart';
-import 'package:saca/constants/services.constants.dart';
 import 'package:saca/providers.dart';
 import 'package:saca/view-models/image.viewmodel.dart';
 import 'package:saca/models/image.model.dart' as Images;
@@ -28,12 +26,11 @@ class CreateUpdateImage extends StatefulWidget {
 }
 
 class _CreateUpdateImageState extends State<CreateUpdateImage> {
-  final _scaffoldKey = GlobalKey<ScaffoldState>();
+  final _scaffoldKey = GlobalKey<ScaffoldMessengerState>();
   final _form = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   File _image;
 
-  bool _keyboardVisible = false;
   bool _loading = false;
   bool _isUpdate = false;
 
@@ -42,9 +39,6 @@ class _CreateUpdateImageState extends State<CreateUpdateImage> {
   @override
   void initState() {
     super.initState();
-    KeyboardVisibility.onChange.listen((visible) {
-      _keyboardVisible = visible;
-    });
 
     if (widget.image != null) {
       _handleInitialFileConfigurationAsync();
@@ -56,7 +50,7 @@ class _CreateUpdateImageState extends State<CreateUpdateImage> {
     return GestureDetector(
       onTap: () => FocusScope.of(context).requestFocus(FocusNode()),
       child: Container(
-        height: MediaQuery.of(context).size.height * (_keyboardVisible ? 0.7 : 0.3),
+        height: 205,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
@@ -70,60 +64,57 @@ class _CreateUpdateImageState extends State<CreateUpdateImage> {
               ),
             ),
             Expanded(
-              child: Padding(
-                padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: <Widget>[
-                    GestureDetector(
-                      onTap: _handleImageAsync,
-                      child: Container(
-                        height: 100,
-                        width: 100,
-                        decoration: BoxDecoration(border: Border.all(width: 1, color: Theme.of(context).primaryColor)),
-                        alignment: Alignment.center,
-                        child: _image == null
-                            ? Icon(
-                                Icons.camera_alt,
-                                color: Theme.of(context).primaryColor,
-                              )
-                            : Image.file(
-                                _image,
-                                fit: BoxFit.cover,
-                              ),
-                      ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: <Widget>[
+                  GestureDetector(
+                    onTap: _handleImageAsync,
+                    child: Container(
+                      height: 100,
+                      width: 100,
+                      decoration: BoxDecoration(border: Border.all(width: 1, color: Theme.of(context).primaryColor)),
+                      alignment: Alignment.center,
+                      child: _image == null
+                          ? Icon(
+                              Icons.camera_alt,
+                              color: Theme.of(context).primaryColor,
+                            )
+                          : Image.file(
+                              _image,
+                              fit: BoxFit.cover,
+                            ),
                     ),
-                    Form(
-                      key: _form,
-                      child: Container(
-                        width: MediaQuery.of(context).size.width * 0.5,
-                        child: TextFormField(
-                          controller: _nameController,
-                          textInputAction: TextInputAction.done,
-                          autocorrect: false,
-                          autofocus: false,
-                          decoration: InputDecoration(
-                            labelText: 'Nome da Imagem',
-                            border: OutlineInputBorder(),
-                          ),
-                          validator: (value) {
-                            if (value.isEmpty) return 'Informe um nome';
-                            return null;
-                          },
-                          onSaved: (value) => _model.name = value,
+                  ),
+                  Form(
+                    key: _form,
+                    child: Container(
+                      width: MediaQuery.of(context).size.width * 0.5,
+                      child: TextFormField(
+                        controller: _nameController,
+                        textInputAction: TextInputAction.done,
+                        autocorrect: false,
+                        autofocus: false,
+                        decoration: InputDecoration(
+                          labelText: 'Nome da Imagem',
+                          border: OutlineInputBorder(),
                         ),
+                        validator: (value) {
+                          if (value.isEmpty) return 'Informe um nome';
+                          return null;
+                        },
+                        onSaved: (value) => _model.name = value,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
             Container(
               width: double.infinity,
               child: SizedBox(
                 height: 40,
-                child: RaisedButton(
+                child: ElevatedButton(
                   child: _loading
                       ? SizedBox(
                           height: 10,
@@ -133,9 +124,9 @@ class _CreateUpdateImageState extends State<CreateUpdateImage> {
                           _isUpdate ? 'Atualizar' : 'Salvar',
                           style: TextStyle(color: Colors.white, fontSize: 16),
                         ),
-                  color: Theme.of(context).primaryColor,
-                  elevation: 0,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  // color: Theme.of(context).primaryColor,
+                  // elevation: 0,
+                  // materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   onPressed: _handleSaveOrUpdateAsync,
                 ),
               ),
@@ -158,7 +149,7 @@ class _CreateUpdateImageState extends State<CreateUpdateImage> {
   void downloadFileAsync(String localImagePath) async {
     final localFile = File(localImagePath);
 
-    final response = await Dio().download('${ServicesConstants.CLOUDINARY_URL}/${widget.image.url}', localImagePath);
+    final response = await Dio().download(widget.image.url, localImagePath);
 
     if (response.statusCode != 200) return;
 

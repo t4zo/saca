@@ -4,14 +4,14 @@ import 'package:saca/providers.dart';
 import 'package:saca/view-models/signin.viewmodel.dart';
 import 'package:saca/views/categories.view.dart';
 
-class SignInView extends StatefulWidget {
+class SignInView extends ConsumerStatefulWidget {
   static const routeName = '/signin';
 
   @override
   _SignInViewState createState() => _SignInViewState();
 }
 
-class _SignInViewState extends State<SignInView> {
+class _SignInViewState extends ConsumerState<SignInView> {
   final _form = GlobalKey<FormState>();
   final _passwordFocusNode = FocusNode();
 
@@ -22,11 +22,12 @@ class _SignInViewState extends State<SignInView> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final _userNotifier = context.read(userNotifier.state);
+    final _isAuthenticated = ref.watch(userProvider.notifier.select((value) => value.isAuthenticated()));
+    final _user = ref.watch(userProvider).user;
 
-    if (_userNotifier.isAuthenticated) {
+    if (_isAuthenticated) {
       _initialValues = {
-        'email': _userNotifier.user.email,
+        'email': _user.email,
         'password': '**********',
       };
     }
@@ -46,8 +47,8 @@ class _SignInViewState extends State<SignInView> {
         child: GestureDetector(
           onTap: () => FocusScope.of(context).requestFocus(FocusNode()),
           child: SingleChildScrollView(
-            child: Consumer(builder: (context, watch, child) {
-              final _userStateNotifier = watch(userNotifier.state);
+            child: Consumer(builder: (context, ref, child) {
+              final _isAuthenticated = ref.watch(userProvider.notifier.select((value) => value.isAuthenticated()));
               return Container(
                 height: MediaQuery.of(context).size.height - MediaQuery.of(context).padding.top - 56,
                 child: Column(
@@ -69,7 +70,7 @@ class _SignInViewState extends State<SignInView> {
                           children: <Widget>[
                             TextFormField(
                               initialValue: _initialValues['email'],
-                              enabled: !_userStateNotifier.isAuthenticated,
+                              enabled: !_isAuthenticated,
                               textInputAction: TextInputAction.next,
                               onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_passwordFocusNode),
                               decoration: const InputDecoration(labelText: 'Email'),
@@ -85,7 +86,7 @@ class _SignInViewState extends State<SignInView> {
                             TextFormField(
                               // initialValue: _initialValues['password'],
                               obscureText: true,
-                              enabled: !_userStateNotifier.isAuthenticated,
+                              enabled: !_isAuthenticated,
                               textInputAction: TextInputAction.done,
                               focusNode: _passwordFocusNode,
                               decoration: const InputDecoration(labelText: 'Senha'),
@@ -103,10 +104,10 @@ class _SignInViewState extends State<SignInView> {
                               child: Padding(
                                 padding: const EdgeInsets.only(left: 0),
                                 child: TextButton(
-                                  child: context.read(userNotifier.state).isAuthenticated
+                                  child: ref.watch(userProvider.notifier.select((value) => value.isAuthenticated()))
                                       ? Text('Remover conta', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700))
-                                      : Text('Esqueceu a senha?'),
-                                  onPressed: () => _userStateNotifier.isAuthenticated
+                                      : Text('Esqueceu a senha?', style: TextStyle(color: Theme.of(context).primaryColor)),
+                                  onPressed: () => _isAuthenticated
                                       ? showDialog(
                                           context: context,
                                           builder: (_) {
@@ -116,7 +117,7 @@ class _SignInViewState extends State<SignInView> {
                                               actions: [
                                                 TextButton(onPressed: Navigator.of(context).pop, child: Text('Cancelar')),
                                                 TextButton(
-                                                    onPressed: () => _handleRemoveAccount(),
+                                                    onPressed: () => _handleRemoveAccount(ref),
                                                     child: removingAccount
                                                         ? SizedBox(height: 15, child: const CircularProgressIndicator(strokeWidth: 3))
                                                         : Text('Remover')),
@@ -134,11 +135,12 @@ class _SignInViewState extends State<SignInView> {
                     ElevatedButton(
                       child: signInViewModel.busy
                           ? SizedBox(height: 15, child: const CircularProgressIndicator(strokeWidth: 3))
-                          : Text(!context.read(userNotifier.state).isAuthenticated ? 'Entrar' : 'Sair'),
+                          : Text(!ref.watch(userProvider.notifier.select((value) => value.isAuthenticated())) ? 'Entrar' : 'Sair'),
                       // elevation: 2,
                       // color: Theme.of(context).primaryColor,
                       // textColor: Theme.of(context).primaryTextTheme.headline6.color,
-                      onPressed: _handleSignInAndSignOutAsync,
+                      style: ButtonStyle(backgroundColor: MaterialStateProperty.all(Theme.of(context).primaryColor)),
+                      onPressed: () => _handleSignInAndSignOutAsync(ref),
                     ),
                   ],
                 ),
@@ -150,31 +152,31 @@ class _SignInViewState extends State<SignInView> {
     );
   }
 
-  Future<String> _signInAsync() async {
+  Future<String> _signInAsync(WidgetRef ref) async {
     final isValid = _form.currentState.validate();
     if (!isValid) return "Algum campo está inválido";
 
     _form.currentState.save();
 
-    final result = await context.read(sessionNotifier).signInAsync(signInViewModel);
+    final result = await ref.read(sessionProvider.notifier).signInAsync(signInViewModel);
 
     return result;
   }
 
-  Future _signOutAsync() async {
-    context.read(sessionNotifier).signOutAsync();
+  Future _signOutAsync(WidgetRef ref) async {
+    ref.read(sessionProvider.notifier).signOutAsync();
     _initialValues['password'] = '';
   }
 
-  Future _handleSignInAndSignOutAsync() async {
-    final _userStateNotifier = context.read(userNotifier.state);
+  Future _handleSignInAndSignOutAsync(WidgetRef ref) async {
+    final _isAuthenticated = ref.read(userProvider).isAuthenticated;
 
     setState(() {
       signInViewModel.busy = true;
     });
 
-    if (!_userStateNotifier.isAuthenticated) {
-      final result = await _signInAsync();
+    if (!_isAuthenticated) {
+      final result = await _signInAsync(ref);
       if (result.isEmpty) {
         Navigator.pushNamed(context, CategoriesView.routeName);
       } else {
@@ -183,7 +185,7 @@ class _SignInViewState extends State<SignInView> {
         ));
       }
     } else {
-      await _signOutAsync();
+      await _signOutAsync(ref);
     }
 
     setState(() {
@@ -191,14 +193,14 @@ class _SignInViewState extends State<SignInView> {
     });
   }
 
-  Future _handleRemoveAccount() async {
+  Future _handleRemoveAccount(WidgetRef ref) async {
     setState(() {
       removingAccount = true;
     });
 
-    final _userStateNotifier = context.read(userNotifier);
-    var result = await _userStateNotifier.removeAsync();
-    await _signOutAsync();
+    final _removeAsync = ref.read(userProvider.notifier).removeAsync;
+    var result = await _removeAsync();
+    await _signOutAsync(ref);
     Navigator.of(context).pop();
 
     setState(() {

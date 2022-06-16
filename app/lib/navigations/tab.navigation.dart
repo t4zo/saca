@@ -55,13 +55,13 @@ class _TabsScreenState extends State<TabsScreen> {
       ),
       bottomNavigationBar: Container(
         child: Consumer(
-          builder: (context, watch, child) {
-            final _userStateNotifier = watch(userNotifier.state);
+          builder: (context, ref, child) {
+            final _userStateNotifier = ref.watch(userProvider);
 
             return Container(
               child: BottomNavigationBar(
                 backgroundColor: Theme.of(context).primaryColor,
-                selectedItemColor: Theme.of(context).accentColor,
+                selectedItemColor: Theme.of(context).colorScheme.secondary,
                 unselectedItemColor: Colors.white,
                 onTap: (index) => _bottomTapped(index),
                 currentIndex: _selectScreenIndex,

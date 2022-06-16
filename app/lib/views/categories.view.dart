@@ -6,22 +6,22 @@ import 'package:saca/providers.dart';
 
 import 'package:saca/widgets/create_update_image.modal.dart';
 
-class CategoriesView extends StatefulWidget {
+class CategoriesView extends ConsumerStatefulWidget {
   static final routeName = '/categories';
 
   @override
   _CategoriesViewState createState() => _CategoriesViewState();
 }
 
-class _CategoriesViewState extends State<CategoriesView> {
+class _CategoriesViewState extends ConsumerState<CategoriesView> {
   @override
   Widget build(BuildContext context) {
-    final _ttsService = context.read(ttsProvider);
+    final _ttsService = ref.watch(ttsProvider);
 
     return Scaffold(
       body: SafeArea(
         child: FutureBuilder(
-            future: context.read(categoryNotifier).getAllAsync(),
+            future: ref.read(categoryProvider.notifier).getAllAsync(),
             builder: (BuildContext ctx, snp) {
               if (snp.connectionState != ConnectionState.done) {
                 return Container(
@@ -30,15 +30,15 @@ class _CategoriesViewState extends State<CategoriesView> {
                 );
               }
               return RefreshIndicator(
-                  onRefresh: context.read(categoryNotifier).getAllAsync,
+                  onRefresh: ref.read(categoryProvider.notifier).getAllAsync,
                   child: SingleChildScrollView(
                     child: Consumer(
-                      builder: (context, watch, child) {
-                        final _categoryState = watch(categoryNotifier.state);
+                      builder: (context, ref, child) {
+                        final _categoriesViewModel = ref.watch(categoryProvider).categoriesViewModel;
                         return ExpansionPanelList(
                           expandedHeaderPadding: const EdgeInsets.all(0),
-                          expansionCallback: (index, isExpanded) => context.read(categoryNotifier).toggleExpanded(index, isExpanded),
-                          children: _categoryState.categoriesViewModel
+                          expansionCallback: (index, isExpanded) => ref.read(categoryProvider.notifier).toggleExpanded(index, isExpanded),
+                          children: _categoriesViewModel
                               .map<ExpansionPanel>(
                                 (category) => ExpansionPanel(
                                   headerBuilder: (context, isExpanded) => ListTile(title: Text(category.name)),
@@ -54,8 +54,8 @@ class _CategoriesViewState extends State<CategoriesView> {
                                           (image) => Padding(
                                             padding: const EdgeInsets.symmetric(vertical: 16),
                                             child: GestureDetector(
-                                              onLongPress: () => _handleLongPressAsync(image),
-                                              onTap: () => _ttsService.speak(image.name),
+                                              onLongPress: () => _handleLongPressAsync(ref, image),
+                                              onTap: () async => await _ttsService.speak(image.name),
                                               onDoubleTap: () => _showBottomSheetAsync(image),
                                               child: Column(
                                                 children: <Widget>[Image.network(image.url), Text('${image.name}')],
@@ -74,7 +74,7 @@ class _CategoriesViewState extends State<CategoriesView> {
                   ));
             }),
       ),
-      floatingActionButton: context.read(userNotifier).isAuthenticated()
+      floatingActionButton: ref.read(userProvider.notifier).isAuthenticated()
           ? FloatingActionButton(
               tooltip: 'Adicionar Imagem',
               onPressed: _showBottomSheetAsync,
@@ -100,7 +100,7 @@ class _CategoriesViewState extends State<CategoriesView> {
     );
   }
 
-  Future _handleLongPressAsync(Images.Image image) async {
+  Future _handleLongPressAsync(WidgetRef ref, Images.Image image) async {
     if (image.categoryId != ApplicationConstants.categorialPessoalId) return;
 
     await showDialog(
@@ -122,7 +122,7 @@ class _CategoriesViewState extends State<CategoriesView> {
                       style: TextStyle(color: Colors.red),
                     ),
                     onPressed: () async {
-                      await context.read(categoryNotifier).removeImageAsync(image);
+                      await ref.read(categoryProvider.notifier).removeImageAsync(image);
                       Navigator.of(context).pop();
                     })
               ],

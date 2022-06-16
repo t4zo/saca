@@ -5,16 +5,19 @@ class TtsService {
 
   TtsService() {
     this._flutterTts = new FlutterTts();
-    configureTts();
+    // configureTts();
+    this._flutterTts.setStartHandler(() async {
+      await configureTts();
+    });
   }
 
   FlutterTts get flutterTts => _flutterTts;
 
-  void configureTts() async {
+  Future configureTts() async {
     await _flutterTts.setLanguage('pt-BR');
-    await _flutterTts.setVoice('pt-br-x-afs-local');
+    await _flutterTts.setVoice({"name": "Karen", "locale": "pt-br"});
     await _flutterTts.setSharedInstance(true);
-    await _flutterTts.setSpeechRate(1.0);
+    await _flutterTts.setSpeechRate(0.5);
     await _flutterTts.setVolume(1.0);
     await _flutterTts.setPitch(1.0);
   }

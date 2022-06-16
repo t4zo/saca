@@ -40,6 +40,7 @@ class CategoryStateNotifier extends StateNotifier<CategoryState> {
       : super(CategoryState(categoriesViewModel ?? List<CategoryViewModel>.empty()));
 
   List<Image> images() => state.images;
+  List<CategoryViewModel> categoriesViewModel() => state.categoriesViewModel;
 
   void toggleExpanded(int index, bool isExpanded) {
     final _categoriesViewModel = state.categoriesViewModel;

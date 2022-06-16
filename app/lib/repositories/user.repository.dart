@@ -29,7 +29,8 @@ class UserRepository {
         return HttpResponse(response: user);
       }
 
-      return HttpResponse(error: DioError(error: HttpConstants.CODE_NOT_200));
+      return HttpResponse(
+          error: DioError(error: HttpConstants.CODE_NOT_200, requestOptions: RequestOptions(path: '${_httpService.dio.options.baseUrl}/signin')));
     } on DioError catch (error) {
       // final errorResponse = json.decode(error.response.data)['errors'] as Map<String, dynamic>;
       // final errorField = errorResponse.entries.first;
@@ -56,7 +57,7 @@ class UserRepository {
       }
 
       return HttpResponse(
-        error: DioError(error: HttpConstants.CODE_NOT_200),
+        error: DioError(error: HttpConstants.CODE_NOT_200, requestOptions: RequestOptions(path: '${_httpService.dio.options.baseUrl}/signup')),
         errorMessage: FieldConstants.INVALID,
       );
     } on DioError catch (error) {
@@ -78,7 +79,7 @@ class UserRepository {
       }
 
       return HttpResponse(
-        error: DioError(error: HttpConstants.CODE_NOT_200),
+        error: DioError(error: HttpConstants.CODE_NOT_200, requestOptions: RequestOptions(path: '${_httpService.dio.options.baseUrl}/user')),
         errorMessage: FieldConstants.INVALID,
       );
     } on DioError catch (error) {

@@ -5,14 +5,14 @@ import 'package:saca/view-models/signin.viewmodel.dart';
 import 'package:saca/view-models/signup.viewmodel.dart';
 import 'package:saca/views/categories.view.dart';
 
-class SignUpView extends StatefulWidget {
+class SignUpView extends ConsumerStatefulWidget {
   static const routeName = '/signup';
 
   @override
   _SignUpScreenView createState() => _SignUpScreenView();
 }
 
-class _SignUpScreenView extends State<SignUpView> {
+class _SignUpScreenView extends ConsumerState<SignUpView> {
   final _form = GlobalKey<FormState>();
 
   final _emailFocusNode = FocusNode();
@@ -33,8 +33,8 @@ class _SignUpScreenView extends State<SignUpView> {
           child: SingleChildScrollView(
             child: Container(
               height: MediaQuery.of(context).size.height - MediaQuery.of(context).padding.top - 56,
-              child: Consumer(builder: (context, watch, child) {
-                // final _userStateNotifier = watch(userNotifier.state);
+              child: Consumer(builder: (context, ref, child) {
+                // final _userStateNotifier = watch(userProvider.state);
                 return Column(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: <Widget>[
@@ -125,9 +125,10 @@ class _SignUpScreenView extends State<SignUpView> {
                         // elevation: 2,
                         // color: Theme.of(context).primaryColor,
                         // textColor: Theme.of(context).primaryTextTheme.headline6.color,
+                        style: ButtonStyle(backgroundColor: MaterialStateProperty.all(Theme.of(context).primaryColor)),
                         onPressed: () async {
-                          await _handleSignUpAsync();
-                          if (context.read(userNotifier).isAuthenticated()) {
+                          await _handleSignUpAsync(ref);
+                          if (ref.read(userProvider.notifier).isAuthenticated()) {
                             return Navigator.pushNamed(context, CategoriesView.routeName);
                           }
                         }),
@@ -141,13 +142,13 @@ class _SignUpScreenView extends State<SignUpView> {
     );
   }
 
-  Future _handleSignUpAsync() async {
+  Future _handleSignUpAsync(WidgetRef ref) async {
     final isValid = _form.currentState.validate();
     if (!isValid) return;
 
     _form.currentState.save();
 
-    final sessionStore = context.read(sessionNotifier);
+    final sessionStore = ref.read(sessionProvider.notifier);
     final response = await sessionStore.signUpAsync(signUpViewModel);
     if (response.isEmpty) {
       await sessionStore.signInAsync(SignInViewModel(email: signUpViewModel.email, password: signUpViewModel.password));

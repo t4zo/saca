@@ -30,7 +30,7 @@ class CategoryRepository {
         return HttpResponse(response: categories);
       }
 
-      return HttpResponse(error: DioError(error: HttpConstants.CODE_NOT_200));
+      return HttpResponse(error: DioError(error: HttpConstants.CODE_NOT_200, requestOptions: RequestOptions(path: _httpService.dio.options.baseUrl)));
     } on DioError catch (error) {
       return HttpResponse(error: error, errorMessage: FieldConstants.INVALID);
     }

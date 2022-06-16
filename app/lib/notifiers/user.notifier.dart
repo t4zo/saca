@@ -20,6 +20,7 @@ class UserStateNotifier extends StateNotifier<UserState> {
   UserStateNotifier(this._userRepository) : super(UserState.empty());
 
   bool isAuthenticated() => state.isAuthenticated;
+  User user() => state.user;
 
   void setUser(User user) {
     state = UserState(user);

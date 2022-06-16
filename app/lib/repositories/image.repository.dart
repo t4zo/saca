@@ -36,7 +36,7 @@ class ImageRepository {
         return HttpResponse(response: Image.fromJson(response.data));
       }
 
-      return HttpResponse(error: DioError(error: HttpConstants.CODE_NOT_200));
+      return HttpResponse(error: DioError(error: HttpConstants.CODE_NOT_200, requestOptions: RequestOptions(path: _httpService.dio.options.baseUrl)));
     } on DioError catch (error) {
       return HttpResponse(error: error, errorMessage: FieldConstants.INVALID);
     }
@@ -55,7 +55,8 @@ class ImageRepository {
         return HttpResponse(response: Image.fromJson(response.data));
       }
 
-      return HttpResponse(error: DioError(error: HttpConstants.CODE_NOT_200));
+      return HttpResponse(
+          error: DioError(error: HttpConstants.CODE_NOT_200, requestOptions: RequestOptions(path: '${_httpService.dio.options.baseUrl}/${imageViewModel.id}')));
     } on DioError catch (error) {
       return HttpResponse(error: error, errorMessage: FieldConstants.INVALID);
     }
@@ -73,7 +74,8 @@ class ImageRepository {
         return HttpResponse(response: Image.fromJson(response.data));
       }
 
-      return HttpResponse(error: DioError(error: HttpConstants.CODE_NOT_200));
+      return HttpResponse(
+          error: DioError(error: HttpConstants.CODE_NOT_200, requestOptions: RequestOptions(path: '${_httpService.dio.options.baseUrl}/${image.id}')));
     } catch (error) {
       return HttpResponse(error: error, errorMessage: FieldConstants.INVALID);
     }

@@ -24,25 +24,24 @@ void main() {
   );
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends ConsumerWidget {
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp(
       title: 'SACA',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         primarySwatch: Colors.purple,
-        accentColor: Colors.yellow,
+        colorScheme: ColorScheme.fromSwatch().copyWith(primary: Colors.purple, secondary: Colors.yellow),
         errorColor: Colors.red,
         fontFamily: 'Quicksand',
         appBarTheme: AppBarTheme(
-          textTheme: ThemeData.light().textTheme.copyWith(
-                headline6: TextStyle(fontFamily: 'OpenSans', fontSize: 20),
-              ),
+          toolbarTextStyle: TextStyle(fontFamily: 'OpenSans', fontSize: 20),
+          titleTextStyle: TextStyle(fontFamily: 'OpenSans', fontSize: 20),
         ),
       ),
       home: FutureBuilder(
-        future: context.read(sessionNotifier).tryAutoLoginAsync(),
+        future: ref.read(sessionProvider.notifier).tryAutoLoginAsync(),
         builder: (ctx, snp) => snp.connectionState == ConnectionState.done ? TabsScreen() : SplashScreen(),
       ),
       // initialRoute: '/',

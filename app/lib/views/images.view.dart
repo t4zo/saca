@@ -5,22 +5,22 @@ import 'package:saca/models/image.model.dart' as Images;
 import 'package:saca/providers.dart';
 import 'package:saca/widgets/create_update_image.modal.dart';
 
-class ImagesView extends StatefulWidget {
+class ImagesView extends ConsumerStatefulWidget {
   static final routeName = '/images';
 
   @override
   _ImagesViewState createState() => _ImagesViewState();
 }
 
-class _ImagesViewState extends State<ImagesView> {
+class _ImagesViewState extends ConsumerState<ImagesView> {
   @override
   Widget build(BuildContext context) {
-    final _ttsService = context.read(ttsProvider);
+    final _ttsService = ref.watch(ttsProvider);
 
     return Scaffold(
       body: SafeArea(
         child: FutureBuilder(
-            future: context.read(categoryNotifier).getAllAsync(),
+            future: ref.read(categoryProvider.notifier).getAllAsync(),
             builder: (ctx, snp) {
               if (snp.connectionState != ConnectionState.done) {
                 return Container(
@@ -29,9 +29,9 @@ class _ImagesViewState extends State<ImagesView> {
                 );
               }
               return RefreshIndicator(
-                onRefresh: context.read(categoryNotifier).getAllAsync,
-                child: Consumer(builder: (context, watch, child) {
-                  final _categoryNotifier = watch(categoryNotifier.state);
+                onRefresh: ref.read(categoryProvider.notifier).getAllAsync,
+                child: Consumer(builder: (context, ref, child) {
+                  final _images = ref.watch(categoryProvider).images;
 
                   return GridView.builder(
                     padding: const EdgeInsets.all(10),
@@ -41,15 +41,15 @@ class _ImagesViewState extends State<ImagesView> {
                       mainAxisSpacing: 20,
                       crossAxisSpacing: 1,
                     ),
-                    itemCount: _categoryNotifier.images.length,
+                    itemCount: _images.length,
                     itemBuilder: (ctx, i) => ClipRRect(
                       borderRadius: BorderRadius.circular(10),
                       child: GestureDetector(
-                        onLongPress: () => _handleLongPressAsync(_categoryNotifier.images[i]),
-                        onTap: () => _ttsService.speak(_categoryNotifier.images[i].name),
-                        onDoubleTap: () => _showBottomSheetAsync(_categoryNotifier.images[i]),
+                        onLongPress: () => _handleLongPressAsync(ref, _images[i]),
+                        onTap: () async => await _ttsService.speak(_images[i].name),
+                        onDoubleTap: () => _showBottomSheetAsync(_images[i]),
                         child: GridTile(
-                          child: Image.network(_categoryNotifier.images[i].url),
+                          child: Image.network(_images[i].url),
                           footer: LayoutBuilder(
                             builder: (BuildContext context, BoxConstraints constraints) => Container(
                               padding: const EdgeInsets.symmetric(horizontal: 15),
@@ -58,7 +58,7 @@ class _ImagesViewState extends State<ImagesView> {
                                 width: constraints.maxWidth,
                                 // decoration: BoxDecoration(borderRadius: const BorderRadius.vertical(top: Radius.circular(10))),
                                 child: Text(
-                                  '${_categoryNotifier.images[i].name}',
+                                  '${_images[i].name}',
                                   style: TextStyle(color: Colors.black),
                                   textAlign: TextAlign.center,
                                   softWrap: true,
@@ -74,7 +74,7 @@ class _ImagesViewState extends State<ImagesView> {
               );
             }),
       ),
-      floatingActionButton: context.read(userNotifier).isAuthenticated()
+      floatingActionButton: ref.read(userProvider.notifier).isAuthenticated()
           ? FloatingActionButton(
               tooltip: 'Adicionar Imagem',
               onPressed: _showBottomSheetAsync,
@@ -100,7 +100,7 @@ class _ImagesViewState extends State<ImagesView> {
     );
   }
 
-  Future _handleLongPressAsync(Images.Image image) async {
+  Future _handleLongPressAsync(WidgetRef ref, Images.Image image) async {
     if (image.categoryId != ApplicationConstants.categorialPessoalId) return;
 
     await showDialog(
@@ -122,7 +122,7 @@ class _ImagesViewState extends State<ImagesView> {
                       style: TextStyle(color: Colors.red),
                     ),
                     onPressed: () async {
-                      await context.read(categoryNotifier).removeImageAsync(image);
+                      await ref.read(categoryProvider.notifier).removeImageAsync(image);
                       Navigator.of(context).pop();
                     })
               ],

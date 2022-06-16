@@ -14,7 +14,7 @@ import 'package:saca/view-models/image.viewmodel.dart';
 import 'package:saca/models/image.model.dart' as Images;
 import 'package:uuid/uuid.dart';
 
-class CreateUpdateImage extends StatefulWidget {
+class CreateUpdateImage extends ConsumerStatefulWidget {
   static const routeName = '/images/create';
 
   final Images.Image image;
@@ -25,7 +25,7 @@ class CreateUpdateImage extends StatefulWidget {
   _CreateUpdateImageState createState() => _CreateUpdateImageState();
 }
 
-class _CreateUpdateImageState extends State<CreateUpdateImage> {
+class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
   final _scaffoldKey = GlobalKey<ScaffoldMessengerState>();
   final _form = GlobalKey<FormState>();
   final _nameController = TextEditingController();
@@ -127,7 +127,7 @@ class _CreateUpdateImageState extends State<CreateUpdateImage> {
                   // color: Theme.of(context).primaryColor,
                   // elevation: 0,
                   // materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  onPressed: _handleSaveOrUpdateAsync,
+                  onPressed: () => _handleSaveOrUpdateAsync(ref),
                 ),
               ),
             )
@@ -199,14 +199,14 @@ class _CreateUpdateImageState extends State<CreateUpdateImage> {
         });
   }
 
-  Future<PickedFile> _takeImageAsync(ImageSource imageSource) async {
-    return await ImagePicker().getImage(
+  Future<XFile> _takeImageAsync(ImageSource imageSource) async {
+    return await ImagePicker().pickImage(
       source: imageSource,
       maxHeight: 200,
     );
   }
 
-  Future _saveLocalImageAsync(PickedFile image) async {
+  Future _saveLocalImageAsync(XFile image) async {
     final appDir = await syspaths.getApplicationDocumentsDirectory();
     final fileName = path.basename(image.path);
 
@@ -217,7 +217,7 @@ class _CreateUpdateImageState extends State<CreateUpdateImage> {
     });
   }
 
-  Future _handleSaveOrUpdateAsync() async {
+  Future _handleSaveOrUpdateAsync(WidgetRef ref) async {
     final isValid = _form.currentState.validate();
     if (!isValid) return;
 
@@ -225,7 +225,7 @@ class _CreateUpdateImageState extends State<CreateUpdateImage> {
 
     _form.currentState.save();
 
-    final _categoryNotifier = context.read(categoryNotifier);
+    final _categoryNotifier = ref.read(categoryProvider.notifier);
 
     final imageBytes = await _image.readAsBytes();
 

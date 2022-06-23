@@ -119,7 +119,12 @@ class _SignInViewState extends ConsumerState<SignInView> {
                                                 TextButton(
                                                     onPressed: () => _handleRemoveAccount(ref),
                                                     child: removingAccount
-                                                        ? SizedBox(height: 15, child: const CircularProgressIndicator(strokeWidth: 3))
+                                                        ? SizedBox(
+                                                            height: 15,
+                                                            child: const CircularProgressIndicator(
+                                                              strokeWidth: 3,
+                                                              color: Colors.white,
+                                                            ))
                                                         : Text('Remover')),
                                               ],
                                             );
@@ -134,7 +139,12 @@ class _SignInViewState extends ConsumerState<SignInView> {
                     ),
                     ElevatedButton(
                       child: signInViewModel.busy
-                          ? SizedBox(height: 15, child: const CircularProgressIndicator(strokeWidth: 3))
+                          ? SizedBox(
+                              height: 15,
+                              child: const CircularProgressIndicator(
+                                strokeWidth: 3,
+                                color: Colors.white,
+                              ))
                           : Text(!ref.watch(userProvider.notifier.select((value) => value.isAuthenticated())) ? 'Entrar' : 'Sair'),
                       // elevation: 2,
                       // color: Theme.of(context).primaryColor,

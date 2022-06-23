@@ -49,89 +49,95 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () => FocusScope.of(context).requestFocus(FocusNode()),
-      child: Container(
-        height: 205,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            const SizedBox(height: 10),
-            Text(
-              'Aperte no quadrado para capturar a imagem',
-              style: TextStyle(
-                decoration: TextDecoration.underline,
-                decorationColor: _image == null ? Colors.red : Colors.green,
-                decorationThickness: 3,
-              ),
-            ),
-            Expanded(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: <Widget>[
-                  GestureDetector(
-                    onTap: _handleImageAsync,
-                    child: Container(
-                      height: 100,
-                      width: 100,
-                      decoration: BoxDecoration(border: Border.all(width: 1, color: Theme.of(context).primaryColor)),
-                      alignment: Alignment.center,
-                      child: _image == null
-                          ? Icon(
-                              Icons.camera_alt,
-                              color: Theme.of(context).primaryColor,
-                            )
-                          : Image.file(
-                              _image,
-                              fit: BoxFit.cover,
-                            ),
-                    ),
-                  ),
-                  Form(
-                    key: _form,
-                    child: Container(
-                      width: MediaQuery.of(context).size.width * 0.5,
-                      child: TextFormField(
-                        controller: _nameController,
-                        textInputAction: TextInputAction.done,
-                        autocorrect: false,
-                        autofocus: false,
-                        decoration: InputDecoration(
-                          labelText: 'Nome da Imagem',
-                          border: OutlineInputBorder(),
-                        ),
-                        validator: (value) {
-                          if (value.isEmpty) return 'Informe um nome';
-                          return null;
-                        },
-                        onSaved: (value) => _model.name = value,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Container(
-              width: double.infinity,
-              child: SizedBox(
-                height: 40,
-                child: ElevatedButton(
-                  child: _loading
-                      ? SizedBox(
-                          height: 10,
-                          child: const CircularProgressIndicator(strokeWidth: 3),
-                        )
-                      : Text(
-                          _isUpdate ? 'Atualizar' : 'Salvar',
-                          style: TextStyle(color: Colors.white, fontSize: 16),
-                        ),
-                  // color: Theme.of(context).primaryColor,
-                  // elevation: 0,
-                  // materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  onPressed: () => _handleSaveOrUpdateAsync(ref),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        child: Container(
+          height: 205,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              const SizedBox(height: 10),
+              Text(
+                'Aperte no quadrado para capturar a imagem',
+                style: TextStyle(
+                  decoration: TextDecoration.underline,
+                  decorationColor: _image == null ? Colors.red : Colors.green,
+                  decorationThickness: 3,
                 ),
               ),
-            )
-          ],
+              Expanded(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: <Widget>[
+                    GestureDetector(
+                      onTap: _handleImageAsync,
+                      child: Container(
+                        height: 100,
+                        width: 100,
+                        decoration: BoxDecoration(border: Border.all(width: 1, color: Theme.of(context).primaryColor)),
+                        alignment: Alignment.center,
+                        child: _image == null
+                            ? Icon(
+                                Icons.camera_alt,
+                                color: Theme.of(context).primaryColor,
+                              )
+                            : Image.file(
+                                _image,
+                                fit: BoxFit.cover,
+                              ),
+                      ),
+                    ),
+                    Form(
+                      key: _form,
+                      child: Container(
+                        width: MediaQuery.of(context).size.width * 0.5,
+                        child: TextFormField(
+                          controller: _nameController,
+                          textInputAction: TextInputAction.done,
+                          autocorrect: false,
+                          autofocus: false,
+                          decoration: InputDecoration(
+                            labelText: 'Nome da Imagem',
+                            border: OutlineInputBorder(),
+                          ),
+                          validator: (value) {
+                            if (value.isEmpty) return 'Informe um nome';
+                            return null;
+                          },
+                          onSaved: (value) => _model.name = value,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                width: double.infinity,
+                child: SizedBox(
+                  height: 40,
+                  child: ElevatedButton(
+                    child: _loading
+                        ? SizedBox(
+                            height: 10,
+                            child: const CircularProgressIndicator(
+                              strokeWidth: 3,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text(
+                            _isUpdate ? 'Atualizar' : 'Salvar',
+                            style: TextStyle(color: Colors.white, fontSize: 16),
+                          ),
+                    // color: Theme.of(context).primaryColor,
+                    // elevation: 0,
+                    // materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    onPressed: () => _handleSaveOrUpdateAsync(ref),
+                  ),
+                ),
+              )
+            ],
+          ),
         ),
       ),
     );

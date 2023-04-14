@@ -5,7 +5,7 @@ class TtsService {
 
   TtsService() {
     this._flutterTts = new FlutterTts();
-    // configureTts();
+
     this._flutterTts.setStartHandler(() async {
       await configureTts();
     });

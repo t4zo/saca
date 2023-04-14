@@ -44,7 +44,7 @@ class UserRepository {
 
     try {
       Response response = await _httpService.dio.post('/signup', data: {
-        'username': model.email,
+        'username': model.username,
         'email': model.email,
         'password': model.password,
         'confirmPassword': model.confirmPassword,

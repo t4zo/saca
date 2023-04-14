@@ -1,14 +1,14 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:saca/constants/http.constants.dart';
+import 'package:saca/environment.dart';
 
 class HttpService {
   Dio _dio;
 
   HttpService() {
     _dio = Dio(BaseOptions(
-      baseUrl: HttpConstants.API_URL,
+      baseUrl: Environment.apiUrl,
       responseType: ResponseType.json,
       contentType: ContentType.json.toString(),
     ));

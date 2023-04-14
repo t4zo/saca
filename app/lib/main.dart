@@ -2,7 +2,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:saca/environment.dart';
 import 'package:saca/providers.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import 'package:saca/navigations/tab.navigation.dart';
 import 'package:saca/views/splashscreen.view.dart';
@@ -16,9 +18,12 @@ class MyHttpOverrides extends HttpOverrides {
   }
 }
 
-void main() {
+Future<void> main() async {
   // configureInjection(Environment.dev);
   HttpOverrides.global = new MyHttpOverrides();
+
+  await dotenv.load(fileName: Environment.fileName);
+
   runApp(
     ProviderScope(child: MyApp()),
   );

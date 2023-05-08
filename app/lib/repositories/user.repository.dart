@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -32,9 +31,7 @@ class UserRepository {
       return HttpResponse(
           error: DioError(error: HttpConstants.CODE_NOT_200, requestOptions: RequestOptions(path: '${_httpService.dio.options.baseUrl}/signin')));
     } on DioError catch (error) {
-      // final errorResponse = json.decode(error.response.data)['errors'] as Map<String, dynamic>;
-      // final errorField = errorResponse.entries.first;
-      final errorMessage = json.decode(error.response.data)['detail'];
+      final errorMessage = error.response.data['detail'];
       return HttpResponse(error: error, errorMessage: errorMessage);
     }
   }
@@ -61,7 +58,7 @@ class UserRepository {
         errorMessage: FieldConstants.INVALID,
       );
     } on DioError catch (error) {
-      final errorMessage = json.decode(error.response.data)['detail'];
+      final errorMessage = error.response.data['detail'];
       return HttpResponse(error: error, errorMessage: errorMessage);
     }
   }
@@ -85,7 +82,7 @@ class UserRepository {
     } on DioError catch (error) {
       // final errorResponse = json.decode(error.response.data)['detail'] as Map<String, dynamic>;
       // final errorField = errorResponse.entries.first;
-      final errorMessage = json.decode(error.response.data)['detail'];
+      final errorMessage = error.response.data['detail'];
       return HttpResponse(error: error, errorMessage: errorMessage);
     }
   }

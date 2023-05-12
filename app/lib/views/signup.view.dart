@@ -24,7 +24,7 @@ class _SignUpScreenView extends ConsumerState<SignUpView> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
-  var signUpViewModel = SignUpViewModel();
+  var signUpViewModel = SignUpViewModel(username: '', email: '', password: '', confirmPassword: '', roles: []);
 
   @override
   Widget build(BuildContext context) {
@@ -153,7 +153,7 @@ class _SignUpScreenView extends ConsumerState<SignUpView> {
     final sessionStore = ref.read(sessionProvider.notifier);
     final response = await (sessionStore.signUpAsync(signUpViewModel));
     if (response.isEmpty) {
-      await sessionStore.signInAsync(SignInViewModel(email: signUpViewModel.email, password: signUpViewModel.password));
+      await sessionStore.signInAsync(SignInViewModel(email: signUpViewModel.email, password: signUpViewModel.password, busy: false, remember: false));
     } else {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(response)));
     }

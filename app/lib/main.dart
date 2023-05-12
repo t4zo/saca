@@ -18,7 +18,7 @@ class MyHttpOverrides extends HttpOverrides {
   }
 }
 
-Future<void> main() async {
+Future main() async {
   // configureInjection(Environment.dev);
   HttpOverrides.global = new MyHttpOverrides();
 

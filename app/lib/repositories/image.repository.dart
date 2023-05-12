@@ -8,14 +8,14 @@ import 'package:saca/models/image.model.dart';
 import 'package:saca/models/user.model.dart';
 import 'package:saca/services/http.service.dart';
 import 'package:saca/view-models/image.viewmodel.dart';
-import 'package:saca/models/http_response.dart';
+import 'package:saca/http_response.dart';
 
 class ImageRepository {
-  late HttpService _httpService;
+  late final HttpService _httpService;
 
   ImageRepository() {
     _httpService = HttpService();
-    _httpService.dio!.options.baseUrl += '/images';
+    _httpService.dio.options.baseUrl += '/images';
   }
 
   Future<HttpResponse<Image>> createAsync(User user, ImageViewModel imageViewModel) async {
@@ -28,7 +28,7 @@ class ImageRepository {
       var bytes = await imageViewModel.file!.readAsBytes();
       var file = MultipartFile.fromBytes(bytes, filename: filename, contentType: mediaType);
 
-      final response = await _httpService.dio!.post('',
+      final response = await _httpService.dio.post('',
           data: FormData.fromMap({
             'file': file,
             'categoryId': imageViewModel.categoryId,
@@ -47,7 +47,7 @@ class ImageRepository {
         return HttpResponse(response: Image.fromJson(response.data));
       }
 
-      return HttpResponse(error: DioError(error: HttpConstants.CODE_NOT_200, requestOptions: RequestOptions(path: _httpService.dio!.options.baseUrl)));
+      return HttpResponse(error: DioError(error: HttpConstants.CODE_NOT_200, requestOptions: RequestOptions(path: _httpService.dio.options.baseUrl)));
     } on DioError catch (error) {
       return HttpResponse(error: error, errorMessage: FieldConstants.INVALID);
     }
@@ -62,7 +62,7 @@ class ImageRepository {
       var bytes = await imageViewModel.file!.readAsBytes();
       var file = MultipartFile.fromBytes(bytes, filename: filename, contentType: mediaType);
 
-      final response = await _httpService.dio!.put('/${imageViewModel.id}',
+      final response = await _httpService.dio.put('/${imageViewModel.id}',
           data: FormData.fromMap({
             'file': file,
             'resizeWidth': 110,
@@ -79,8 +79,7 @@ class ImageRepository {
       }
 
       return HttpResponse(
-          error:
-              DioError(error: HttpConstants.CODE_NOT_200, requestOptions: RequestOptions(path: '${_httpService.dio!.options.baseUrl}/${imageViewModel.id}')));
+          error: DioError(error: HttpConstants.CODE_NOT_200, requestOptions: RequestOptions(path: '${_httpService.dio.options.baseUrl}/${imageViewModel.id}')));
     } on DioError catch (error) {
       return HttpResponse(error: error, errorMessage: FieldConstants.INVALID);
     }
@@ -88,7 +87,7 @@ class ImageRepository {
 
   Future<HttpResponse<Image>> removeAsync(User user, Image image) async {
     try {
-      final response = await _httpService.dio!.delete('/${image.id}',
+      final response = await _httpService.dio.delete('/${image.id}',
           options: Options(
             contentType: ContentType.json.mimeType,
             headers: {HttpHeaders.authorizationHeader: 'Bearer ${user.token}'},
@@ -99,7 +98,7 @@ class ImageRepository {
       }
 
       return HttpResponse(
-          error: DioError(error: HttpConstants.CODE_NOT_200, requestOptions: RequestOptions(path: '${_httpService.dio!.options.baseUrl}/${image.id}')));
+          error: DioError(error: HttpConstants.CODE_NOT_200, requestOptions: RequestOptions(path: '${_httpService.dio.options.baseUrl}/${image.id}')));
     } on DioError catch (error) {
       return HttpResponse(error: error, errorMessage: FieldConstants.INVALID);
     }

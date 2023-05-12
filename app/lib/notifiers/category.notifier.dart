@@ -6,29 +6,18 @@ import 'package:saca/notifiers/user.notifier.dart';
 import 'package:saca/view-models/category.viewmodel.dart';
 import 'package:saca/view-models/image.viewmodel.dart';
 
-class ImageStoreResponse {
-  bool? response;
-  String? errorMessage;
-
-  ImageStoreResponse({this.response, this.errorMessage});
-}
-
 class CategoryState {
-  List<CategoryViewModel>? categoriesViewModel;
+  List<CategoryViewModel> categoriesViewModel;
 
   List<Image> get images {
     // List<Image> imgs = [];
     // categories.forEach((category) => imgs.addAll(category.images));
     // return imgs;
 
-    return categoriesViewModel!.expand((category) => category.images!).toList();
+    return categoriesViewModel.expand((category) => category.images).toList();
   }
 
   CategoryState(this.categoriesViewModel);
-
-  CategoryState.empty() {
-    this.categoriesViewModel = null;
-  }
 }
 
 class CategoryStateNotifier extends StateNotifier<CategoryState> {
@@ -43,7 +32,7 @@ class CategoryStateNotifier extends StateNotifier<CategoryState> {
   List<CategoryViewModel>? categoriesViewModel() => state.categoriesViewModel;
 
   void toggleExpanded(int index, bool isExpanded) {
-    final _categoriesViewModel = state.categoriesViewModel!;
+    final _categoriesViewModel = state.categoriesViewModel;
     _categoriesViewModel[index].isExpanded = !isExpanded;
     state = CategoryState(_categoriesViewModel);
   }
@@ -108,9 +97,9 @@ class CategoryStateNotifier extends StateNotifier<CategoryState> {
     // return "";
   }
 
-  Future<String?> removeImageAsync(Image image) async {
+  Future<String> removeImageAsync(Image image) async {
     final http = await _imageRepository.removeAsync(_userStateNotifier.state.user!, image);
-    if (http.error != null) return http.errorMessage;
+    if (http.error != null) return http.errorMessage!;
 
     return await getAllAsync();
 

@@ -1,14 +1,19 @@
 import 'dart:async';
 
-class SessionViewModel {
-  int? id;
-  String? token;
-  DateTime? expiryDate;
-  Timer? authTimer;
+class Session {
+  late final int id;
+  late final String token;
+  late final DateTime expiryDate;
+  late final Timer authTimer;
 
-  SessionViewModel({this.id, this.token, this.expiryDate, this.authTimer});
+  Session({
+    required this.id,
+    required this.token,
+    required this.expiryDate,
+    required this.authTimer,
+  });
 
-  SessionViewModel.fromJson(Map<String, dynamic> json) {
+  Session.fromJson(Map<String, dynamic> json) {
     id = json['id'];
     token = json['token'];
     expiryDate = json['expiryDate'];
@@ -16,11 +21,11 @@ class SessionViewModel {
   }
 
   Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = new Map<String, dynamic>();
-    data['id'] = this.id;
-    data['token'] = this.token;
-    data['expiryDate'] = this.expiryDate;
-    data['authTimer'] = this.authTimer;
-    return data;
+    final _data = <String, dynamic>{};
+    _data['id'] = id;
+    _data['token'] = token;
+    _data['expiryDate'] = expiryDate;
+    _data['authTimer'] = authTimer;
+    return _data;
   }
 }

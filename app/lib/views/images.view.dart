@@ -46,10 +46,10 @@ class _ImagesViewState extends ConsumerState<ImagesView> {
                       borderRadius: BorderRadius.circular(10),
                       child: GestureDetector(
                         onLongPress: () => _handleLongPressAsync(ref, _images[i]),
-                        onTap: () async => await _ttsService.speak(_images[i].name!),
+                        onTap: () async => await _ttsService.speak(_images[i].name),
                         onDoubleTap: () => _showBottomSheetAsync(_images[i]),
                         child: GridTile(
-                          child: Image.network(_images[i].url!),
+                          child: Image.network(_images[i].url),
                           footer: LayoutBuilder(
                             builder: (BuildContext context, BoxConstraints constraints) => Container(
                               padding: const EdgeInsets.symmetric(horizontal: 15),

@@ -34,7 +34,7 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
   bool _loading = false;
   bool _isUpdate = false;
 
-  var _model = ImageViewModel();
+  var _model = ImageViewModel(id: 0, categoryId: 0, name: null, file: null);
 
   @override
   void initState() {
@@ -155,13 +155,13 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
   void downloadFileAsync(String localImagePath) async {
     final localFile = File(localImagePath);
 
-    final response = await Dio().download(widget.image!.url!, localImagePath);
+    final response = await Dio().download(widget.image!.url, localImagePath);
 
     if (response.statusCode != 200) return;
 
     setState(() {
       _isUpdate = true;
-      _nameController.text = widget.image!.name!;
+      _nameController.text = widget.image!.name;
       _model.name = widget.image!.name;
       _image = localFile;
     });

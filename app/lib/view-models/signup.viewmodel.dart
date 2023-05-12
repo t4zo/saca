@@ -1,41 +1,33 @@
 class SignUpViewModel {
-  String? username;
-  String? email;
-  String? password;
-  String? confirmPassword;
-  List<String>? roles;
+  late String username;
+  late String email;
+  late String password;
+  late String confirmPassword;
+  late List<String> roles;
 
   SignUpViewModel({
-    this.username,
-    this.email,
-    this.password,
-    this.confirmPassword,
-    this.roles,
+    required this.username,
+    required this.email,
+    required this.password,
+    required this.confirmPassword,
+    required this.roles,
   });
 
-  SignUpViewModel.empty() {
-    this.username = '';
-    this.email = '';
-    this.password = '';
-    this.confirmPassword = '';
-    this.roles = [''];
-  }
-
   SignUpViewModel.fromJson(Map<String, dynamic> json) {
-    this.username = json['username'];
-    this.email = json['email'];
-    this.password = json['password'];
-    this.confirmPassword = json['confirmPassword'];
-    this.roles = json['roles'].cast<String>();
+    username = json['username'];
+    email = json['email'];
+    password = json['password'];
+    confirmPassword = json['confirmPassword'];
+    roles = List.castFrom<dynamic, String>(json['roles']);
   }
 
   Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = new Map<String, dynamic>();
-    data['username'] = this.username;
-    data['email'] = this.email;
-    data['password'] = this.password;
-    data['confirmPassword'] = this.confirmPassword;
-    data['roles'] = this.roles;
-    return data;
+    final _data = <String, dynamic>{};
+    _data['username'] = username;
+    _data['email'] = email;
+    _data['password'] = password;
+    _data['confirmPassword'] = confirmPassword;
+    _data['roles'] = roles;
+    return _data;
   }
 }

@@ -1,47 +1,27 @@
 import 'package:saca/models/image.model.dart';
 
 class Category {
-  String? name = '';
-  String? iconName = '';
-  Null userCategories;
-  List<Image>? images = [Image()];
-  int? id = 0;
+  late final String name;
+  late final List<Image> images;
+  late final int id;
 
   Category({
-    this.name,
-    this.iconName,
-    this.userCategories,
-    this.images,
-    this.id,
+    required this.name,
+    required this.images,
+    required this.id,
   });
 
   Category.fromJson(Map<String, dynamic> json) {
     name = json['name'];
-    iconName = json['iconName'];
-    userCategories = json['userCategories'];
-    if (json['images'] != null) {
-      images = <Image>[];
-      json['images'].forEach((v) {
-        images!.add(new Image.fromJson(v));
-      });
-    }
+    images = List.from(json['images']).map((e) => Image.fromJson(e)).toList();
     id = json['id'];
   }
 
   Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = new Map<String, dynamic>();
-    data['name'] = this.name;
-    data['iconName'] = this.iconName;
-    data['userCategories'] = this.userCategories;
-    if (this.images != null) {
-      data['images'] = this.images!.map((v) => v.toJson()).toList();
-    }
-    data['id'] = this.id;
-    return data;
-  }
-
-  @override
-  String toString() {
-    return this.name!;
+    final _data = <String, dynamic>{};
+    _data['name'] = name;
+    _data['images'] = images.map((e) => e.toJson()).toList();
+    _data['id'] = id;
+    return _data;
   }
 }

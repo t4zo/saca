@@ -17,9 +17,10 @@ class _SignInViewState extends ConsumerState<SignInView> {
   final _form = GlobalKey<FormState>();
   final _passwordFocusNode = FocusNode();
 
-  var signInViewModel = SignInViewModel(busy: false);
   var removingAccount = false;
   var _initialValues = {'email': '', 'password': ''};
+  // var signInViewModel = SignInViewModel(email: _initialValues['email'], password: _initialValues['password'], busy: false, remember: false);
+  var signInViewModel = SignInViewModel(email: '', password: '', busy: false, remember: false);
 
   @override
   void didChangeDependencies() {
@@ -29,7 +30,7 @@ class _SignInViewState extends ConsumerState<SignInView> {
 
     if (_isAuthenticated) {
       _initialValues = {
-        'email': _user!.email!,
+        'email': _user!.email,
         'password': '**********',
       };
     }
@@ -140,7 +141,7 @@ class _SignInViewState extends ConsumerState<SignInView> {
                       ),
                     ),
                     ElevatedButton(
-                      child: signInViewModel.busy!
+                      child: signInViewModel.busy
                           ? SizedBox(
                               height: 15,
                               child: const CircularProgressIndicator(

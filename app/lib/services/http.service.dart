@@ -4,7 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:saca/environment.dart';
 
 class HttpService {
-  Dio? _dio;
+  late final Dio _dio;
 
   HttpService() {
     _dio = Dio(BaseOptions(
@@ -37,9 +37,9 @@ class HttpService {
     // );
   }
 
-  Dio? get dio => _dio;
+  Dio get dio => _dio;
 
   void addToken(String token) {
-    _dio!.options.headers.putIfAbsent('Authorization', () => 'Bearer $token');
+    _dio.options.headers.putIfAbsent('Authorization', () => 'Bearer $token');
   }
 }

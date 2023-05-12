@@ -2,10 +2,10 @@ import 'package:saca/models/category.model.dart';
 import 'package:saca/models/image.model.dart';
 
 class CategoryViewModel {
-  int id;
-  String name;
-  List<Image> images;
-  bool isExpanded;
+  int? id;
+  String? name;
+  List<Image>? images;
+  bool? isExpanded;
 
   CategoryViewModel({this.id, this.name, this.images, this.isExpanded});
 

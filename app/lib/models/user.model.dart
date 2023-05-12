@@ -1,14 +1,14 @@
 class User {
-  int id;
-  String username;
-  String email;
-  List<String> roles;
-  String token;
+  int? id;
+  String? username;
+  String? email;
+  List<String>? roles;
+  String? token;
 
   User({this.id, this.username, this.email, this.roles, this.token});
 
   bool isAuthenticated() {
-    return this.token.isEmpty;
+    return this.token!.isEmpty;
   }
 
   User.fromJson(Map<String, dynamic> json) {
@@ -31,6 +31,6 @@ class User {
 
   @override
   String toString() {
-    return this.email;
+    return this.email!;
   }
 }

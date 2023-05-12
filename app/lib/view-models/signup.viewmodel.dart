@@ -1,9 +1,9 @@
 class SignUpViewModel {
-  String username;
-  String email;
-  String password;
-  String confirmPassword;
-  List<String> roles;
+  String? username;
+  String? email;
+  String? password;
+  String? confirmPassword;
+  List<String>? roles;
 
   SignUpViewModel({
     this.username,

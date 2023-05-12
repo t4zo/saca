@@ -1,23 +1,25 @@
-class ImageViewModel {
-  int id;
-  int categoryId;
-  String name;
-  String base64;
+import 'dart:io';
 
-  ImageViewModel({this.id, this.name, this.categoryId, this.base64});
+class ImageViewModel {
+  int? id;
+  int? categoryId;
+  String? name;
+  File? file;
+
+  ImageViewModel({this.id, this.name, this.categoryId, this.file});
 
   ImageViewModel.empty() {
     this.id = 0;
     this.categoryId = 0;
     this.name = '';
-    this.base64 = '';
+    this.file = new File('');
   }
 
   ImageViewModel.fromJson(Map<String, dynamic> json) {
     this.id = json['id'];
     this.categoryId = json['categoryId'];
     this.name = json['name'];
-    this.base64 = json['base64'];
+    this.file = json['file'];
   }
 
   Map<String, dynamic> toJson() {
@@ -25,7 +27,7 @@ class ImageViewModel {
     data['id'] = this.id;
     data['name'] = this.name;
     data['categoryId'] = this.categoryId;
-    data['base64'] = this.base64;
+    data['file'] = this.file;
     return data;
   }
 }

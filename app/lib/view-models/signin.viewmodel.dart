@@ -1,8 +1,8 @@
 class SignInViewModel {
-  String email;
-  String password;
-  bool remember;
-  bool busy;
+  String? email;
+  String? password;
+  bool? remember;
+  bool? busy;
 
   SignInViewModel({this.email, this.password, this.remember, this.busy});
 

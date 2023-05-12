@@ -10,18 +10,18 @@ import 'package:saca/view-models/signin.viewmodel.dart';
 import 'package:saca/view-models/signup.viewmodel.dart';
 
 class UserRepository {
-  HttpService _httpService;
+  late HttpService _httpService;
 
   UserRepository() {
     _httpService = HttpService();
-    _httpService.dio.options.baseUrl += '/auth';
+    _httpService.dio!.options.baseUrl += '/auth';
   }
 
   Future<HttpResponse<User>> signInAsync(SignInViewModel model) async {
     model.remember = false;
 
     try {
-      Response response = await _httpService.dio.post('/signin', data: model);
+      Response response = await _httpService.dio!.post('/signin', data: model);
 
       if (response.statusCode == 200) {
         final user = User.fromJson(response.data);
@@ -29,9 +29,9 @@ class UserRepository {
       }
 
       return HttpResponse(
-          error: DioError(error: HttpConstants.CODE_NOT_200, requestOptions: RequestOptions(path: '${_httpService.dio.options.baseUrl}/signin')));
+          error: DioError(error: HttpConstants.CODE_NOT_200, requestOptions: RequestOptions(path: '${_httpService.dio!.options.baseUrl}/signin')));
     } on DioError catch (error) {
-      final errorMessage = error.response.data['detail'];
+      final errorMessage = error.response!.data['detail'];
       return HttpResponse(error: error, errorMessage: errorMessage);
     }
   }
@@ -40,7 +40,7 @@ class UserRepository {
     model.roles = ['User'];
 
     try {
-      Response response = await _httpService.dio.post('/signup', data: {
+      Response response = await _httpService.dio!.post('/signup', data: {
         'username': model.username,
         'email': model.email,
         'password': model.password,
@@ -54,18 +54,18 @@ class UserRepository {
       }
 
       return HttpResponse(
-        error: DioError(error: HttpConstants.CODE_NOT_200, requestOptions: RequestOptions(path: '${_httpService.dio.options.baseUrl}/signup')),
+        error: DioError(error: HttpConstants.CODE_NOT_200, requestOptions: RequestOptions(path: '${_httpService.dio!.options.baseUrl}/signup')),
         errorMessage: FieldConstants.INVALID,
       );
     } on DioError catch (error) {
-      final errorMessage = error.response.data['detail'];
+      final errorMessage = error.response!.data['detail'];
       return HttpResponse(error: error, errorMessage: errorMessage);
     }
   }
 
   Future<HttpResponse<void>> removeAsync(User user) async {
     try {
-      Response response = await _httpService.dio.delete('/user',
+      Response response = await _httpService.dio!.delete('/user',
           options: Options(
             contentType: ContentType.json.mimeType,
             headers: {HttpHeaders.authorizationHeader: 'Bearer ${user.token}'},
@@ -76,13 +76,13 @@ class UserRepository {
       }
 
       return HttpResponse(
-        error: DioError(error: HttpConstants.CODE_NOT_200, requestOptions: RequestOptions(path: '${_httpService.dio.options.baseUrl}/user')),
+        error: DioError(error: HttpConstants.CODE_NOT_200, requestOptions: RequestOptions(path: '${_httpService.dio!.options.baseUrl}/user')),
         errorMessage: FieldConstants.INVALID,
       );
     } on DioError catch (error) {
       // final errorResponse = json.decode(error.response.data)['detail'] as Map<String, dynamic>;
       // final errorField = errorResponse.entries.first;
-      final errorMessage = error.response.data['detail'];
+      final errorMessage = error.response!.data['detail'];
       return HttpResponse(error: error, errorMessage: errorMessage);
     }
   }

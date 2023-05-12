@@ -1,10 +1,10 @@
 import 'dart:async';
 
 class SessionViewModel {
-  int id;
-  String token;
-  DateTime expiryDate;
-  Timer authTimer;
+  int? id;
+  String? token;
+  DateTime? expiryDate;
+  Timer? authTimer;
 
   SessionViewModel({this.id, this.token, this.expiryDate, this.authTimer});
 

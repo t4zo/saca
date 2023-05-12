@@ -1,10 +1,10 @@
 class Image {
-  int id = 0;
-  int categoryId = 0;
-  int userId = 0;
-  String name = '';
-  String url = '';
-  String fullyQualifiedPublicUrl = '';
+  int? id = 0;
+  int? categoryId = 0;
+  int? userId = 0;
+  String? name = '';
+  String? url = '';
+  String? fullyQualifiedPublicUrl = '';
 
   Image({
     this.id,
@@ -37,6 +37,6 @@ class Image {
 
   @override
   String toString() {
-    return this.name;
+    return this.name!;
   }
 }

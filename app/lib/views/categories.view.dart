@@ -34,31 +34,31 @@ class _CategoriesViewState extends ConsumerState<CategoriesView> {
                   child: SingleChildScrollView(
                     child: Consumer(
                       builder: (context, ref, child) {
-                        final _categoriesViewModel = ref.watch(categoryProvider).categoriesViewModel;
+                        final _categoriesViewModel = ref.watch(categoryProvider).categoriesViewModel!;
                         return ExpansionPanelList(
                           expandedHeaderPadding: const EdgeInsets.all(0),
                           expansionCallback: (index, isExpanded) => ref.read(categoryProvider.notifier).toggleExpanded(index, isExpanded),
                           children: _categoriesViewModel
                               .map<ExpansionPanel>(
                                 (category) => ExpansionPanel(
-                                  headerBuilder: (context, isExpanded) => ListTile(title: Text(category.name)),
+                                  headerBuilder: (context, isExpanded) => ListTile(title: Text(category.name!)),
                                   canTapOnHeader: true,
-                                  isExpanded: category.isExpanded,
+                                  isExpanded: category.isExpanded!,
                                   body: Wrap(
                                     direction: Axis.horizontal,
                                     alignment: WrapAlignment.spaceEvenly,
                                     spacing: 20,
                                     runSpacing: 20,
-                                    children: category.images
+                                    children: category.images!
                                         .map(
                                           (image) => Padding(
                                             padding: const EdgeInsets.symmetric(vertical: 16),
                                             child: GestureDetector(
                                               onLongPress: () => _handleLongPressAsync(ref, image),
-                                              onTap: () async => await _ttsService.speak(image.name),
+                                              onTap: () async => await _ttsService.speak(image.name!),
                                               onDoubleTap: () => _showBottomSheetAsync(image),
                                               child: Column(
-                                                children: <Widget>[Image.network(image.url), Text('${image.name}')],
+                                                children: <Widget>[Image.network(image.url!), Text('${image.name}')],
                                               ),
                                             ),
                                           ),
@@ -81,7 +81,7 @@ class _CategoriesViewState extends ConsumerState<CategoriesView> {
               backgroundColor: Theme.of(context).primaryColor,
               child: Icon(
                 Icons.add,
-                color: Theme.of(context).primaryTextTheme.headline6.color,
+                color: Theme.of(context).primaryTextTheme.headline6!.color,
               ),
             )
           : null,
@@ -89,7 +89,7 @@ class _CategoriesViewState extends ConsumerState<CategoriesView> {
     );
   }
 
-  Future _showBottomSheetAsync([Images.Image image]) async {
+  Future _showBottomSheetAsync([Images.Image? image]) async {
     if (image != null && image.categoryId != ApplicationConstants.categorialPessoalId) return;
 
     return showModalBottomSheet(
@@ -112,7 +112,7 @@ class _CategoriesViewState extends ConsumerState<CategoriesView> {
                 TextButton(
                   child: Text(
                     'Voltar',
-                    style: TextStyle(color: Theme.of(context).textTheme.headline6.color),
+                    style: TextStyle(color: Theme.of(context).textTheme.headline6!.color),
                   ),
                   onPressed: () => Navigator.of(context).pop(),
                 ),

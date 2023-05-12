@@ -1,11 +1,11 @@
 import 'package:saca/models/image.model.dart';
 
 class Category {
-  String name = '';
-  String iconName = '';
+  String? name = '';
+  String? iconName = '';
   Null userCategories;
-  List<Image> images = [Image()];
-  int id = 0;
+  List<Image>? images = [Image()];
+  int? id = 0;
 
   Category({
     this.name,
@@ -22,7 +22,7 @@ class Category {
     if (json['images'] != null) {
       images = <Image>[];
       json['images'].forEach((v) {
-        images.add(new Image.fromJson(v));
+        images!.add(new Image.fromJson(v));
       });
     }
     id = json['id'];
@@ -34,7 +34,7 @@ class Category {
     data['iconName'] = this.iconName;
     data['userCategories'] = this.userCategories;
     if (this.images != null) {
-      data['images'] = this.images.map((v) => v.toJson()).toList();
+      data['images'] = this.images!.map((v) => v.toJson()).toList();
     }
     data['id'] = this.id;
     return data;
@@ -42,6 +42,6 @@ class Category {
 
   @override
   String toString() {
-    return this.name;
+    return this.name!;
   }
 }

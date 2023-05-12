@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:saca/providers.dart';
@@ -57,10 +59,10 @@ class _SignUpScreenView extends ConsumerState<SignUpView> {
                                 labelText: 'Nome',
                               ),
                               validator: (value) {
-                                if (value.isEmpty) return 'Por favor, informe seu nome';
+                                if (value!.isEmpty) return 'Por favor, informe seu nome';
                                 return null;
                               },
-                              onSaved: (value) => signUpViewModel.username = value.trim(),
+                              onSaved: (value) => signUpViewModel.username = value!.trim(),
                             ),
                             SizedBox(
                               height: 10,
@@ -72,10 +74,10 @@ class _SignUpScreenView extends ConsumerState<SignUpView> {
                                 labelText: 'Email',
                               ),
                               validator: (value) {
-                                if (value.isEmpty) return 'Por favor, informe seu email';
+                                if (value!.isEmpty) return 'Por favor, informe seu email';
                                 return null;
                               },
-                              onSaved: (value) => signUpViewModel.email = value.trim(),
+                              onSaved: (value) => signUpViewModel.email = value!.trim(),
                             ),
                             SizedBox(
                               height: 10,
@@ -91,12 +93,12 @@ class _SignUpScreenView extends ConsumerState<SignUpView> {
                                 labelText: 'Senha',
                               ),
                               validator: (value) {
-                                if (value.length < 6) return 'Informe uma senha maior que 5 caractéres';
+                                if (value!.length < 6) return 'Informe uma senha maior que 5 caractéres';
                                 if (!value.contains(RegExp(r'[A-Za-z]')) || !value.contains(RegExp(r'[0-9]'))) return 'Deve conter letras e números';
                                 if (value != _confirmPasswordController.text) return 'Senhas não conferem';
                                 return null;
                               },
-                              onSaved: (value) => signUpViewModel.password = value.trim(),
+                              onSaved: (value) => signUpViewModel.password = value!.trim(),
                             ),
                             SizedBox(
                               height: 10,
@@ -114,7 +116,7 @@ class _SignUpScreenView extends ConsumerState<SignUpView> {
                                 if (value != _passwordController.text) return 'Senhas não conferem';
                                 return null;
                               },
-                              onSaved: (value) => signUpViewModel.confirmPassword = value.trim(),
+                              onSaved: (value) => signUpViewModel.confirmPassword = value!.trim(),
                             ),
                           ],
                         ),
@@ -129,7 +131,7 @@ class _SignUpScreenView extends ConsumerState<SignUpView> {
                         onPressed: () async {
                           await _handleSignUpAsync(ref);
                           if (ref.read(userProvider.notifier).isAuthenticated()) {
-                            return Navigator.pushNamed(context, CategoriesView.routeName);
+                            Navigator.pushNamed(context, CategoriesView.routeName);
                           }
                         }),
                   ],
@@ -143,13 +145,13 @@ class _SignUpScreenView extends ConsumerState<SignUpView> {
   }
 
   Future _handleSignUpAsync(WidgetRef ref) async {
-    final isValid = _form.currentState.validate();
+    final isValid = _form.currentState!.validate();
     if (!isValid) return;
 
-    _form.currentState.save();
+    _form.currentState!.save();
 
     final sessionStore = ref.read(sessionProvider.notifier);
-    final response = await sessionStore.signUpAsync(signUpViewModel);
+    final response = await (sessionStore.signUpAsync(signUpViewModel));
     if (response.isEmpty) {
       await sessionStore.signInAsync(SignInViewModel(email: signUpViewModel.email, password: signUpViewModel.password));
     } else {

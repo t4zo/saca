@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:saca/providers.dart';
@@ -27,7 +29,7 @@ class _SignInViewState extends ConsumerState<SignInView> {
 
     if (_isAuthenticated) {
       _initialValues = {
-        'email': _user.email,
+        'email': _user!.email!,
         'password': '**********',
       };
     }
@@ -75,10 +77,10 @@ class _SignInViewState extends ConsumerState<SignInView> {
                               onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_passwordFocusNode),
                               decoration: const InputDecoration(labelText: 'Email'),
                               validator: (value) {
-                                if (value.isEmpty) return 'Por favor, informe seu email';
+                                if (value!.isEmpty) return 'Por favor, informe seu email';
                                 return null;
                               },
-                              onSaved: (value) => signInViewModel.email = value.trim(),
+                              onSaved: (value) => signInViewModel.email = value!.trim(),
                             ),
                             SizedBox(
                               height: 20,
@@ -91,10 +93,10 @@ class _SignInViewState extends ConsumerState<SignInView> {
                               focusNode: _passwordFocusNode,
                               decoration: const InputDecoration(labelText: 'Senha'),
                               validator: (value) {
-                                if (value.isEmpty) return 'Por favor, informe sua senha';
+                                if (value!.isEmpty) return 'Por favor, informe sua senha';
                                 return null;
                               },
-                              onSaved: (value) => signInViewModel.password = value.trim(),
+                              onSaved: (value) => signInViewModel.password = value!.trim(),
                             ),
                             SizedBox(
                               height: 10,
@@ -138,7 +140,7 @@ class _SignInViewState extends ConsumerState<SignInView> {
                       ),
                     ),
                     ElevatedButton(
-                      child: signInViewModel.busy
+                      child: signInViewModel.busy!
                           ? SizedBox(
                               height: 15,
                               child: const CircularProgressIndicator(
@@ -163,10 +165,10 @@ class _SignInViewState extends ConsumerState<SignInView> {
   }
 
   Future<String> _signInAsync(WidgetRef ref) async {
-    final isValid = _form.currentState.validate();
+    final isValid = _form.currentState!.validate();
     if (!isValid) return "Algum campo está inválido";
 
-    _form.currentState.save();
+    _form.currentState!.save();
 
     final result = await ref.read(sessionProvider.notifier).signInAsync(signInViewModel);
 
@@ -186,7 +188,7 @@ class _SignInViewState extends ConsumerState<SignInView> {
     });
 
     if (!_isAuthenticated) {
-      final result = await _signInAsync(ref);
+      final result = await (_signInAsync(ref));
       if (result.isEmpty) {
         Navigator.pushNamed(context, CategoriesView.routeName);
       } else {
@@ -209,7 +211,7 @@ class _SignInViewState extends ConsumerState<SignInView> {
     });
 
     final _removeAsync = ref.read(userProvider.notifier).removeAsync;
-    var result = await _removeAsync();
+    var result = await (_removeAsync());
     await _signOutAsync(ref);
     Navigator.of(context).pop();
 

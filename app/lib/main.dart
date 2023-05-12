@@ -37,8 +37,7 @@ class MyApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         primarySwatch: Colors.purple,
-        colorScheme: ColorScheme.fromSwatch().copyWith(primary: Colors.purple, secondary: Colors.yellow),
-        errorColor: Colors.red,
+        colorScheme: ColorScheme.fromSwatch().copyWith(primary: Colors.purple, secondary: Colors.yellow).copyWith(error: Colors.red),
         fontFamily: 'Quicksand',
         appBarTheme: AppBarTheme(
           toolbarTextStyle: TextStyle(fontFamily: 'OpenSans', fontSize: 20),

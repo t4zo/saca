@@ -190,7 +190,7 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
         context: context,
         builder: (_) {
           return SimpleDialog(
-            title: Text('Escolha o modo', style: TextStyle(fontSize: Theme.of(context).textTheme.headline6!.fontSize)),
+            title: Text('Escolha o modo', style: TextStyle(fontSize: Theme.of(context).textTheme.titleLarge!.fontSize)),
             children: <Widget>[
               SimpleDialogOption(
                 child: const Text('Galeria', style: TextStyle(fontSize: 16)),

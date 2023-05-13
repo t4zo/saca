@@ -11,6 +11,13 @@ class SignInViewModel {
     required this.busy,
   });
 
+  SignInViewModel.empty() {
+    email = '';
+    password = '';
+    remember = false;
+    busy = false;
+  }
+
   SignInViewModel.fromJson(Map<String, dynamic> json) {
     email = json['email'];
     password = json['password'];

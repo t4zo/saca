@@ -24,7 +24,7 @@ class _SignUpScreenView extends ConsumerState<SignUpView> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
-  var signUpViewModel = SignUpViewModel(username: '', email: '', password: '', confirmPassword: '', roles: []);
+  final signUpViewModel = SignUpViewModel.empty();
 
   @override
   Widget build(BuildContext context) {

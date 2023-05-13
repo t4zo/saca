@@ -13,6 +13,14 @@ class SignUpViewModel {
     required this.roles,
   });
 
+  SignUpViewModel.empty() {
+    username = '';
+    email = '';
+    password = '';
+    confirmPassword = '';
+    roles = [];
+  }
+
   SignUpViewModel.fromJson(Map<String, dynamic> json) {
     username = json['username'];
     email = json['email'];

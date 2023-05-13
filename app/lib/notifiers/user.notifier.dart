@@ -31,6 +31,6 @@ class UserStateNotifier extends StateNotifier<UserState> {
     if (http.error != null) return http.errorMessage!;
 
     state = UserState.empty();
-    return "";
+    return http.response;
   }
 }

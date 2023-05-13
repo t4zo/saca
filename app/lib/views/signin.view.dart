@@ -19,8 +19,7 @@ class _SignInViewState extends ConsumerState<SignInView> {
 
   var removingAccount = false;
   var _initialValues = {'email': '', 'password': ''};
-  // var signInViewModel = SignInViewModel(email: _initialValues['email'], password: _initialValues['password'], busy: false, remember: false);
-  var signInViewModel = SignInViewModel(email: '', password: '', busy: false, remember: false);
+  final SignInViewModel signInViewModel = SignInViewModel.empty();
 
   @override
   void didChangeDependencies() {

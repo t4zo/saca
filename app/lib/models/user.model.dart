@@ -1,36 +1,33 @@
 class User {
-  int id;
-  String username;
-  String email;
-  List<String> roles;
-  String token;
+  late final int id;
+  late final String username;
+  late final String email;
+  late final List<String> roles;
+  late final String token;
 
-  User({this.id, this.username, this.email, this.roles, this.token});
-
-  bool isAuthenticated() {
-    return this.token.isEmpty;
-  }
+  User({
+    required this.id,
+    required this.username,
+    required this.email,
+    required this.roles,
+    required this.token,
+  });
 
   User.fromJson(Map<String, dynamic> json) {
     id = json['id'];
     username = json['username'];
     email = json['email'];
-    roles = json['roles'].cast<String>();
+    roles = List.castFrom<dynamic, String>(json['roles']);
     token = json['token'];
   }
 
   Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = new Map<String, dynamic>();
-    data['id'] = this.id;
-    data['username'] = this.username;
-    data['email'] = this.email;
-    data['roles'] = this.roles;
-    data['token'] = this.token;
-    return data;
-  }
-
-  @override
-  String toString() {
-    return this.email;
+    final _data = <String, dynamic>{};
+    _data['id'] = id;
+    _data['username'] = username;
+    _data['email'] = email;
+    _data['roles'] = roles;
+    _data['token'] = token;
+    return _data;
   }
 }

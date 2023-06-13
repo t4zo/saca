@@ -1,31 +1,36 @@
 class SignInViewModel {
-  String email;
-  String password;
-  bool remember;
-  bool busy;
+  late String email;
+  late String password;
+  late bool remember;
+  late bool busy;
 
-  SignInViewModel({this.email, this.password, this.remember, this.busy});
+  SignInViewModel({
+    required this.email,
+    required this.password,
+    required this.remember,
+    required this.busy,
+  });
 
-  SignInViewModel.empty(Map<String, dynamic> json) {
-    this.email = '';
-    this.password = '';
-    this.remember = false;
-    this.busy = false;
+  SignInViewModel.empty() {
+    email = '';
+    password = '';
+    remember = false;
+    busy = false;
   }
 
   SignInViewModel.fromJson(Map<String, dynamic> json) {
-    this.email = json['email'];
-    this.password = json['password'];
-    this.remember = json['remember'];
-    this.busy = json['remember'];
+    email = json['email'];
+    password = json['password'];
+    remember = json['remember'];
+    busy = json['busy'];
   }
 
   Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = new Map<String, dynamic>();
-    data['email'] = this.email;
-    data['password'] = this.password;
-    data['remember'] = this.remember;
-    data['busy'] = this.busy;
-    return data;
+    final _data = <String, dynamic>{};
+    _data['email'] = email;
+    _data['password'] = password;
+    _data['remember'] = remember;
+    _data['busy'] = busy;
+    return _data;
   }
 }

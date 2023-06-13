@@ -11,14 +11,14 @@ import 'package:saca/views/splashscreen.view.dart';
 
 class MyHttpOverrides extends HttpOverrides {
   @override
-  HttpClient createHttpClient(SecurityContext context) {
+  HttpClient createHttpClient(SecurityContext? context) {
     HttpClient client = super.createHttpClient(context);
     client.badCertificateCallback = (X509Certificate cert, String host, int port) => true;
     return client;
   }
 }
 
-Future<void> main() async {
+Future main() async {
   // configureInjection(Environment.dev);
   HttpOverrides.global = new MyHttpOverrides();
 
@@ -37,8 +37,7 @@ class MyApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         primarySwatch: Colors.purple,
-        colorScheme: ColorScheme.fromSwatch().copyWith(primary: Colors.purple, secondary: Colors.yellow),
-        errorColor: Colors.red,
+        colorScheme: ColorScheme.fromSwatch().copyWith(primary: Colors.purple, secondary: Colors.yellow).copyWith(error: Colors.red),
         fontFamily: 'Quicksand',
         appBarTheme: AppBarTheme(
           toolbarTextStyle: TextStyle(fontFamily: 'OpenSans', fontSize: 20),

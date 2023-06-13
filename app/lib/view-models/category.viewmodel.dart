@@ -2,18 +2,32 @@ import 'package:saca/models/category.model.dart';
 import 'package:saca/models/image.model.dart';
 
 class CategoryViewModel {
-  int id;
-  String name;
-  List<Image> images;
-  bool isExpanded;
+  late int id;
+  late String name;
+  late List<Image> images;
+  late bool isExpanded;
 
-  CategoryViewModel({this.id, this.name, this.images, this.isExpanded});
+  CategoryViewModel({
+    required this.id,
+    required this.name,
+    required this.images,
+    required this.isExpanded,
+  });
 
-  CategoryViewModel.empty() {
-    this.id = 0;
-    this.name = '';
-    this.images = [Image()];
-    this.isExpanded = false;
+  CategoryViewModel.fromJson(Map<String, dynamic> json) {
+    id = json['id'];
+    name = json['name'];
+    images = List.castFrom<dynamic, Image>(json['images']);
+    isExpanded = json['isExpanded'];
+  }
+
+  Map<String, dynamic> toJson() {
+    final _data = <String, dynamic>{};
+    _data['id'] = id;
+    _data['name'] = name;
+    _data['images'] = images;
+    _data['isExpanded'] = isExpanded;
+    return _data;
   }
 
   CategoryViewModel.fromCategory(Category category) {

@@ -4,13 +4,13 @@ import 'package:dio/dio.dart';
 import 'package:saca/constants/http.constants.dart';
 import 'package:saca/constants/validation.constants.dart';
 import 'package:saca/models/user.model.dart';
-import 'package:saca/models/http_response.dart';
+import 'package:saca/http_response.dart';
 import 'package:saca/services/http.service.dart';
 import 'package:saca/view-models/signin.viewmodel.dart';
 import 'package:saca/view-models/signup.viewmodel.dart';
 
 class UserRepository {
-  HttpService _httpService;
+  late final HttpService _httpService;
 
   UserRepository() {
     _httpService = HttpService();
@@ -31,7 +31,7 @@ class UserRepository {
       return HttpResponse(
           error: DioError(error: HttpConstants.CODE_NOT_200, requestOptions: RequestOptions(path: '${_httpService.dio.options.baseUrl}/signin')));
     } on DioError catch (error) {
-      final errorMessage = error.response.data['detail'];
+      final errorMessage = error.response!.data['detail'];
       return HttpResponse(error: error, errorMessage: errorMessage);
     }
   }
@@ -58,12 +58,12 @@ class UserRepository {
         errorMessage: FieldConstants.INVALID,
       );
     } on DioError catch (error) {
-      final errorMessage = error.response.data['detail'];
+      final errorMessage = error.response!.data['detail'];
       return HttpResponse(error: error, errorMessage: errorMessage);
     }
   }
 
-  Future<HttpResponse<void>> removeAsync(User user) async {
+  Future<HttpResponse> removeAsync(User user) async {
     try {
       Response response = await _httpService.dio.delete('/user',
           options: Options(
@@ -82,7 +82,7 @@ class UserRepository {
     } on DioError catch (error) {
       // final errorResponse = json.decode(error.response.data)['detail'] as Map<String, dynamic>;
       // final errorField = errorResponse.entries.first;
-      final errorMessage = error.response.data['detail'];
+      final errorMessage = error.response!.data['detail'];
       return HttpResponse(error: error, errorMessage: errorMessage);
     }
   }

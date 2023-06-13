@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:http_parser/http_parser.dart';
 
 import 'package:dio/dio.dart';
 import 'package:saca/constants/http.constants.dart';
@@ -7,10 +8,10 @@ import 'package:saca/models/image.model.dart';
 import 'package:saca/models/user.model.dart';
 import 'package:saca/services/http.service.dart';
 import 'package:saca/view-models/image.viewmodel.dart';
-import 'package:saca/models/http_response.dart';
+import 'package:saca/http_response.dart';
 
 class ImageRepository {
-  HttpService _httpService;
+  late final HttpService _httpService;
 
   ImageRepository() {
     _httpService = HttpService();
@@ -20,16 +21,26 @@ class ImageRepository {
   Future<HttpResponse<Image>> createAsync(User user, ImageViewModel imageViewModel) async {
     try {
       imageViewModel.id = 0;
+      var ext = imageViewModel.file!.path.split('.').last;
+      var mediaType = new MediaType("image", ext);
+      var filename = '${imageViewModel.name}.$ext';
+
+      var bytes = await imageViewModel.file!.readAsBytes();
+      var file = MultipartFile.fromBytes(bytes, filename: filename, contentType: mediaType);
 
       final response = await _httpService.dio.post('',
-          data: {
-            'name': imageViewModel.name,
+          data: FormData.fromMap({
+            'file': file,
             'categoryId': imageViewModel.categoryId,
-            'base64': imageViewModel.base64,
-          },
+            'resizeWidth': 110,
+            'resizeHeight': 150,
+            'compress': false,
+          }),
           options: Options(
             contentType: ContentType.json.mimeType,
-            headers: {HttpHeaders.authorizationHeader: 'Bearer ${user.token}'},
+            headers: {
+              HttpHeaders.authorizationHeader: 'Bearer ${user.token}',
+            },
           ));
 
       if (response.statusCode == 200) {
@@ -44,8 +55,20 @@ class ImageRepository {
 
   Future<HttpResponse<Image>> updateAsync(User user, ImageViewModel imageViewModel) async {
     try {
+      var ext = imageViewModel.file!.path.split('.').last;
+      var mediaType = new MediaType("image", ext);
+      var filename = '${imageViewModel.name}.$ext';
+
+      var bytes = await imageViewModel.file!.readAsBytes();
+      var file = MultipartFile.fromBytes(bytes, filename: filename, contentType: mediaType);
+
       final response = await _httpService.dio.put('/${imageViewModel.id}',
-          data: imageViewModel,
+          data: FormData.fromMap({
+            'file': file,
+            'resizeWidth': 110,
+            'resizeHeight': 150,
+            'compress': false,
+          }),
           options: Options(
             contentType: ContentType.json.mimeType,
             headers: {HttpHeaders.authorizationHeader: 'Bearer ${user.token}'},
@@ -76,7 +99,7 @@ class ImageRepository {
 
       return HttpResponse(
           error: DioError(error: HttpConstants.CODE_NOT_200, requestOptions: RequestOptions(path: '${_httpService.dio.options.baseUrl}/${image.id}')));
-    } catch (error) {
+    } on DioError catch (error) {
       return HttpResponse(error: error, errorMessage: FieldConstants.INVALID);
     }
   }

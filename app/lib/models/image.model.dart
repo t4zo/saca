@@ -1,18 +1,17 @@
 class Image {
-  int id = 0;
-  int categoryId = 0;
-  int userId = 0;
-  String name = '';
-  String url = '';
-  String fullyQualifiedPublicUrl = '';
+  late final int id;
+  late final int categoryId;
+  late final int? userId;
+  late final String name;
+  late final String url;
+  late final String fullyQualifiedPublicUrl;
 
   Image({
-    this.id,
-    this.categoryId,
-    this.userId,
-    this.name,
-    this.url,
-    this.fullyQualifiedPublicUrl,
+    required this.id,
+    required this.categoryId,
+    required this.userId,
+    required this.name,
+    required this.url,
   });
 
   Image.fromJson(Map<String, dynamic> json) {
@@ -21,18 +20,16 @@ class Image {
     userId = json['userId'];
     name = json['name'];
     url = json['url'];
-    fullyQualifiedPublicUrl = json['fullyQualifiedPublicUrl'];
   }
 
   Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = new Map<String, dynamic>();
-    data['id'] = this.id;
-    data['categoryId'] = this.categoryId;
-    data['userId'] = this.userId;
-    data['name'] = this.name;
-    data['url'] = this.url;
-    data['fullyQualifiedPublicUrl'] = this.fullyQualifiedPublicUrl;
-    return data;
+    final _data = <String, dynamic>{};
+    _data['id'] = id;
+    _data['categoryId'] = categoryId;
+    _data['userId'] = userId;
+    _data['name'] = name;
+    _data['url'] = url;
+    return _data;
   }
 
   @override

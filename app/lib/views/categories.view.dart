@@ -81,7 +81,7 @@ class _CategoriesViewState extends ConsumerState<CategoriesView> {
               backgroundColor: Theme.of(context).primaryColor,
               child: Icon(
                 Icons.add,
-                color: Theme.of(context).primaryTextTheme.headline6.color,
+                color: Theme.of(context).primaryTextTheme.titleLarge!.color,
               ),
             )
           : null,
@@ -89,7 +89,7 @@ class _CategoriesViewState extends ConsumerState<CategoriesView> {
     );
   }
 
-  Future _showBottomSheetAsync([Images.Image image]) async {
+  Future _showBottomSheetAsync([Images.Image? image]) async {
     if (image != null && image.categoryId != ApplicationConstants.categorialPessoalId) return;
 
     return showModalBottomSheet(
@@ -112,7 +112,7 @@ class _CategoriesViewState extends ConsumerState<CategoriesView> {
                 TextButton(
                   child: Text(
                     'Voltar',
-                    style: TextStyle(color: Theme.of(context).textTheme.headline6.color),
+                    style: TextStyle(color: Theme.of(context).textTheme.titleLarge!.color),
                   ),
                   onPressed: () => Navigator.of(context).pop(),
                 ),

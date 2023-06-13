@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -17,7 +17,7 @@ import 'package:uuid/uuid.dart';
 class CreateUpdateImage extends ConsumerStatefulWidget {
   static const routeName = '/images/create';
 
-  final Images.Image image;
+  final Images.Image? image;
 
   CreateUpdateImage({this.image});
 
@@ -29,12 +29,12 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
   final _scaffoldKey = GlobalKey<ScaffoldMessengerState>();
   final _form = GlobalKey<FormState>();
   final _nameController = TextEditingController();
-  File _image;
+  File? _image;
 
   bool _loading = false;
   bool _isUpdate = false;
 
-  var _model = ImageViewModel();
+  var _model = ImageViewModel(id: 0, categoryId: 0, name: null, file: null);
 
   @override
   void initState() {
@@ -83,7 +83,7 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
                                 color: Theme.of(context).primaryColor,
                               )
                             : Image.file(
-                                _image,
+                                _image!,
                                 fit: BoxFit.cover,
                               ),
                       ),
@@ -102,7 +102,7 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
                             border: OutlineInputBorder(),
                           ),
                           validator: (value) {
-                            if (value.isEmpty) return 'Informe um nome';
+                            if (value!.isEmpty) return 'Informe um nome';
                             return null;
                           },
                           onSaved: (value) => _model.name = value,
@@ -117,6 +117,14 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
                 child: SizedBox(
                   height: 40,
                   child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.only(
+                          topLeft: Radius.circular(8.0),
+                          topRight: Radius.circular(8.0),
+                        ),
+                      ),
+                    ),
                     child: _loading
                         ? SizedBox(
                             height: 10,
@@ -155,14 +163,14 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
   void downloadFileAsync(String localImagePath) async {
     final localFile = File(localImagePath);
 
-    final response = await Dio().download(widget.image.url, localImagePath);
+    final response = await Dio().download(widget.image!.url, localImagePath);
 
     if (response.statusCode != 200) return;
 
     setState(() {
       _isUpdate = true;
-      _nameController.text = widget.image.name;
-      _model.name = widget.image.name;
+      _nameController.text = widget.image!.name;
+      _model.name = widget.image!.name;
       _image = localFile;
     });
   }
@@ -176,19 +184,21 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
   }
 
   Future _handleImageAsync() async {
-    final imageSource = await _chooseCaptureMethodAsync();
-    final image = await _takeImageAsync(imageSource);
-    if (image != null) {
-      await _saveLocalImageAsync(image);
+    final imageSource = await (_chooseCaptureMethodAsync());
+    if (imageSource != null) {
+      final image = await _takeImageAsync(imageSource);
+      if (image != null) {
+        await _saveLocalImageAsync(image);
+      }
     }
   }
 
-  Future<ImageSource> _chooseCaptureMethodAsync() async {
+  Future<ImageSource?> _chooseCaptureMethodAsync() async {
     return await showDialog<ImageSource>(
         context: context,
         builder: (_) {
           return SimpleDialog(
-            title: Text('Escolha o modo', style: TextStyle(fontSize: Theme.of(context).textTheme.headline6.fontSize)),
+            title: Text('Escolha o modo', style: TextStyle(fontSize: Theme.of(context).textTheme.titleLarge!.fontSize)),
             children: <Widget>[
               SimpleDialogOption(
                 child: const Text('Galeria', style: TextStyle(fontSize: 16)),
@@ -205,7 +215,7 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
         });
   }
 
-  Future<XFile> _takeImageAsync(ImageSource imageSource) async {
+  Future<XFile?> _takeImageAsync(ImageSource imageSource) async {
     return await ImagePicker().pickImage(
       source: imageSource,
       maxHeight: 200,
@@ -224,30 +234,28 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
   }
 
   Future _handleSaveOrUpdateAsync(WidgetRef ref) async {
-    final isValid = _form.currentState.validate();
+    final isValid = _form.currentState!.validate();
     if (!isValid) return;
 
     if (_image == null) return;
 
-    _form.currentState.save();
+    _form.currentState!.save();
 
     final _categoryNotifier = ref.read(categoryProvider.notifier);
 
-    final imageBytes = await _image.readAsBytes();
-
     setState(() {
       _model.categoryId = ApplicationConstants.categorialPessoalId;
-      _model.base64 = base64Encode(imageBytes);
+      _model.file = _image;
       _loading = true;
     });
 
-    String response;
+    String? response;
     if (_isUpdate) {
       response = await _categoryNotifier.updateImageAsync(ImageViewModel(
-        id: widget.image.id,
+        id: widget.image!.id,
         categoryId: _model.categoryId,
         name: _model.name,
-        base64: _model.base64,
+        file: _model.file,
       ));
     } else {
       response = await _categoryNotifier.addImageAsync(_model);
@@ -260,7 +268,7 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
     if (response.isEmpty) {
       Navigator.of(context).pop();
     } else {
-      _scaffoldKey.currentState.showSnackBar(SnackBar(
+      _scaffoldKey.currentState!.showSnackBar(SnackBar(
         content: Text("Categoria não encontrada"),
       ));
     }

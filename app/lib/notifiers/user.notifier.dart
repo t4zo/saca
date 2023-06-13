@@ -3,7 +3,7 @@ import 'package:saca/models/user.model.dart';
 import 'package:saca/repositories/user.repository.dart';
 
 class UserState {
-  User user;
+  User? user;
 
   bool get isAuthenticated => user != null;
 
@@ -20,17 +20,17 @@ class UserStateNotifier extends StateNotifier<UserState> {
   UserStateNotifier(this._userRepository) : super(UserState.empty());
 
   bool isAuthenticated() => state.isAuthenticated;
-  User user() => state.user;
+  User? user() => state.user;
 
-  void setUser(User user) {
+  void setUser(User? user) {
     state = UserState(user);
   }
 
   Future<String> removeAsync() async {
-    final http = await _userRepository.removeAsync(this.state.user);
-    if (http.error != null) return http.errorMessage;
+    final http = await _userRepository.removeAsync(this.state.user!);
+    if (http.error != null) return http.errorMessage!;
 
     state = UserState.empty();
-    return http.response as String;
+    return http.response;
   }
 }

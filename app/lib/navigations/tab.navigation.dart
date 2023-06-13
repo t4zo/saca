@@ -12,7 +12,7 @@ class TabsScreen extends StatefulWidget {
 }
 
 class _TabsScreenState extends State<TabsScreen> {
-  List<Map<String, dynamic>> _screens;
+  late List<Map<String, dynamic>> _screens;
   int _selectScreenIndex = 0;
   PageController _pageController = PageController(
     initialPage: 0,

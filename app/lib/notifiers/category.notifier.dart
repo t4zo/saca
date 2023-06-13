@@ -6,13 +6,6 @@ import 'package:saca/notifiers/user.notifier.dart';
 import 'package:saca/view-models/category.viewmodel.dart';
 import 'package:saca/view-models/image.viewmodel.dart';
 
-class ImageStoreResponse {
-  bool response;
-  String errorMessage;
-
-  ImageStoreResponse({this.response, this.errorMessage});
-}
-
 class CategoryState {
   List<CategoryViewModel> categoriesViewModel;
 
@@ -25,10 +18,6 @@ class CategoryState {
   }
 
   CategoryState(this.categoriesViewModel);
-
-  CategoryState.empty() {
-    this.categoriesViewModel = null;
-  }
 }
 
 class CategoryStateNotifier extends StateNotifier<CategoryState> {
@@ -36,11 +25,11 @@ class CategoryStateNotifier extends StateNotifier<CategoryState> {
   final CategoryRepository _categoryRepository;
   final ImageRepository _imageRepository;
 
-  CategoryStateNotifier(this._userStateNotifier, this._categoryRepository, this._imageRepository, [List<CategoryViewModel> categoriesViewModel])
+  CategoryStateNotifier(this._userStateNotifier, this._categoryRepository, this._imageRepository, [List<CategoryViewModel>? categoriesViewModel])
       : super(CategoryState(categoriesViewModel ?? List<CategoryViewModel>.empty()));
 
   List<Image> images() => state.images;
-  List<CategoryViewModel> categoriesViewModel() => state.categoriesViewModel;
+  List<CategoryViewModel>? categoriesViewModel() => state.categoriesViewModel;
 
   void toggleExpanded(int index, bool isExpanded) {
     final _categoriesViewModel = state.categoriesViewModel;
@@ -50,9 +39,9 @@ class CategoryStateNotifier extends StateNotifier<CategoryState> {
 
   Future<String> getAllAsync() async {
     final http = await _categoryRepository.getAllAsync(_userStateNotifier.state.user);
-    if (http.error != null) return http.errorMessage;
+    if (http.error != null) return http.errorMessage!;
 
-    final categories = http.response;
+    final categories = http.response!;
     final categoriesViewModel = CategoryViewModel.fromCategoryList(categories).toList();
     state = CategoryState(categoriesViewModel);
 
@@ -60,8 +49,8 @@ class CategoryStateNotifier extends StateNotifier<CategoryState> {
   }
 
   Future<String> addImageAsync(ImageViewModel imageViewModel) async {
-    final http = await _imageRepository.createAsync(_userStateNotifier.state.user, imageViewModel);
-    if (http.error != null) return http.errorMessage;
+    final http = await _imageRepository.createAsync(_userStateNotifier.state.user!, imageViewModel);
+    if (http.error != null) return http.errorMessage!;
 
     return await getAllAsync();
 
@@ -81,8 +70,8 @@ class CategoryStateNotifier extends StateNotifier<CategoryState> {
   }
 
   Future<String> updateImageAsync(ImageViewModel image) async {
-    final http = await _imageRepository.updateAsync(_userStateNotifier.state.user, image);
-    if (http.error != null) return http.errorMessage;
+    final http = await _imageRepository.updateAsync(_userStateNotifier.state.user!, image);
+    if (http.error != null) return http.errorMessage!;
 
     return await getAllAsync();
 
@@ -109,8 +98,8 @@ class CategoryStateNotifier extends StateNotifier<CategoryState> {
   }
 
   Future<String> removeImageAsync(Image image) async {
-    final http = await _imageRepository.removeAsync(_userStateNotifier.state.user, image);
-    if (http.error != null) return http.errorMessage;
+    final http = await _imageRepository.removeAsync(_userStateNotifier.state.user!, image);
+    if (http.error != null) return http.errorMessage!;
 
     return await getAllAsync();
 

@@ -4,7 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:saca/environment.dart';
 
 class HttpService {
-  Dio _dio;
+  late final Dio _dio;
 
   HttpService() {
     _dio = Dio(BaseOptions(

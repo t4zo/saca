@@ -117,6 +117,14 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
                 child: SizedBox(
                   height: 40,
                   child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.only(
+                          topLeft: Radius.circular(8.0),
+                          topRight: Radius.circular(8.0),
+                        ),
+                      ),
+                    ),
                     child: _loading
                         ? SizedBox(
                             height: 10,

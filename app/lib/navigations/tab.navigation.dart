@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:saca/providers.dart';
-import 'package:saca/views/categories.view.dart';
+// import 'package:saca/views/categories.view.dart';
 import 'package:saca/views/images.view.dart';
 import 'package:saca/views/signin.view.dart';
 import 'package:saca/views/signup.view.dart';
@@ -25,7 +25,7 @@ class _TabsScreenState extends State<TabsScreen> {
     setState(() {
       _screens = [
         {'screen': ImagesView(), 'title': 'Imagens'},
-        {'screen': CategoriesView(), 'title': 'Categorias'},
+        // {'screen': CategoriesView(), 'title': 'Categorias'},
         {'screen': SignInView(), 'title': 'Entrar'},
         {'screen': SignUpView(), 'title': 'Registrar'},
       ];
@@ -72,11 +72,11 @@ class _TabsScreenState extends State<TabsScreen> {
                     icon: Icon(Icons.image),
                     label: 'Imagens',
                   ),
-                  BottomNavigationBarItem(
-                    backgroundColor: Theme.of(context).primaryColor,
-                    icon: Icon(Icons.category),
-                    label: 'Categorias',
-                  ),
+                  // BottomNavigationBarItem(
+                  //   backgroundColor: Theme.of(context).primaryColor,
+                  //   icon: Icon(Icons.category),
+                  //   label: 'Categorias',
+                  // ),
                   BottomNavigationBarItem(
                     backgroundColor: Theme.of(context).primaryColor,
                     icon: Icon(!_userStateNotifier.isAuthenticated ? Icons.supervisor_account : Icons.exit_to_app),

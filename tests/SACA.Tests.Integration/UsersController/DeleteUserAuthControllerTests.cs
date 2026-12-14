@@ -33,7 +33,7 @@ public class DeleteUserAuthControllerTests : IAsyncLifetime
         var user = await signInUserAuthControllerTests.Should_SignInUser_WhenUserExist(id);
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(JwtBearerDefaults.AuthenticationScheme, user.Token);
 
-        var response = await _client.DeleteAsync("v2/Auth/user");
+        var response = await _client.DeleteAsync("v0/Auth/user");
         var userResponse = await response.Content.ReadFromJsonAsync<UserResponse>();
 
         // Assert
@@ -54,7 +54,7 @@ public class DeleteUserAuthControllerTests : IAsyncLifetime
         var user = await signInUserAuthControllerTests.Should_SignInUser_WhenUserExist(id);
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(JwtBearerDefaults.AuthenticationScheme, user.Token);
 
-        var response = await _client.DeleteAsync($"v2/Auth/user/{id}");
+        var response = await _client.DeleteAsync($"v0/Auth/user/{id}");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);

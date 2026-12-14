@@ -53,7 +53,7 @@ public class SignUpAuthControllerTests : IAsyncLifetime
         var user = _faker.Generate();
         
         // Act
-        var response = await _client.PostAsJsonAsync($"v2/Auth/signup", user);
+        var response = await _client.PostAsJsonAsync($"v0/Auth/signup", user);
         var userResponse = await response.Content.ReadFromJsonAsync<UserResponse>();
 
         // Assert

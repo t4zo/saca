@@ -60,7 +60,7 @@ public class UpdateImageControllerTests : IAsyncLifetime
         // _client.DefaultRequestHeaders.TryAddWithoutValidation("resizeHeight", "150");
         // _client.DefaultRequestHeaders.TryAddWithoutValidation("compress", "false");
         
-        var response = await _client.PutAsync($"v2/Images/{imageId}", formData);
+        var response = await _client.PutAsync($"v0/Images/{imageId}", formData);
         var updatedImageResponse = await response.Content.ReadFromJsonAsync<ImageResponse>();
 
         // Assert

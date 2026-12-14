@@ -39,7 +39,7 @@ public class GetImagesControllerTests : IAsyncLifetime
         var user = await signInUserAuthControllerTests.Should_SignInUser_WhenUserExist(userId);
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(JwtBearerDefaults.AuthenticationScheme, user.Token);
         
-        var response = await _client.GetAsync("v2/Images");
+        var response = await _client.GetAsync("v0/Images");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -56,7 +56,7 @@ public class GetImagesControllerTests : IAsyncLifetime
         var user = await signInUserAuthControllerTests.Should_SignInUser_WhenUserExist(userId);
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(JwtBearerDefaults.AuthenticationScheme, user.Token);
 
-        var response = await _client.GetAsync($"v2/Images/{imageId}");
+        var response = await _client.GetAsync($"v0/Images/{imageId}");
         var imageResponse = await response.Content.ReadFromJsonAsync<ImageResponse>();
 
         // Assert
@@ -77,7 +77,7 @@ public class GetImagesControllerTests : IAsyncLifetime
         var user = await signInUserAuthControllerTests.Should_SignInUser_WhenUserExist(userId);
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(JwtBearerDefaults.AuthenticationScheme, user.Token);
 
-        var response = await _client.GetAsync($"v2/Images/{imageId}");
+        var response = await _client.GetAsync($"v0/Images/{imageId}");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -90,7 +90,7 @@ public class GetImagesControllerTests : IAsyncLifetime
         _client.DefaultRequestHeaders.Authorization = default;
         
         // Act
-        var response = await _client.GetAsync("v2/Images");
+        var response = await _client.GetAsync("v0/Images");
         
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);

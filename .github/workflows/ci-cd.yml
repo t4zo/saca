@@ -1,0 +1,140 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [dokploy]
+    paths-ignore: ['**/*.md']
+  pull_request:
+    branches: [dokploy]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+  APP_URL: https://saca.taciosc.com
+
+jobs:
+  test:
+    name: Testes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 6.0.x
+
+      - name: Cache NuGet
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - run: dotnet restore SACA.sln
+      - run: dotnet build SACA.sln --no-restore
+      - name: dotnet test
+        # Valores fictícios só para os testes: nenhum segredo real entra no CI
+        env:
+          AppOptions__Token__SecurityKey: ci-only-dummy-signing-key-not-a-secret-0123456789
+          AWSOptions__AwsAccessKeyId: ci-dummy
+          AWSOptions__AwsSecretAccessKey: ci-dummy
+          AWSOptions__S3__BucketRegion: us-east-1
+          AWSOptions__S3__BucketName: ci-dummy-bucket
+        # Só os projetos de teste: src/SACA.csproj referencia o xunit e o
+        # "dotnet test" na solução tentaria executá-lo como teste
+        run: |
+          dotnet test tests/SACA.Tests.Unit --no-build --verbosity normal
+          dotnet test tests/SACA.Tests.Integration --no-build --verbosity normal
+
+  image:
+    name: Imagem (GHCR)
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Login no GHCR
+        if: github.event_name == 'push'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=sha
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/dokploy' }}
+
+      - name: Build${{ github.event_name == 'push' && ' e push' || '' }}
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          push: ${{ github.event_name == 'push' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: APP_VERSION=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: mode=max
+          sbom: true
+
+  deploy:
+    name: Deploy (Dokploy)
+    needs: image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dokploy'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: ${{ env.APP_URL }}
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - name: Disparar deploy no Dokploy
+        id: trigger
+        env:
+          DOKPLOY_WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL }}
+        run: |
+          if [ -z "$DOKPLOY_WEBHOOK_URL" ]; then
+            echo "::warning::Secret DOKPLOY_WEBHOOK_URL não configurado; deploy não disparado."
+            echo "triggered=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          curl -fsS --max-time 30 -X POST "$DOKPLOY_WEBHOOK_URL" -o /dev/null
+          echo "triggered=true" >> "$GITHUB_OUTPUT"
+
+      - name: Aguardar a nova versão no ar
+        if: steps.trigger.outputs.triggered == 'true'
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 5 "$APP_URL/health" | grep -q "$GITHUB_SHA"; then
+              echo "Versão $GITHUB_SHA no ar e saudável."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::A versão $GITHUB_SHA não ficou saudável em 5 min: o deploy falhou ou o Swarm fez rollback. Veja os logs do saca no Dokploy."
+          exit 1

@@ -38,7 +38,7 @@ public class GetUserAuthControllerTests : IAsyncLifetime
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(JwtBearerDefaults.AuthenticationScheme, user.Token);
         
         // Act
-        var response = await _client.GetAsync($"v2/Users");
+        var response = await _client.GetAsync($"v0/Users");
         var users = await response.Content.ReadFromJsonAsync<List<UserResponse>>();
 
         // Assert
@@ -59,7 +59,7 @@ public class GetUserAuthControllerTests : IAsyncLifetime
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(JwtBearerDefaults.AuthenticationScheme, user.Token);
         
         // Act
-        var response = await _client.GetAsync($"v2/Users");
+        var response = await _client.GetAsync($"v0/Users");
         
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
@@ -70,7 +70,7 @@ public class GetUserAuthControllerTests : IAsyncLifetime
     public async Task<ApplicationUser> Should_ReturnUser_WhenUserExist(int id)
     {
         // Act
-        var user = await _client.GetFromJsonAsync<ApplicationUser>($"v2/Users/{id}");
+        var user = await _client.GetFromJsonAsync<ApplicationUser>($"v0/Users/{id}");
 
         // Assert
         user.Id.Should().Be(id);

@@ -36,7 +36,7 @@ public class DeleteImageControllerTests : IAsyncLifetime
         var user = await signInUserAuthControllerTests.Should_SignInUser_WhenUserExist(userId);
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(JwtBearerDefaults.AuthenticationScheme, user.Token);
 
-        var response = await _client.DeleteAsync($"v2/Images/{imageId}");
+        var response = await _client.DeleteAsync($"v0/Images/{imageId}");
         var deletedImageResponse = await response.Content.ReadFromJsonAsync<ImageResponse>();
 
         // Assert

@@ -33,7 +33,7 @@ public class GetCategoriesControllerTests : IAsyncLifetime
         _client.DefaultRequestHeaders.Authorization = default;
         
         // Act
-        var response = await _client.GetAsync("v2/Categories");
+        var response = await _client.GetAsync("v0/Categories");
         
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -50,7 +50,7 @@ public class GetCategoriesControllerTests : IAsyncLifetime
         var user = await signInUserAuthControllerTests.Should_SignInUser_WhenUserExist(userId);
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(JwtBearerDefaults.AuthenticationScheme, user.Token);
 
-        var response = await _client.GetAsync("v2/Categories");
+        var response = await _client.GetAsync("v0/Categories");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -69,7 +69,7 @@ public class GetCategoriesControllerTests : IAsyncLifetime
         var requestMessage = new HttpRequestMessage
         {
             Method = HttpMethod.Get,
-            RequestUri = new Uri($"v2/Categories/{id}", UriKind.Relative),
+            RequestUri = new Uri($"v0/Categories/{id}", UriKind.Relative),
             Headers =
             {
                 Authorization = new AuthenticationHeaderValue(JwtBearerDefaults.AuthenticationScheme, user.Token),

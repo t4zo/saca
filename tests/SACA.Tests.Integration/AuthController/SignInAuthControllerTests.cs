@@ -30,7 +30,7 @@ public class SignInAuthControllerTests : IAsyncLifetime
 
         // Act
         var user = await getUserAuthControllerTests.Should_ReturnUser_WhenUserExist(id);
-        var response = await _client.PostAsJsonAsync($"v2/auth/signin", new SignInRequest
+        var response = await _client.PostAsJsonAsync($"v0/auth/signin", new SignInRequest
         {
             Email = user.Email,
             Password = "123qwe",

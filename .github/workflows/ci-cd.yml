@@ -41,7 +41,15 @@ jobs:
 
       - run: dotnet restore SACA.sln
       - run: dotnet build SACA.sln --no-restore
-      - run: dotnet test SACA.sln --no-build --verbosity normal
+      - name: dotnet test
+        # Valores fictícios só para os testes: nenhum segredo real entra no CI
+        env:
+          AppOptions__Token__SecurityKey: ci-only-dummy-signing-key-not-a-secret-0123456789
+          AWSOptions__AwsAccessKeyId: ci-dummy
+          AWSOptions__AwsSecretAccessKey: ci-dummy
+          AWSOptions__S3__BucketRegion: us-east-1
+          AWSOptions__S3__BucketName: ci-dummy-bucket
+        run: dotnet test SACA.sln --no-build --verbosity normal
 
   image:
     name: Imagem (GHCR)

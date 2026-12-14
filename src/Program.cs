@@ -4,6 +4,7 @@ using HealthChecks.UI.Client;
 using Hellang.Middleware.ProblemDetails;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using SACA;
 using SACA.Authorization;
@@ -54,7 +55,9 @@ builder.Services.AddJwtSecurity();
 
 builder.Services.AddProblemDetails(configure => { configure.IncludeExceptionDetails = (_, _) => true; });
 
-builder.Services.AddHealthChecks().AddNpgSql(connectionString);
+builder.Services.AddHealthChecks()
+    .AddNpgSql(connectionString)
+    .AddCheck("version", () => HealthCheckResult.Healthy(Environment.GetEnvironmentVariable("APP_VERSION") ?? "dev"));
 
 builder.Services.AddSwagger();
 

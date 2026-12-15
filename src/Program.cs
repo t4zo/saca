@@ -84,6 +84,8 @@ builder.Services.AddControllers(options => options.Filters.Add<FluentValidationF
 
 builder.Services.AddSecurityHeaders();
 
+builder.AddObservability();
+
 var app = builder.Build();
 
 // Primeiro middleware: o Traefik termina o TLS e fala HTTP com o Kestrel, então

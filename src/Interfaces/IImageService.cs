@@ -5,7 +5,7 @@ namespace SACA.Interfaces
 {
     public interface IImageService
     {
-        Task<List<ImageResponse>> GetUserImagesAsync(int userId);
+        Task<PagedList<ImageResponse>> GetUserImagesAsync(int userId, PageRequest? page = null);
         Task<ImageResponse> GetUserImageAsync(int userId, int imageId);
         Task<ImageResponse> CreateUserImageAsync(int userId, ImageUploadRequest upload);
         Task<ImageResponse> CreateSharedImageAsync(ImageUploadRequest upload);

@@ -17,9 +17,9 @@ namespace SACA.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<List<ImageResponse>>> Get()
+        public async Task<ActionResult<List<ImageResponse>>> Get([FromQuery] PageRequest paging)
         {
-            return await _imageService.GetUserImagesAsync(CurrentUserId);
+            return WithTotalCount(await _imageService.GetUserImagesAsync(CurrentUserId, paging));
         }
 
         [HttpGet("{id}")]

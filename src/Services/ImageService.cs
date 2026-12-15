@@ -34,10 +34,10 @@ namespace SACA.Services
             _urlResolver = urlResolver;
         }
 
-        public async Task<List<ImageResponse>> GetUserImagesAsync(int userId)
+        public async Task<PagedList<ImageResponse>> GetUserImagesAsync(int userId, PageRequest? page = null)
         {
-            var images = await _imageRepository.GetUserImagesAsync(userId);
-            return images.Select(image => image.WithResolvedUrl(_urlResolver)).ToList();
+            var images = await _imageRepository.GetUserImagesAsync(userId, page);
+            return images.Map(image => image.WithResolvedUrl(_urlResolver));
         }
 
         public async Task<ImageResponse> GetUserImageAsync(int userId, int imageId)

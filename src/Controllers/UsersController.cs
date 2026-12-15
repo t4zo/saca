@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SACA.Constants;
+using SACA.Entities.Requests;
 using SACA.Entities.Responses;
 using SACA.Interfaces;
 
@@ -17,9 +18,9 @@ namespace SACA.Controllers
 
         [Authorize(Roles = AuthorizationConstants.Roles.Superuser)]
         [HttpGet]
-        public async Task<ActionResult<List<UserResponse>>> GetAll()
+        public async Task<ActionResult<List<UserResponse>>> GetAll([FromQuery] PageRequest paging)
         {
-            return await _userService.GetUsersAsync();
+            return WithTotalCount(await _userService.GetUsersAsync(paging));
         }
 
         // Só o próprio usuário ou um Superuser (era anônimo e expunha e-mail e roles)

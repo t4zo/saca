@@ -140,9 +140,9 @@ namespace SACA.Services
             return await ToResponseAsync(user);
         }
 
-        public Task<List<UserResponse>> GetUsersAsync()
+        public Task<PagedList<UserResponse>> GetUsersAsync(PageRequest? page = null)
         {
-            return _userRepository.GetUsersAsync();
+            return _userRepository.GetUsersAsync(page);
         }
 
         // Banco primeiro (as imagens saem em cascata), arquivos do S3 depois: se o

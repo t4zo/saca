@@ -18,8 +18,11 @@ namespace SACA.Extensions
 
                 options.AddDefaultPolicy(policy => policy
                     .WithOrigins(allowedOrigins)
-                    .WithHeaders(HeaderNames.Authorization)
-                    .WithMethods(HttpMethods.Get, HttpMethods.Post, HttpMethods.Put, HttpMethods.Delete));
+                    // Content-Type: corpos JSON (login, refresh) exigem preflight com ele
+                    .WithHeaders(HeaderNames.Authorization, HeaderNames.ContentType)
+                    .WithMethods(HttpMethods.Get, HttpMethods.Post, HttpMethods.Put, HttpMethods.Delete)
+                    // Total das listas paginadas, que o navegador só deixa ler se exposto
+                    .WithExposedHeaders(Controllers.BaseApiController.TotalCountHeader));
             });
 
             return services;

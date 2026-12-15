@@ -17,6 +17,8 @@ updates:
       microsoft:
         patterns: ["Microsoft.*", "System.*"]
         update-types: ["minor", "patch"]
+      opentelemetry:
+        patterns: ["OpenTelemetry*"]
       testes:
         patterns: ["xunit*", "coverlet*", "Testcontainers*", "Respawn", "NSubstitute", "AutoFixture*", "Bogus", "Microsoft.NET.Test.Sdk"]
       demais:

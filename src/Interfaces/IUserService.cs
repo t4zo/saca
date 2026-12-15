@@ -10,7 +10,7 @@ namespace SACA.Interfaces
         Task SignOutAsync(string refreshToken);
         Task<UserResponse> SignUpAsync(SignUpRequest signUpRequest);
         Task<UserResponse> GetUserAsync(int userId);
-        Task<List<UserResponse>> GetUsersAsync();
+        Task<PagedList<UserResponse>> GetUsersAsync(PageRequest? page = null);
         Task<UserResponse> RemoveAsync(int userId);
     }
 }

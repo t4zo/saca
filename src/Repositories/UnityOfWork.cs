@@ -1,4 +1,5 @@
-﻿using SACA.Data;
+﻿using Microsoft.EntityFrameworkCore.Storage;
+using SACA.Data;
 using SACA.Repositories.Interfaces;
 
 namespace SACA.Repositories
@@ -20,6 +21,11 @@ namespace SACA.Repositories
         public async Task SaveChangesAsync()
         {
             await _context.SaveChangesAsync();
+        }
+
+        public Task<IDbContextTransaction> BeginTransactionAsync()
+        {
+            return _context.Database.BeginTransactionAsync();
         }
     }
 }

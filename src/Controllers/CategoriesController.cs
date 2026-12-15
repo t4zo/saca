@@ -37,8 +37,16 @@ namespace SACA.Controllers
         public async Task<ActionResult<Category>> Get(int id)
         {
             var userId = User.GetId();
+            if (!userId.HasValue)
+            {
+                return Unauthorized();
+            }
 
             var category = await _categoryRepository.GetUserCategoryAsync(userId.Value, id);
+            if (category is null)
+            {
+                return NotFound();
+            }
 
             return category;
         }

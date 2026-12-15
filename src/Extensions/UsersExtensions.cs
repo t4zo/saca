@@ -38,17 +38,22 @@ namespace SACA.Extensions
                     var user = new ApplicationUser { Email = userOptions.Email, UserName = userOptions.UserName };
                     var result = await userManager.CreateAsync(user, userOptions.Password);
 
+                    // Configuração inválida (ex.: senha fora das regras) para a
+                    // inicialização; antes o usuário simplesmente não era criado
+                    if (!result.Succeeded)
+                    {
+                        throw new InvalidOperationException(
+                            $"Não foi possível criar o usuário inicial {userOptions.Email}: {string.Join("; ", result.Errors.Select(e => e.Description))}");
+                    }
+
                     // Seeding M2M Table
                     user.Categories = await context.Categories.ToListAsync();
 
-                    if (result.Succeeded)
+                    foreach (var role in userOptions.Roles)
                     {
-                        foreach (var role in userOptions.Roles)
-                        {
-                            await userManager.AddToRoleAsync(user, role);
-                            await SeedUserClaims(userManager, user, role);
-                            await SeedRoleClaims(roleManager, role);
-                        }
+                        await userManager.AddToRoleAsync(user, role);
+                        await SeedUserClaims(userManager, user, role);
+                        await SeedRoleClaims(roleManager, role);
                     }
 
                     await context.SaveChangesAsync();

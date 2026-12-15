@@ -1,4 +1,5 @@
-# Ambiente local: API + PostgreSQL 18 (mesma versão principal de produção).
+# Ambiente local: API + PostgreSQL 18 (mesma versão principal de produção)
+# + S3 local (adobe/s3mock; os arquivos somem ao recriar o container).
 # Uso: cp .env.example .env  (e preencha)  →  docker compose up --build
 # API em http://localhost:8080 (health em /health)
 services:
@@ -7,12 +8,19 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      s3:
+        condition: service_started
     ports:
       - "8080:8080"
     env_file: .env
     environment:
       ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=saca;Username=postgres;Password=${POSTGRES_PASSWORD}"
       ASPNETCORE_ENVIRONMENT: Development
+      # S3 local: a API grava em http://s3:9090; as URLs das imagens apontam
+      # para localhost, acessível pelo navegador
+      AWSOptions__S3__ServiceUrl: http://s3:9090
+      AWSOptions__S3__PublicUrl: http://localhost:9090/saca-local
+      AWSOptions__S3__BucketName: saca-local
 
   db:
     image: postgres:18-alpine
@@ -27,6 +35,13 @@ services:
       test: ["CMD-SHELL", "pg_isready -U postgres -d saca"]
       interval: 5s
       retries: 10
+
+  s3:
+    image: adobe/s3mock:5.2.3
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: saca-local
+    ports:
+      - "9090:9090"
 
 volumes:
   pgdata:

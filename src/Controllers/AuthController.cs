@@ -58,15 +58,20 @@ namespace SACA.Controllers
         {
             try
             {
-                var applicationUser = await _userService.SignUpAsync(signUpRequest);
-                await _userService.AssignDefaultRoleAsync(applicationUser);
-                
-                var userResponse = await _userService.LogInAsync(signUpRequest.Email, signUpRequest.Password);
-                var user = await _userRepository.GetUserAsync(userResponse.Id);
-                user.Categories = await _categoryRepository.GetCommonCategoriesAsync();
-                await _uow.SaveChangesAsync();
+                // Uma transação só: antes, uma falha no meio deixava o usuário criado
+                // sem role ou sem categorias
+                await using (var transaction = await _uow.BeginTransactionAsync())
+                {
+                    var applicationUser = await _userService.SignUpAsync(signUpRequest);
+                    await _userService.AssignDefaultRoleAsync(applicationUser);
 
-                return userResponse;
+                    applicationUser.Categories = await _categoryRepository.GetCommonCategoriesAsync();
+                    await _uow.SaveChangesAsync();
+
+                    await transaction.CommitAsync();
+                }
+
+                return await _userService.LogInAsync(signUpRequest.Email, signUpRequest.Password);
             }
             catch (ArgumentException argumentException)
             {
@@ -77,79 +82,41 @@ namespace SACA.Controllers
         [HttpDelete("user")]
         public async Task<ActionResult<UserResponse>> Remove()
         {
-            try
+            var userId = User.GetId();
+            if (!userId.HasValue)
             {
-                var userId = User.GetId();
-                if (!userId.HasValue)
-                {
-                    return BadRequest();
-                }
-
-                var user = await _userRepository.GetUserAsync(userId.Value);
-                if (user is null)
-                {
-                    return BadRequest();
-                }
-
-                await _s3Service.RemoveFolderAsync(user.Id.ToString());
-                await _userService.DeleteAsync(user);
-
-                await _uow.SaveChangesAsync();
-
-                return _mapper.MapToUserResponse(user);
+                return Unauthorized();
             }
-            catch (Exception exception)
-            {
-                return BadRequest(new ProblemDetails { Title = nameof(BadRequest), Detail = exception.Message });
-            }
+
+            return await RemoveUserAsync(userId.Value);
         }
 
         [Authorize(Roles = AuthorizationConstants.Roles.Superuser)]
         [HttpDelete("user/{id}")]
         public async Task<ActionResult<UserResponse>> Remove(int id)
         {
-            try
-            {
-                var user = await _userRepository.GetUserAsync(id);
-                if (user is null)
-                {
-                    return BadRequest();
-                }
-
-                await _s3Service.RemoveFolderAsync(user.Id.ToString());
-                await _userService.DeleteAsync(user);
-
-                await _uow.SaveChangesAsync();
-
-                return _mapper.MapToUserResponse(user);
-            }
-            catch (Exception exception)
-            {
-                return BadRequest(new ProblemDetails { Title = nameof(BadRequest), Detail = exception.Message });
-            }
+            return await RemoveUserAsync(id);
         }
-        
-        [AllowAnonymous]
-        [HttpGet("{id}")]
-        internal async Task<ActionResult<UserResponse>> Get(int id)
-        {
-            try
-            {
-                var applicationUser = await _userRepository.GetUserAsync(id);
-                if (applicationUser is null)
-                {
-                    return BadRequest();
-                }
-                
-                var userResponse = _mapper.MapToUserResponse(applicationUser);
-                userResponse.Roles = await _userService.GetRolesAsync(applicationUser);
 
-                return userResponse;
-            }
-            catch (ArgumentException argumentException)
+        // Banco primeiro (as imagens saem em cascata), arquivos do S3 depois: se o
+        // S3 falhar sobram arquivos órfãos, nunca um usuário sem as imagens dele
+        private async Task<ActionResult<UserResponse>> RemoveUserAsync(int id)
+        {
+            var user = await _userRepository.GetUserAsync(id);
+            if (user is null)
             {
-                return BadRequest(new ProblemDetails { Title = nameof(BadRequest), Detail = argumentException.Message });
+                return NotFound();
             }
+
+            var result = await _userService.DeleteAsync(user);
+            if (!result.Succeeded)
+            {
+                return BadRequest(new ProblemDetails { Title = nameof(BadRequest), Detail = result.Errors.First().Description });
+            }
+
+            await _s3Service.RemoveFolderAsync(user.Id.ToString());
+
+            return _mapper.MapToUserResponse(user);
         }
     }
 }

@@ -1,5 +1,4 @@
-﻿#if !DEBUG
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using SACA.Data;
 using SACA.Data.Seed;
 using SACA.Data.Seed.Models;
@@ -10,32 +9,24 @@ namespace SACA.Extensions
 
     public static class SeedExtensions
     {
+        // Sem try/catch: se a migration ou o seed falhar, a aplicação não sobe. Antes
+        // o erro era só registrado e o app atendia com o banco quebrado
         public static async Task<IApplicationBuilder> SeedDatabaseAsync(this IApplicationBuilder app)
         {
-            var scope = app.ApplicationServices.CreateScope();
+            await using var scope = app.ApplicationServices.CreateAsyncScope();
 
-            try
-            {
-                var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-                await context.Database.MigrateAsync();
+            var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            await context.Database.MigrateAsync();
 
-                await scope.ServiceProvider.CreateRolesAsync();
-                await scope.ServiceProvider.CreateUsersAsync();
+            await scope.ServiceProvider.CreateRolesAsync();
+            await scope.ServiceProvider.CreateUsersAsync();
 
-                var s3Service = scope.ServiceProvider.GetRequiredService<IS3Service>();
+            var s3Service = scope.ServiceProvider.GetRequiredService<IS3Service>();
 
-                await new CategoriesSeed(context).LoadAsync(new LoadAsyncOptions { UploadImage = true });
-                await new ImagesSeed(context, s3Service, new MapperlyMapper()).LoadAsync(new LoadAsyncOptions { UploadImage = true });
-            }
-            catch (Exception ex)
-            {
-                var logger = app.ApplicationServices.GetRequiredService<ILogger<Program>>();
-                logger.LogError(ex, "An error occurred while migrating or initializing the database");
-            }
-
+            await new CategoriesSeed(context).LoadAsync();
+            await new ImagesSeed(context, s3Service, scope.ServiceProvider.GetRequiredService<MapperlyMapper>()).LoadAsync();
 
             return app;
         }
     }
 }
-#endif

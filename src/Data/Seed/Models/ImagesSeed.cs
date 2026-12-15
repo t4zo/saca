@@ -1,4 +1,5 @@
 ﻿using SACA.Entities;
+using Microsoft.EntityFrameworkCore;
 using SACA.Interfaces;
 using System.Reflection;
 using System.Text;
@@ -18,7 +19,7 @@ namespace SACA.Data.Seed.Models
             _mapper = mapper;
         }
 
-        public override async Task LoadAsync(LoadAsyncOptions loadAsyncOptions = null)
+        public override async Task LoadAsync()
         {
             var dbSet = _context.Set<Image>();
 
@@ -32,19 +33,20 @@ namespace SACA.Data.Seed.Models
                 var json = await reader.ReadToEndAsync();
                 var images = JsonSerializer.Deserialize<List<Image>>(json);
 
+                var userIds = (await _context.Users.Select(u => u.Id).ToListAsync()).ToHashSet();
+
                 foreach (var image in images)
                 {
-                    var imageDto = _mapper.MapToImageRequest(image);
-                    imageDto.Base64 = image.Url;
+                    // Imagens de exemplo de um usuário só entram se ele existir (numa
+                    // instalação nova os usuários iniciais vêm da configuração)
+                    if (image.UserId.HasValue && !userIds.Contains(image.UserId.Value))
+                    {
+                        continue;
+                    }
 
-                    if (loadAsyncOptions is not null && loadAsyncOptions.UploadImage)
-                    {
-                        image.Url = await _s3Service.UploadCommonSeedFileAsync(imageDto.Base64, imageDto.Name, "png");
-                    }
-                    else
-                    {
-                        image.Url = "https://placekitten.com/200/300";
-                    }
+                    // O JSON traz cada imagem em base64 (PNG) no campo Url; o placekitten,
+                    // usado antes como alternativa, saiu do ar
+                    image.Url = await _s3Service.UploadCommonSeedFileAsync(image.Url, image.Name);
 
                     await dbSet.AddAsync(image);
                 }

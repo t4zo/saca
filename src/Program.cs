@@ -35,6 +35,7 @@ builder.Services.AddScoped<IUnityOfWork, UnityOfWork>();
 
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
+builder.Services.AddS3();
 builder.Services.AddScoped<IS3Service, S3Service>();
 
 builder.Services.AddIdentityCoreConfiguration();
@@ -56,12 +57,13 @@ builder.Services.AddOptions<CloudinaryOptions>().Bind(builder.Configuration.GetS
 
 builder.Services.AddJwtSecurity();
 
-// ProblemDetails nativo: erros inesperados viram 500 genérico; o detalhe da
-// exceção só aparece na página de desenvolvedor, em Development
+// ProblemDetails nativo: erros inesperados viram 500 genérico, sem o detalhe da
+// exceção; falhas do S3 viram 502 (StorageExceptionHandler)
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<StorageExceptionHandler>();
 
 builder.Services.AddHealthChecks()
-    .AddDbContextCheck<ApplicationDbContext>("database")
+    .AddDbContextCheck<ApplicationDbContext>("database", tags: ["ready"])
     .AddCheck("version", () => HealthCheckResult.Healthy(Environment.GetEnvironmentVariable("APP_VERSION") ?? "dev"));
 
 builder.Services.AddAuthRateLimiting();
@@ -85,13 +87,11 @@ var app = builder.Build();
 // o esquema/IP originais vêm em X-Forwarded-Proto/-For (só de proxies confiáveis)
 app.UseForwardedHeaders();
 
-if (app.Environment.IsDevelopment())
+// Em todos os ambientes, para que os handlers de exceção valham também em
+// desenvolvimento e nos testes
+app.UseExceptionHandler();
+if (!app.Environment.IsDevelopment())
 {
-    app.UseDeveloperExceptionPage();
-}
-else
-{
-    app.UseExceptionHandler();
     app.UseHsts();
 }
 
@@ -99,9 +99,12 @@ app.UseStatusCodePages();
 
 app.UseSecurityHeaders(strict: !app.Environment.IsDevelopment());
 
-#if !DEBUG
-await app.SeedDatabaseAsync();
-#endif
+// Migrations e dados iniciais; se falharem, a aplicação não sobe. Os testes
+// desligam (Database:SeedOnStartup=false) e preparam o banco por conta própria
+if (app.Configuration.GetValue("Database:SeedOnStartup", true))
+{
+    await app.SeedDatabaseAsync();
+}
 
 if (app.Environment.IsDevelopment())
 {
@@ -117,9 +120,14 @@ app.UseRateLimiter();
 
 // /health: banco + versão da imagem (o deploy confere o commit aqui);
 // /health/live: só o processo, para o HEALTHCHECK do container não derrubá-lo
-// quando o banco oscila
+// quando o banco oscila; /health/ready: pronto para atender (banco acessível)
 app.MapHealthChecks("/health", new HealthCheckOptions { ResponseWriter = HealthCheckResponseWriter.WriteAsync });
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready"),
+    ResponseWriter = HealthCheckResponseWriter.WriteAsync,
+});
 
 app.MapControllers().RequireAuthorization();
 

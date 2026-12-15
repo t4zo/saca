@@ -1,5 +1,3 @@
-﻿using Amazon;
-using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
 using Microsoft.Extensions.Options;
@@ -7,213 +5,136 @@ using SACA.Extensions;
 using SACA.Interfaces;
 using SACA.Options;
 using SACA.Validators;
-using System.Net.Mime;
 
 namespace SACA.Services
 {
     public class S3Service : IS3Service
     {
-        private readonly ILogger _logger;
-        private readonly RegionEndpoint _bucketRegion;
-        private readonly IAmazonS3 _s3;
-        private readonly AWSOptions _awsOptions;
-        private readonly bool _isProduction;
+        private const string LegacyUrlMarker = ".s3.amazonaws.com/";
 
-        public S3Service(ILogger<S3Service> logger, IOptionsSnapshot<AWSOptions> awsOptions)
+        private readonly ILogger<S3Service> _logger;
+        private readonly IAmazonS3 _s3;
+        private readonly S3Options _options;
+        private readonly string _prefix;
+
+        public S3Service(ILogger<S3Service> logger, IAmazonS3 s3, IOptions<AWSOptions> awsOptions)
         {
             _logger = logger;
-
-            if (awsOptions.Value.S3.BucketRegion == "us-east-1")
-            {
-                _bucketRegion = RegionEndpoint.USEast1;
-            }
-
-            _awsOptions = awsOptions.Value;
-            _s3 = new AmazonS3Client(new BasicAWSCredentials(_awsOptions.AwsAccessKeyId, _awsOptions.AwsSecretAccessKey), _bucketRegion);
-            _isProduction = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Production";
+            _s3 = s3;
+            _options = awsOptions.Value.S3;
+            // Fora de produção tudo fica em dev/, inclusive o que é listado e apagado.
+            // Mesma regra de antes (variável definida como "Production"), para que os
+            // arquivos já gravados continuem sob o mesmo prefixo
+            _prefix = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Production" ? string.Empty : "dev/";
         }
 
-        public async Task<string> UploadCommonFileAsync(IFormFile file, DetectedImageFormat format)
+        public Task<string> UploadCommonFileAsync(byte[] content, DetectedImageFormat format, string originalName)
         {
+            return UploadAsync($"{_prefix}shared/{Guid.NewGuid()}.{format.Extension}", content, format, originalName);
+        }
+
+        public Task<string> UploadUserFileAsync(byte[] content, string userId, DetectedImageFormat format, string originalName)
+        {
+            return UploadAsync($"{_prefix}users/{userId}/{Guid.NewGuid()}.{format.Extension}", content, format, originalName);
+        }
+
+        public Task<string> UploadCommonSeedFileAsync(string base64Png, string keyName)
+        {
+            var name = keyName.Replace(" ", "-").ToLowerInvariant().RemoveAccent();
+            return UploadAsync($"{_prefix}shared/{name}.png", Convert.FromBase64String(base64Png),
+                new DetectedImageFormat("image/png", "png"), keyName);
+        }
+
+        public async Task RemoveFileAsync(string url)
+        {
+            var key = KeyFromUrl(url);
+            if (key is null)
+            {
+                _logger.LogWarning("URL {Url} não pertence ao bucket; nada a remover", url);
+                return;
+            }
+
             try
             {
-                var name = Path.GetFileNameWithoutExtension(file.FileName);
-                var extension = format.Extension;
-                var key = NormalizedSharedKey(extension);
+                await _s3.DeleteObjectAsync(_options.BucketName, key);
+            }
+            catch (Exception e) when (e is AmazonS3Exception or HttpRequestException)
+            {
+                _logger.LogWarning(e, "Não foi possível remover {Key} do S3; o arquivo ficou órfão", key);
+            }
+        }
 
-                var putObjectRequest = new PutObjectRequest
+        public async Task RemoveFolderAsync(string userId)
+        {
+            var request = new ListObjectsV2Request { BucketName = _options.BucketName, Prefix = $"{_prefix}users/{userId}/" };
+
+            try
+            {
+                // Paginado: cada página traz no máximo 1000 objetos, apagados num só pedido
+                ListObjectsV2Response page;
+                do
                 {
-                    BucketName = _awsOptions.S3.BucketName,
-                    Key = key,
-                    ContentType = format.ContentType,
-                    InputStream = file.OpenReadStream(),
-                    Metadata =
+                    page = await _s3.ListObjectsV2Async(request);
+
+                    // AWS SDK v4: listas vazias vêm como null
+                    var keys = page.S3Objects?.Select(o => new KeyVersion { Key = o.Key }).ToList();
+                    if (keys is { Count: > 0 })
                     {
-                        ["x-amz-meta-originalname"] = name,
-                        ["x-amz-meta-extension"] = extension,
+                        var result = await _s3.DeleteObjectsAsync(new DeleteObjectsRequest { BucketName = _options.BucketName, Objects = keys });
+                        foreach (var error in result.DeleteErrors ?? new List<DeleteError>())
+                        {
+                            _logger.LogWarning("Não foi possível remover {Key} do S3: {Code}", error.Key, error.Code);
+                        }
                     }
-                };
 
-                _ = await _s3.PutObjectAsync(putObjectRequest);
-
-                return MountUrl(key);
+                    request.ContinuationToken = page.NextContinuationToken;
+                } while (page.IsTruncated == true);
             }
-            catch (AmazonS3Exception e)
+            catch (Exception e) when (e is AmazonS3Exception or HttpRequestException)
             {
-                _logger.LogError("Error encountered on server. Message:'{0}' when deleting an object", e.Message);
-            }
-            catch (Exception e)
-            {
-                _logger.LogError("Unknown encountered on server. Message:'{0}' when deleting an object", e.Message);
-            }
-
-            return string.Empty;
-        }
-
-        public async Task<string> UploadUserFileAsync(IFormFile file, string keyName, DetectedImageFormat format)
-        {
-            try
-            {
-                var name = Path.GetFileNameWithoutExtension(file.FileName);
-                var extension = format.Extension;
-                var key = NormalizeKey(keyName, extension);
-
-                var putObjectRequest = new PutObjectRequest
-                {
-                    BucketName = _awsOptions.S3.BucketName,
-                    Key = key,
-                    ContentType = format.ContentType,
-                    InputStream = file.OpenReadStream(),
-                    Metadata =
-                    {
-                        ["x-amz-meta-originalname"] = name,
-                        ["x-amz-meta-extension"] = extension,
-                    }
-                };
-
-                _ = await _s3.PutObjectAsync(putObjectRequest);
-
-                return MountUrl(key);
-            }
-            catch (AmazonS3Exception e)
-            {
-                _logger.LogError("Error encountered on server. Message:'{0}' when deleting an object", e.Message);
-            }
-            catch (Exception e)
-            {
-                _logger.LogError("Unknown encountered on server. Message:'{0}' when deleting an object", e.Message);
-            }
-
-            return string.Empty;
-        }
-
-        public async Task RemoveFileAsync(string keyName)
-        {
-            try
-            {
-                var key = keyName.Split(".s3.amazonaws.com/").LastOrDefault();
-                var deleteObjectRequest = new DeleteObjectRequest
-                {
-                    BucketName = _awsOptions.S3.BucketName,
-                    Key = key,
-                };
-
-                _ = await _s3.DeleteObjectAsync(deleteObjectRequest);
-            }
-            catch (AmazonS3Exception e)
-            {
-                _logger.LogError("Error encountered on server. Message:'{0}' when deleting an object", e.Message);
-            }
-            catch (Exception e)
-            {
-                _logger.LogError("Unknown encountered on server. Message:'{0}' when deleting an object", e.Message);
+                _logger.LogWarning(e, "Não foi possível remover os arquivos do usuário {UserId} do S3", userId);
             }
         }
 
-        public async Task RemoveFolderAsync(string keyName)
+        private async Task<string> UploadAsync(string key, byte[] content, DetectedImageFormat format, string originalName)
         {
-            try
+            using var stream = new MemoryStream(content, writable: false);
+            var request = new PutObjectRequest
             {
-                var key = $"users/{keyName}/";
-                var listObjectsV2Request = new ListObjectsV2Request
-                {
-                    BucketName = _awsOptions.S3.BucketName,
-                    Prefix = key,
-                };
+                BucketName = _options.BucketName,
+                Key = key,
+                ContentType = format.ContentType,
+                InputStream = stream,
+            };
+            // Metadados viram cabeçalhos HTTP: nomes com acento ou espaço quebrariam o envio
+            request.Metadata["originalname"] = Uri.EscapeDataString(originalName ?? string.Empty);
+            request.Metadata["extension"] = format.Extension;
 
-                var folderFiles = await _s3.ListObjectsV2Async(listObjectsV2Request);
+            await _s3.PutObjectAsync(request);
 
-                // AWS SDK v4: listas vazias vêm como null
-                foreach (var file in folderFiles.S3Objects ?? new List<S3Object>())
-                {
-                    await _s3.DeleteObjectAsync(file.BucketName, file.Key);
-                }
-            }
-            catch (AmazonS3Exception e)
-            {
-                _logger.LogError("Error encountered on server. Message:'{0}' when deleting an object", e.Message);
-            }
-            catch (Exception e)
-            {
-                _logger.LogError("Unknown encountered on server. Message:'{0}' when deleting an object", e.Message);
-            }
+            return $"{PublicBaseUrl}/{key}";
         }
 
-        private string NormalizeKey(string keyName, string extension)
-        {
-            var normalizedKey = $"{(_isProduction ? string.Empty : "dev/")}users/{keyName}/{Guid.NewGuid()}.{extension}";
-            return normalizedKey;
-        }
+        private string PublicBaseUrl =>
+            !string.IsNullOrWhiteSpace(_options.PublicUrl) ? _options.PublicUrl.TrimEnd('/')
+            : !string.IsNullOrWhiteSpace(_options.ServiceUrl) ? $"{_options.ServiceUrl.TrimEnd('/')}/{_options.BucketName}"
+            : $"https://{_options.BucketName}.s3.amazonaws.com";
 
-        private string NormalizedSharedKey(string extension)
+        private string KeyFromUrl(string url)
         {
-            var normalizedSharedKey = $"{(_isProduction ? string.Empty : "dev/")}shared/{Guid.NewGuid()}.{extension}";
-            return normalizedSharedKey;
-        }
-
-        private string MountUrl(string key)
-        {
-            return $"https://{_awsOptions.S3.BucketName}.s3.amazonaws.com/{key}";
-        }
-
-
-        public async Task<string> UploadCommonSeedFileAsync(string base64Url, string keyName, string extension)
-        {
-            try
+            if (string.IsNullOrEmpty(url))
             {
-                var key = $"{(_isProduction ? string.Empty : "dev/")}shared/{keyName.Replace(" ", "-").ToLower().RemoveAccent()}.{extension}";
-                
-                using var stream = new MemoryStream();
-                var bytes = Convert.FromBase64String(base64Url);
-                stream.Write(bytes);
-                
-                var putObjectRequest = new PutObjectRequest
-                {
-                    BucketName = _awsOptions.S3.BucketName,
-                    Key = key,
-                    ContentType = MediaTypeNames.Image.Jpeg,
-                    InputStream = stream,
-                    Metadata =
-                    {
-                        ["x-amz-meta-originalname"] = keyName.RemoveAccent(),
-                        ["x-amz-meta-extension"] = MediaTypeNames.Image.Jpeg.Split("/").LastOrDefault(),
-                    }
-                };
-
-                _ = await _s3.PutObjectAsync(putObjectRequest);
-
-                return MountUrl(key);
-            }
-            catch (AmazonS3Exception e)
-            {
-                _logger.LogError("Error encountered on server. Message:'{0}' when deleting an object", e.Message);
-            }
-            catch (Exception e)
-            {
-                _logger.LogError("Unknown encountered on server. Message:'{0}' when deleting an object", e.Message);
+                return null;
             }
 
-            return string.Empty;
+            if (url.StartsWith(PublicBaseUrl + "/", StringComparison.Ordinal))
+            {
+                return url[(PublicBaseUrl.Length + 1)..];
+            }
+
+            // URLs gravadas antes, sempre no formato virtual-hosted da AWS
+            var index = url.IndexOf(LegacyUrlMarker, StringComparison.Ordinal);
+            return index >= 0 ? url[(index + LegacyUrlMarker.Length)..] : null;
         }
     }
 }

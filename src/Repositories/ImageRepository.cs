@@ -40,21 +40,20 @@ namespace SACA.Repositories
             _context.Images.Remove(image);
         }
 
-        public async Task<ImageResponse> GetUserImageAsync(int userId)
+        public async Task<List<ImageResponse>> GetUserImagesAsync(int userId)
         {
-            var image = await _context.Images
+            var images = await _context.Images
                 .AsNoTracking()
-                .Include(x => x.User)
                 .Where(x => x.UserId == userId)
-                .FirstOrDefaultAsync();
+                .OrderBy(x => x.Id)
+                .ToListAsync();
 
-            return _mapper.MapToImageResponse(image);
+            return images.Select(_mapper.MapToImageResponse).ToList();
         }
 
         public async Task<ImageResponse> GetUserImageAsync(int userId, int imageId)
         {
             var image = await _context.Images
-                .Include(x => x.User)
                 .AsNoTracking()
                 .Where(x => x.UserId == userId && x.Id == imageId)
                 .FirstOrDefaultAsync();

@@ -40,28 +40,32 @@ Future<void> showImageActions(BuildContext context, WidgetRef ref, ImageItem ima
   }
 }
 
+/// Remove na hora da tela, com "Desfazer" por alguns segundos; só depois
+/// apaga na API.
 Future<void> _confirmRemoveAsync(BuildContext context, WidgetRef ref, ImageItem image) async {
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: const Text('Remover Imagem'),
-      content: Text('Tem certeza que deseja remover ${image.name}?'),
-      actions: [
-        TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Voltar')),
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: Text('Remover', style: TextStyle(color: Theme.of(dialogContext).colorScheme.error)),
-        ),
-      ],
-    ),
-  );
-
-  if (confirmed != true || !context.mounted) return;
-
+  final board = ref.read(boardProvider.notifier);
   final messenger = ScaffoldMessenger.of(context);
+  board.hideImage(image);
+
+  messenger.hideCurrentSnackBar();
+  final reason = await messenger
+      .showSnackBar(
+        SnackBar(
+          content: Text('${image.name} removida.'),
+          duration: const Duration(seconds: 5),
+          persist: false,
+          action: SnackBarAction(label: 'Desfazer', onPressed: () {}),
+        ),
+      )
+      .closed;
+
+  if (reason == SnackBarClosedReason.action) {
+    board.undoRemoval(image);
+    return;
+  }
+
   try {
-    await ref.read(boardProvider.notifier).removeImage(image);
-    messenger.showSnackBar(SnackBar(content: Text('${image.name} removida.')));
+    await board.commitRemoval(image);
   } catch (error) {
     messenger.showSnackBar(SnackBar(content: Text(AppException.messageOf(error, fallback: 'Não foi possível remover a imagem.'))));
   }

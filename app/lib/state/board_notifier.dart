@@ -1,21 +1,65 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:saca/data/models/board.dart';
 import 'package:saca/data/models/category.dart';
 import 'package:saca/data/models/image_item.dart';
 import 'package:saca/providers.dart';
 
 /// Categorias e imagens da prancha.
 ///
+/// Funciona sem internet: abre na hora com a última cópia salva no aparelho
+/// e atualiza da API em segundo plano. Sem cópia salva, espera a API.
 /// Recarrega sozinho quando alguém entra ou sai (as imagens pessoais mudam).
 /// Os métodos lançam `AppException` com a mensagem para o usuário.
-final boardProvider = AsyncNotifierProvider<BoardNotifier, List<Category>>(BoardNotifier.new, retry: (_, _) => null);
+final boardProvider = AsyncNotifierProvider<BoardNotifier, Board>(BoardNotifier.new, retry: (_, _) => null);
 
-class BoardNotifier extends AsyncNotifier<List<Category>> {
+class BoardNotifier extends AsyncNotifier<Board> {
+  /// Muda a cada `build`, para descartar respostas de uma busca antiga
+  /// (de antes de alguém entrar ou sair).
+  int _generation = 0;
+  int? _userId;
+
   @override
-  Future<List<Category>> build() {
-    ref.watch(authProvider.select((auth) => auth.value?.id));
-    return ref.read(categoryRepositoryProvider).getAll();
+  Future<Board> build() async {
+    final generation = ++_generation;
+    _userId = ref.watch(authProvider.select((auth) => auth.value?.id));
+
+    final cached = await ref.read(boardCacheProvider).readAsync(_userId);
+    if (cached == null) return Board(categories: await _fetchAsync());
+
+    unawaited(_refreshInBackgroundAsync(generation));
+    return Board(categories: cached, isFromCache: true);
+  }
+
+  /// Busca na API e atualiza a cópia salva. Lança `AppException` se falhar.
+  Future<List<Category>> _fetchAsync() async {
+    final userId = _userId;
+    final categories = await ref.read(categoryRepositoryProvider).getAll();
+    await ref.read(boardCacheProvider).writeAsync(userId, categories);
+    return categories;
+  }
+
+  Future<void> _refreshInBackgroundAsync(int generation) async {
+    try {
+      final categories = await _fetchAsync();
+      if (ref.mounted && generation == _generation) _setCategories(categories);
+    } catch (_) {
+      // Sem internet: continua mostrando a cópia salva (`isFromCache`).
+    }
+  }
+
+  void _setCategories(List<Category> categories) {
+    final hidden = state.value?.hiddenImageIds ?? const <int>{};
+    state = AsyncData(Board(categories: categories, hiddenImageIds: hidden));
+  }
+
+  /// Puxar para atualizar. Se falhar, mantém o que está na tela e lança o erro.
+  Future<void> refresh() async {
+    final generation = _generation;
+    final categories = await _fetchAsync();
+    if (ref.mounted && generation == _generation) _setCategories(categories);
   }
 
   Future<void> addImage({required String name, required File file}) async {
@@ -28,17 +72,41 @@ class BoardNotifier extends AsyncNotifier<List<Category>> {
     await _reloadAfterChange();
   }
 
+  /// Remove na hora, sem "Desfazer".
   Future<void> removeImage(ImageItem image) async {
     await ref.read(imageRepositoryProvider).remove(image.id);
     await _reloadAfterChange();
+  }
+
+  /// Primeiro passo da remoção com "Desfazer": a imagem some da tela, mas
+  /// só é apagada na API em [commitRemoval].
+  void hideImage(ImageItem image) => _setHidden(image.id, hidden: true);
+
+  void undoRemoval(ImageItem image) => _setHidden(image.id, hidden: false);
+
+  /// Apaga na API a imagem escondida por [hideImage]. Se falhar, ela volta.
+  Future<void> commitRemoval(ImageItem image) async {
+    try {
+      await ref.read(imageRepositoryProvider).remove(image.id);
+    } catch (_) {
+      if (ref.mounted) _setHidden(image.id, hidden: false);
+      rethrow;
+    }
+    await _reloadAfterChange();
+    if (ref.mounted) _setHidden(image.id, hidden: false);
+  }
+
+  void _setHidden(int imageId, {required bool hidden}) {
+    final board = state.value;
+    if (board == null) return;
+    state = AsyncData(board.copyWith(hiddenImageIds: hidden ? {...board.hiddenImageIds, imageId} : ({...board.hiddenImageIds}..remove(imageId))));
   }
 
   /// A alteração já foi salva; se recarregar falhar, mantém a lista atual
   /// (o usuário pode puxar para atualizar).
   Future<void> _reloadAfterChange() async {
     try {
-      final categories = await ref.read(categoryRepositoryProvider).getAll();
-      if (ref.mounted) state = AsyncData(categories);
+      await refresh();
     } catch (_) {}
   }
 }

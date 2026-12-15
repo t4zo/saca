@@ -16,6 +16,9 @@ class Environment {
   /// DSN do Sentry. Vazio desliga o envio de erros (padrão no desenvolvimento).
   static const String sentryDsn = String.fromEnvironment('SENTRY_DSN');
 
+  /// Endereço da política de privacidade (mostrado nos Ajustes, se definido).
+  static const String privacyPolicyUrl = String.fromEnvironment('PRIVACY_POLICY_URL');
+
   static String get name => kReleaseMode ? 'production' : (kProfileMode ? 'profile' : 'development');
 
   static void ensureConfigured() => validateApiUrl(apiUrl, isDevelopment: kDebugMode);

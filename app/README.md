@@ -2,6 +2,11 @@
 
 App Flutter de Comunicação Alternativa e Aumentativa: uma prancha de imagens que fala o nome de cada imagem ao toque.
 
+- Funciona sem internet, com a última versão da prancha salva no aparelho.
+- Monta frases tocando em várias imagens.
+- Tem voz, velocidade e tamanho das imagens ajustáveis.
+- O modo edição pode ser protegido por um PIN do cuidador.
+
 ## Como rodar
 
 1. Crie os arquivos de ambiente a partir do exemplo (eles não vão para o git):
@@ -43,6 +48,10 @@ A liberação de HTTP fica em `android/app/src/debug/AndroidManifest.xml` e em `
 - Android: JDK 17. A assinatura de release usa `android/key.properties` (fora do git), com `storeFile`, `storePassword`, `keyAlias` e `keyPassword`. Sem esse arquivo, o build de release é assinado com a chave de debug e serve só para testes.
 - iOS: Xcode recente, iOS 15 ou mais novo. As dependências nativas usam Swift Package Manager e não precisam de `pod install`.
 
+### Política de privacidade (opcional)
+
+Defina `PRIVACY_POLICY_URL` no arquivo de ambiente para mostrar o link "Política de privacidade" nos Ajustes. As lojas pedem esse link.
+
 ### Monitoramento de travamentos (opcional)
 
 Defina `SENTRY_DSN` no arquivo de ambiente para enviar travamentos e erros não tratados ao [Sentry](https://sentry.io). Vazio, o Sentry nem é iniciado. O envio não inclui dados pessoais: IP, usuário, capturas de tela e hierarquia de telas ficam de fora.
@@ -73,13 +82,13 @@ O código precisa estar formatado com `dart format lib test integration_test` (l
 lib/
   main.dart               ponto de entrada
   providers.dart          injeção de dependências (Riverpod)
-  config/                 variáveis de ambiente (API_URL, SENTRY_DSN)
+  config/                 variáveis de ambiente (API_URL, SENTRY_DSN, PRIVACY_POLICY_URL)
   core/                   cliente HTTP único (token, 401 → logout) e erros (AppException)
   data/models/            modelos imutáveis (User, Category, ImageItem)
   data/repositories/      acesso à API
-  services/               armazenamento seguro da sessão e fala (TTS)
-  state/                  estado do app: sessão (AuthNotifier) e prancha (BoardNotifier)
-  ui/                     telas: abas "Prancha" e "Conta", formulários e componentes
+  services/               sessão e PIN (armazenamento seguro), ajustes, cópia offline da prancha e das imagens, fala (TTS)
+  state/                  estado do app: sessão, prancha (offline primeiro), ajustes, PIN, modo edição e frase
+  ui/                     telas: abas "Prancha", "Ajustes" e "Conta", diálogos do PIN e componentes
 test/                     testes (fakes.dart tem os dublês dos repositórios)
   flows/                  fluxo principal, usado também pelo integration_test
 integration_test/         o mesmo fluxo num aparelho ou emulador

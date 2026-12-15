@@ -6,7 +6,8 @@ import 'package:saca/ui/app.dart';
 import '../fakes.dart';
 
 /// Fluxo principal do app, do começo ao fim, com a API simulada:
-/// abrir → falar uma imagem → entrar → remover uma imagem pessoal → sair.
+/// abrir → falar uma imagem → entrar → modo edição → remover uma imagem
+/// pessoal → sair.
 ///
 /// Roda como teste de widget (`flutter test`) e também no aparelho,
 /// por `integration_test/app_test.dart`.
@@ -16,9 +17,9 @@ void appFlowTests() {
     await tester.pumpWidget(ProviderScope(overrides: fakes.overrides, retry: (_, _) => null, child: const SacaApp()));
     await tester.pumpAndSettle();
 
-    // Abre na prancha, sem sessão: dá para falar, mas não para adicionar.
+    // Abre na prancha, sem sessão: dá para falar, mas não para editar.
     expect(find.text('água'), findsOneWidget);
-    expect(find.byType(FloatingActionButton), findsNothing);
+    expect(find.byTooltip('Editar prancha'), findsNothing);
     await tester.tap(find.text('água'));
     await tester.pump();
     expect(fakes.tts.spoken, ['água']);
@@ -31,22 +32,25 @@ void appFlowTests() {
     await tester.tap(find.widgetWithText(FilledButton, 'Entrar'));
     await tester.pumpAndSettle();
     expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 0);
-    expect(find.byType(FloatingActionButton), findsOneWidget);
     expect(fakes.storage.value, isNotNull, reason: 'a sessão fica salva para a próxima abertura');
 
-    // Remove a imagem pessoal pelo toque longo.
-    await tester.longPress(find.text('água'));
+    // Remove a imagem pessoal no modo edição; sem "Desfazer", apaga na API.
+    await tester.tap(find.byTooltip('Editar prancha'));
+    await tester.pumpAndSettle();
+    expect(find.text('Adicionar imagem'), findsOneWidget);
+    await tester.tap(find.text('água'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Remover'));
     await tester.pumpAndSettle();
-    expect(find.text('Tem certeza que deseja remover água?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, 'Remover'));
-    await tester.pumpAndSettle();
-    expect(fakes.images.calls, ['remove:1']);
     expect(find.text('água removida.'), findsOneWidget);
     expect(find.text('água'), findsNothing);
+    await tester.pump(const Duration(seconds: 6)); // O "Desfazer" expira.
+    await tester.pumpAndSettle();
+    expect(fakes.images.calls, ['remove:1']);
+    await tester.tap(find.text('Concluir'));
+    await tester.pumpAndSettle();
 
-    // Sai: a sessão salva é apagada e o botão de adicionar some.
+    // Sai: a sessão salva é apagada e o botão de editar some.
     await tester.tap(find.text('Conta'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Sair'));
@@ -55,7 +59,7 @@ void appFlowTests() {
     expect(find.widgetWithText(FilledButton, 'Entrar'), findsOneWidget);
     await tester.tap(find.text('Prancha'));
     await tester.pumpAndSettle();
-    expect(find.byType(FloatingActionButton), findsNothing);
+    expect(find.byTooltip('Editar prancha'), findsNothing);
   });
 
   testWidgets('reabrir com sessão salva já entra logado', (tester) async {
@@ -63,7 +67,7 @@ void appFlowTests() {
     await tester.pumpWidget(ProviderScope(overrides: fakes.overrides, retry: (_, _) => null, child: const SacaApp()));
     await tester.pumpAndSettle();
 
-    expect(find.byType(FloatingActionButton), findsOneWidget);
+    expect(find.byTooltip('Editar prancha'), findsOneWidget);
     await tester.tap(find.text('Conta'));
     await tester.pumpAndSettle();
     expect(find.text('Olá, ana'), findsOneWidget);

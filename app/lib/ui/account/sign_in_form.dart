@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saca/core/app_exception.dart';
 import 'package:saca/providers.dart';
+import 'package:saca/ui/account/form_fields.dart';
 import 'package:saca/ui/widgets/button_progress.dart';
 
 class SignInForm extends ConsumerStatefulWidget {
@@ -53,18 +54,15 @@ class _SignInFormState extends ConsumerState<SignInForm> {
             textInputAction: TextInputAction.next,
             onFieldSubmitted: (_) => _passwordFocusNode.requestFocus(),
             decoration: const InputDecoration(labelText: 'Email'),
-            validator: (value) => (value == null || value.trim().isEmpty) ? 'Por favor, informe seu email' : null,
+            validator: validateEmail,
           ),
           const SizedBox(height: 16),
-          TextFormField(
+          PasswordField(
             controller: _passwordController,
             focusNode: _passwordFocusNode,
-            obscureText: true,
-            autocorrect: false,
-            enableSuggestions: false,
+            label: 'Senha',
             textInputAction: TextInputAction.done,
             onFieldSubmitted: (_) => _submitAsync(),
-            decoration: const InputDecoration(labelText: 'Senha'),
             validator: (value) => (value == null || value.isEmpty) ? 'Por favor, informe sua senha' : null,
           ),
           const SizedBox(height: 24),

@@ -39,11 +39,24 @@ class AuthNotifier extends AsyncNotifier<User?> {
     await signIn(email: email, password: password);
   }
 
+  /// Sai e apaga do aparelho a sessão e a cópia offline das imagens pessoais.
   Future<void> signOut() async {
     _expiryTimer?.cancel();
     _expiryTimer = null;
+    final userId = state.value?.id;
     state = const AsyncData(null);
     await _storage.deleteAsync();
+    if (userId != null) {
+      await ref.read(boardCacheProvider).deleteAsync(userId);
+      await ref.read(imageCacheServiceProvider).clearAsync();
+    }
+  }
+
+  /// Confere a senha de quem está logado (para trocar o PIN esquecido).
+  Future<void> verifyPassword(String password) async {
+    final user = state.value;
+    if (user == null) throw StateError('Ninguém entrou');
+    await _repository.signIn(email: user.email, password: password);
   }
 
   /// Remove a conta e sai. Se a API recusar, continua logado.

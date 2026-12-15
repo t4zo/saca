@@ -1,10 +1,8 @@
 import 'dart:io';
 
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:saca/core/app_exception.dart';
 import 'package:saca/data/models/image_item.dart';
 import 'package:saca/providers.dart';
@@ -115,20 +113,12 @@ class _ImageFormSheetState extends ConsumerState<ImageFormSheet> {
     );
   }
 
-  /// Baixa a imagem atual para reenviá-la se o usuário só mudar o nome.
+  /// Pega a imagem atual (do cache ou baixando) para reenviá-la se o
+  /// usuário só mudar o nome.
   Future<void> _downloadCurrentImageAsync(ImageItem image) async {
     try {
-      final tempDir = await getTemporaryDirectory();
-      final directory = Directory('${tempDir.path}/tempDirectory');
-      // Apaga downloads de edições anteriores para não acumular arquivos.
-      if (directory.existsSync()) directory.deleteSync(recursive: true);
-      directory.createSync(recursive: true);
-
-      final path = '${directory.path}/${DateTime.now().microsecondsSinceEpoch}.jpg';
-      final response = await Dio().download(image.url, path);
-      if (response.statusCode != 200) throw StateError('HTTP ${response.statusCode}');
-
-      if (mounted) setState(() => _file = File(path));
+      final file = await ref.read(imageCacheServiceProvider).fileFor(image.url);
+      if (mounted) setState(() => _file = file);
     } catch (_) {
       if (mounted) setState(() => _error = 'Não foi possível baixar a imagem atual. Escolha uma nova.');
     }

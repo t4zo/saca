@@ -3,8 +3,9 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/misc.dart';
-import 'package:flutter_tts/flutter_tts.dart';
+import 'package:flutter/painting.dart';
 import 'package:saca/core/app_exception.dart';
+import 'package:saca/data/models/app_settings.dart';
 import 'package:saca/data/models/category.dart';
 import 'package:saca/data/models/image_item.dart';
 import 'package:saca/data/models/user.dart';
@@ -12,7 +13,11 @@ import 'package:saca/data/repositories/auth_repository.dart';
 import 'package:saca/data/repositories/category_repository.dart';
 import 'package:saca/data/repositories/image_repository.dart';
 import 'package:saca/providers.dart';
+import 'package:saca/services/board_cache.dart';
+import 'package:saca/services/caregiver_pin_storage.dart';
+import 'package:saca/services/image_cache_service.dart';
 import 'package:saca/services/session_storage.dart';
+import 'package:saca/services/settings_storage.dart';
 import 'package:saca/services/tts_service.dart';
 
 const correctPassword = 'senha 123 ';
@@ -28,6 +33,45 @@ class FakeSessionStorage extends SessionStorage {
 
   @override
   Future<void> deleteAsync() async => value = null;
+}
+
+class FakeBoardCache implements BoardCache {
+  final Map<int?, List<Category>> saved = {};
+
+  @override
+  Future<List<Category>?> readAsync(int? userId) async => saved[userId];
+
+  @override
+  Future<void> writeAsync(int? userId, List<Category> categories) async => saved[userId] = categories;
+
+  @override
+  Future<void> deleteAsync(int? userId) async => saved.remove(userId);
+}
+
+class FakeImageCacheService implements ImageCacheService {
+  int clears = 0;
+
+  @override
+  ImageProvider imageFor(String url) => NetworkImage(url);
+
+  @override
+  Future<File> fileFor(String url) async => File('imagem.png');
+
+  @override
+  Future<void> clearAsync() async => clears++;
+}
+
+class FakeCaregiverPinStorage implements CaregiverPinStorage {
+  String? pin;
+
+  @override
+  Future<String?> readAsync() async => pin;
+
+  @override
+  Future<void> writeAsync(String pin) async => this.pin = pin;
+
+  @override
+  Future<void> deleteAsync() async => pin = null;
 }
 
 class FakeAuthRepository extends AuthRepository {
@@ -116,8 +160,13 @@ class FakeImageRepository extends ImageRepository {
 class FakeTtsService implements TtsService {
   final List<String> spoken = [];
 
+  final List<AppSettings> applied = [];
+
   @override
-  FlutterTts get flutterTts => throw UnimplementedError();
+  Future<void> applySettings(AppSettings settings) async => applied.add(settings);
+
+  @override
+  Future<List<TtsVoice>> portugueseVoices() async => const [TtsVoice(name: 'pt-br-x-voz', locale: 'pt-BR')];
 
   @override
   Future<void> speak(String text) async => spoken.add(text);
@@ -129,6 +178,10 @@ class Fakes {
   final categories = FakeCategoryRepository();
   late final images = FakeImageRepository(categories);
   final tts = FakeTtsService();
+  final boardCache = FakeBoardCache();
+  final imageCache = FakeImageCacheService();
+  final pinStorage = FakeCaregiverPinStorage();
+  final settingsStorage = SettingsStorage.memory();
 
   List<Override> get overrides => [
     sessionStorageProvider.overrideWithValue(storage),
@@ -136,6 +189,10 @@ class Fakes {
     categoryRepositoryProvider.overrideWithValue(categories),
     imageRepositoryProvider.overrideWithValue(images),
     ttsServiceProvider.overrideWithValue(tts),
+    boardCacheProvider.overrideWithValue(boardCache),
+    imageCacheServiceProvider.overrideWithValue(imageCache),
+    caregiverPinStorageProvider.overrideWithValue(pinStorage),
+    settingsStorageProvider.overrideWithValue(settingsStorage),
   ];
 
   /// Simula uma sessão salva por uma execução anterior do app.

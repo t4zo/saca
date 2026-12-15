@@ -19,11 +19,23 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Alterado
 - Flutter 3.50, Android com targetSdk 36 e iOS 15 com o ciclo de vida UIScene.
-- Navegação com as abas "Prancha" e "Conta", tema Material 3 e modo escuro.
+- Navegação com as abas "Prancha", "Ajustes" e "Conta", tema Material 3 e modo escuro.
+- O botão "+" saiu da tela principal e foi para o modo edição.
+- Sair da conta apaga do aparelho a cópia offline das imagens pessoais.
 - Mensagens de erro claras (sem conexão, sessão expirada, servidor fora do ar), com "Tentar novamente".
 - Nova arquitetura: um único cliente HTTP, repositórios e estado com Riverpod 3.
 
 ### Adicionado
+- **Prancha offline:** abre na hora com a última versão salva no aparelho (dados e imagens) e atualiza da internet em segundo plano. Sem conexão, mostra um aviso.
+- **Modo edição** com botão próprio ("Editar prancha"): adicionar, editar e remover ficam visíveis. Remover tem "Desfazer".
+- **PIN do cuidador** (opcional): o modo edição, os Ajustes e a Conta só abrem com o PIN. Quem tem conta troca o PIN esquecido usando a senha.
+- **Faixa de frase** (opcional): tocar em várias imagens monta uma frase ("eu quero água"), que pode ser falada inteira.
+- **Filtro por categoria** acima da grade.
+- **Aba Ajustes:** tamanho das imagens (pequeno, médio, grande), velocidade, tom e voz da fala, com "Testar voz".
+- **Acessibilidade:** cada imagem é um botão com o nome para TalkBack e VoiceOver, o rótulo fica fora da imagem e usa o contraste do tema, há vibração ao tocar e a grade se ajusta à largura da tela (tablets e modo paisagem).
+- Estados de tela: esqueleto enquanto carrega e mensagens específicas para a prancha vazia.
+- Conta: validação do formato do e-mail e botão para mostrar ou ocultar a senha.
+- Link para a política de privacidade nos Ajustes (quando `PRIVACY_POLICY_URL` é definido).
 - Testes automatizados, incluindo o fluxo principal do app, e CI no GitHub Actions (análise, formatação, testes e builds Android e iOS).
 - Dependabot para manter as dependências em dia.
 - Envio opcional de travamentos ao Sentry, sem dados pessoais (ligado só quando `SENTRY_DSN` é definido).

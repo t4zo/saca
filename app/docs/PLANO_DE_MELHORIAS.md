@@ -221,6 +221,28 @@ Faça isso **antes** de qualquer atualização grande, em PRs pequenos.
 
 Ordenado pelo impacto para quem usa uma prancha de CAA.
 
+> **Status (15/12/2026):** implementada no que não depende da API. São 49 testes.
+> - **Feito:**
+>   - 1: offline primeiro, com cópia em disco dos dados e das imagens (`cached_network_image`) e atualização em segundo plano;
+>   - 2: esqueleto ao carregar, erro com "Tentar novamente" e estado vazio;
+>   - 3: `Semantics` em cada imagem, grade por largura com tamanho ajustável, rótulo com contraste do tema e vibração;
+>   - 4: modo edição com botão próprio e "Desfazer";
+>   - 5: PIN do cuidador, que protege o modo edição, os Ajustes e a Conta;
+>   - 6: filtro por categoria (só o filtro);
+>   - 7: faixa de frase;
+>   - 8: voz, velocidade e tom, com "Testar voz";
+>   - 10: validação de e-mail e botão de mostrar ou ocultar a senha;
+>   - 12: link da política de privacidade (`PRIVACY_POLICY_URL`).
+> - **Depende da API:**
+>   - criar e reordenar categorias, favoritos e mais usadas;
+>   - recuperação de senha;
+>   - áudio gravado por imagem;
+>   - 9: imagens maiores, porque o app pede ao servidor que redimensione para 110x150, o que fica borrado no tamanho "Grande". Subir esse tamanho é uma decisão de armazenamento da API.
+> - **Não feito:**
+>   - 11: centralizar os textos com `intl`, que só se paga quando houver outro idioma;
+>   - recorte de imagem (`image_cropper`);
+>   - preencher o Data Safety e os rótulos de privacidade nas lojas, que se faz no console de cada loja.
+
 1. **Funcionar offline (G).** Uma prancha de comunicação não pode depender de internet. Guardar categorias e imagens localmente (`cached_network_image` e um cache local como `drift`, `isar` ou um JSON em disco) e sincronizar quando houver rede.
 2. **Estados de tela (P).** Loading (skeleton), erro com "Tentar novamente" e estado vazio ("Nenhuma imagem ainda — toque em + para adicionar").
 3. **Acessibilidade (M).**

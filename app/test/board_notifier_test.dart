@@ -3,9 +3,13 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saca/data/models/category.dart';
+import 'package:saca/data/models/image_item.dart';
 import 'package:saca/providers.dart';
 
 import 'fakes.dart';
+
+/// Deixa terminar as buscas que rodam em segundo plano.
+Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 20));
 
 void main() {
   late Fakes fakes;
@@ -16,11 +20,11 @@ void main() {
     container = ProviderContainer.test(overrides: fakes.overrides, retry: (_, _) => null);
   });
 
-  test('carrega as imagens uma vez e recarrega ao entrar e ao sair', () async {
+  test('carrega as imagens e recarrega ao entrar e ao sair', () async {
     final subscription = container.listen(boardProvider, (_, _) {});
     await container.read(authProvider.future);
 
-    expect((await container.read(boardProvider.future)).allImages.single.name, 'água');
+    expect((await container.read(boardProvider.future)).images().single.name, 'água');
     expect(fakes.categories.calls, 1);
 
     await container.read(authProvider.notifier).signIn(email: 'ana@exemplo.com', password: correctPassword);
@@ -29,8 +33,55 @@ void main() {
 
     await container.read(authProvider.notifier).signOut();
     await container.read(boardProvider.future);
+    await settle();
     expect(fakes.categories.calls, 3);
 
+    subscription.close();
+  });
+
+  test('sem internet, abre com a cópia salva e avisa que está offline', () async {
+    fakes.boardCache.saved[null] = [
+      const Category(
+        id: 2,
+        name: 'Comida',
+        images: [ImageItem(id: 9, categoryId: 2, userId: null, name: 'pão', url: 'https://imagens.teste/pao.png')],
+      ),
+    ];
+    fakes.categories.fail = true;
+    final subscription = container.listen(boardProvider, (_, _) {});
+
+    final board = await container.read(boardProvider.future);
+    await settle();
+
+    expect(board.images().single.name, 'pão');
+    expect(container.read(boardProvider).value!.isFromCache, isTrue);
+    expect(fakes.categories.calls, 1, reason: 'tentou atualizar em segundo plano');
+    subscription.close();
+  });
+
+  test('com a cópia salva, abre na hora e troca pela versão da API', () async {
+    fakes.boardCache.saved[null] = const [Category(id: 2, name: 'Antiga', images: [])];
+    final subscription = container.listen(boardProvider, (_, _) {});
+
+    expect((await container.read(boardProvider.future)).isFromCache, isTrue);
+    await settle();
+
+    final board = container.read(boardProvider).value!;
+    expect(board.isFromCache, isFalse);
+    expect(board.images().single.name, 'água');
+    expect(fakes.boardCache.saved[null], fakes.categories.categories, reason: 'a cópia salva foi atualizada');
+    subscription.close();
+  });
+
+  test('sair apaga a cópia offline das imagens pessoais', () async {
+    final subscription = container.listen(boardProvider, (_, _) {});
+    await container.read(authProvider.notifier).signIn(email: 'ana@exemplo.com', password: correctPassword);
+    await container.read(boardProvider.future);
+    expect(fakes.boardCache.saved.containsKey(1), isTrue);
+
+    await container.read(authProvider.notifier).signOut();
+    expect(fakes.boardCache.saved.containsKey(1), isFalse);
+    expect(fakes.imageCache.clears, 1);
     subscription.close();
   });
 
@@ -43,7 +94,7 @@ void main() {
     expect(fakes.images.calls, ['create:1:suco']);
     expect(fakes.categories.calls, 2);
 
-    final image = (await container.read(boardProvider.future)).allImages.first;
+    final image = (await container.read(boardProvider.future)).images().first;
     await board.removeImage(image);
     expect(fakes.images.calls.last, 'remove:${image.id}');
     expect(fakes.categories.calls, 3);
@@ -51,12 +102,30 @@ void main() {
     subscription.close();
   });
 
-  test('erro ao carregar fica no estado, sem novas tentativas automáticas', () async {
+  test('remover com "Desfazer": some na hora e só apaga na API ao confirmar', () async {
+    final subscription = container.listen(boardProvider, (_, _) {});
+    final image = (await container.read(boardProvider.future)).images().single;
+    final board = container.read(boardProvider.notifier);
+
+    board.hideImage(image);
+    expect(container.read(boardProvider).value!.images(), isEmpty);
+    board.undoRemoval(image);
+    expect(container.read(boardProvider).value!.images(), [image]);
+    expect(fakes.images.calls, isEmpty);
+
+    board.hideImage(image);
+    await board.commitRemoval(image);
+    expect(fakes.images.calls, ['remove:1']);
+    expect(container.read(boardProvider).value!.images(), isEmpty);
+    subscription.close();
+  });
+
+  test('erro ao carregar (sem cópia salva) fica no estado, sem novas tentativas', () async {
     fakes.categories.fail = true;
     final subscription = container.listen(boardProvider, (_, _) {});
 
     await expectLater(container.read(boardProvider.future), throwsA(anything));
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await settle();
 
     expect(container.read(boardProvider).hasError, isTrue);
     expect(fakes.categories.calls, 1);

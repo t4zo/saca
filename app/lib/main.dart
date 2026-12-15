@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saca/config/environment.dart';
+import 'package:saca/providers.dart';
+import 'package:saca/services/settings_storage.dart';
 import 'package:saca/ui/app.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
@@ -12,7 +14,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   Environment.ensureConfigured();
 
-  const app = ProviderScope(retry: _noAutomaticRetry, child: SacaApp());
+  final settingsStorage = await SettingsStorage.load();
+  final app = ProviderScope(retry: _noAutomaticRetry, overrides: [settingsStorageProvider.overrideWithValue(settingsStorage)], child: const SacaApp());
 
   if (Environment.sentryDsn.isEmpty) {
     runApp(app);

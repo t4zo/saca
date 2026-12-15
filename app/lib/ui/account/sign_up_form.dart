@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saca/core/app_exception.dart';
 import 'package:saca/providers.dart';
+import 'package:saca/ui/account/form_fields.dart';
 import 'package:saca/ui/widgets/button_progress.dart';
 
 class SignUpForm extends ConsumerStatefulWidget {
@@ -76,18 +77,15 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
             textInputAction: TextInputAction.next,
             onFieldSubmitted: (_) => _passwordFocusNode.requestFocus(),
             decoration: const InputDecoration(labelText: 'Email'),
-            validator: (value) => (value == null || value.trim().isEmpty) ? 'Por favor, informe seu email' : null,
+            validator: validateEmail,
           ),
           const SizedBox(height: 12),
-          TextFormField(
+          PasswordField(
             controller: _passwordController,
             focusNode: _passwordFocusNode,
-            obscureText: true,
-            autocorrect: false,
-            enableSuggestions: false,
+            label: 'Senha',
             textInputAction: TextInputAction.next,
             onFieldSubmitted: (_) => _confirmPasswordFocusNode.requestFocus(),
-            decoration: const InputDecoration(labelText: 'Senha'),
             validator: (value) {
               if (value == null || value.length < 6) return 'Informe uma senha com pelo menos 6 caracteres';
               if (!value.contains(RegExp(r'[A-Za-z]')) || !value.contains(RegExp(r'[0-9]'))) return 'Deve conter letras e números';
@@ -95,15 +93,12 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
             },
           ),
           const SizedBox(height: 12),
-          TextFormField(
+          PasswordField(
             controller: _confirmPasswordController,
             focusNode: _confirmPasswordFocusNode,
-            obscureText: true,
-            autocorrect: false,
-            enableSuggestions: false,
+            label: 'Confirmar Senha',
             textInputAction: TextInputAction.done,
             onFieldSubmitted: (_) => _submitAsync(),
-            decoration: const InputDecoration(labelText: 'Confirmar Senha'),
             validator: (value) => value != _passwordController.text ? 'Senhas não conferem' : null,
           ),
           const SizedBox(height: 24),

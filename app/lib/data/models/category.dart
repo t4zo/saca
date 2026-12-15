@@ -22,8 +22,3 @@ class Category {
   @override
   int get hashCode => Object.hash(id, name, Object.hashAll(images));
 }
-
-extension CategoryListImages on List<Category> {
-  /// Todas as imagens, na ordem das categorias.
-  List<ImageItem> get allImages => expand((category) => category.images).toList();
-}

@@ -19,6 +19,10 @@ using SACA.Services;
 using System.Reflection;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Não anunciar o servidor (Server: Kestrel)
+builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
+
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 
 builder.Services.AddDbContext<ApplicationDbContext>(options => options
@@ -74,7 +78,20 @@ builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 
 builder.Services.AddControllers();
 
+builder.Services.AddSecurityHeaders();
+
 var app = builder.Build();
+
+// Primeiro middleware: o Traefik termina o TLS e fala HTTP com o Kestrel, então
+// o esquema/IP originais vêm em X-Forwarded-Proto/-For (só de proxies confiáveis)
+app.UseForwardedHeaders();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
+
+app.UseSecurityHeaders(strict: !app.Environment.IsDevelopment());
 
 #if !DEBUG
 app.SeedDatabaseAsync().GetAwaiter().GetResult();

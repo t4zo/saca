@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/misc.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:saca/core/app_exception.dart';
 import 'package:saca/data/models/category.dart';
 import 'package:saca/data/models/image_item.dart';
@@ -12,6 +13,7 @@ import 'package:saca/data/repositories/category_repository.dart';
 import 'package:saca/data/repositories/image_repository.dart';
 import 'package:saca/providers.dart';
 import 'package:saca/services/session_storage.dart';
+import 'package:saca/services/tts_service.dart';
 
 const correctPassword = 'senha 123 ';
 
@@ -81,8 +83,9 @@ class FakeCategoryRepository extends CategoryRepository {
 
 class FakeImageRepository extends ImageRepository {
   final List<String> calls = [];
+  final FakeCategoryRepository? categories;
 
-  FakeImageRepository() : super(Dio());
+  FakeImageRepository([this.categories]) : super(Dio());
 
   @override
   Future<ImageItem> create({required int categoryId, required String name, required File file}) async {
@@ -91,20 +94,48 @@ class FakeImageRepository extends ImageRepository {
   }
 
   @override
-  Future<void> remove(int id) async => calls.add('remove:$id');
+  Future<void> remove(int id) async {
+    calls.add('remove:$id');
+    // Como a API: a imagem some da próxima busca de categorias.
+    final repository = categories;
+    if (repository == null) return;
+    repository.categories = [
+      for (final category in repository.categories)
+        Category(
+          id: category.id,
+          name: category.name,
+          images: [
+            for (final image in category.images)
+              if (image.id != id) image,
+          ],
+        ),
+    ];
+  }
+}
+
+class FakeTtsService implements TtsService {
+  final List<String> spoken = [];
+
+  @override
+  FlutterTts get flutterTts => throw UnimplementedError();
+
+  @override
+  Future<void> speak(String text) async => spoken.add(text);
 }
 
 class Fakes {
   final storage = FakeSessionStorage();
   final auth = FakeAuthRepository();
   final categories = FakeCategoryRepository();
-  final images = FakeImageRepository();
+  late final images = FakeImageRepository(categories);
+  final tts = FakeTtsService();
 
   List<Override> get overrides => [
     sessionStorageProvider.overrideWithValue(storage),
     authRepositoryProvider.overrideWithValue(auth),
     categoryRepositoryProvider.overrideWithValue(categories),
     imageRepositoryProvider.overrideWithValue(images),
+    ttsServiceProvider.overrideWithValue(tts),
   ];
 
   /// Simula uma sessão salva por uma execução anterior do app.

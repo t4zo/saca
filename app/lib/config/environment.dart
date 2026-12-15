@@ -13,6 +13,11 @@ import 'package:flutter/foundation.dart';
 class Environment {
   static const String apiUrl = String.fromEnvironment('API_URL');
 
+  /// DSN do Sentry. Vazio desliga o envio de erros (padrão no desenvolvimento).
+  static const String sentryDsn = String.fromEnvironment('SENTRY_DSN');
+
+  static String get name => kReleaseMode ? 'production' : (kProfileMode ? 'profile' : 'development');
+
   static void ensureConfigured() => validateApiUrl(apiUrl, isDevelopment: kDebugMode);
 
   /// HTTP sem criptografia só é aceito em desenvolvimento (build debug).

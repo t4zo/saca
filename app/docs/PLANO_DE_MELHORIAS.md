@@ -189,6 +189,20 @@ Faça isso **antes** de qualquer atualização grande, em PRs pequenos.
 
 ## 5. Fase 3 — Testes, CI/CD e operação
 
+> **Status (15/12/2026):** implementada em parte.
+> - **Feito:**
+>   - teste do fluxo principal (`test/flows/app_flow.dart`), que roda no `flutter test` e no aparelho via `integration_test`;
+>   - CI no GitHub Actions: formatação, análise, testes, APK debug e iOS sem assinatura;
+>   - Dependabot para pub, Gradle e Actions;
+>   - `CHANGELOG.md`;
+>   - Sentry opcional (só com `SENTRY_DSN`, sem dados pessoais);
+>   - README atualizado.
+>   São 35 testes.
+> - **Pendente:**
+>   - regressão de versão 1.3.5 → 0.3.0: falta confirmar qual versão está publicada nas lojas;
+>   - deploy automático com a assinatura vinda de secrets do CI;
+>   - o fluxo de teste ainda não cobre "adicionar imagem", que depende da câmera e da galeria.
+
 | Item | O quê | Esforço |
 |---|---|---|
 | Testes unitários | Repositórios com Dio mockado (`http_mock_adapter` ou `mocktail`). Notifiers com `ProviderContainer` e overrides (login, logout, expiração, erros). | M |

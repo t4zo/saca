@@ -18,7 +18,7 @@ namespace SACA.Services
             await using var input = file.OpenReadStream();
             using var image = new MagickImage(input);
 
-            image.Resize(width, height);
+            image.Resize(ToDimension(width, nameof(width)), ToDimension(height, nameof(height)));
         }
 
         public MagickImage Resize(MagickImage image)
@@ -35,13 +35,18 @@ namespace SACA.Services
         public MagickImage Resize(MagickImage image, int width = 110, int height = 150)
         {
             // image.Resize(width, height);
-            image.Resize(new MagickGeometry(width, height)
+            image.Resize(new MagickGeometry(ToDimension(width, nameof(width)), ToDimension(height, nameof(height)))
             {
                 IgnoreAspectRatio = false,
             });
 
             return image;
         }
+
+        // Magick.NET 14 usa uint nas dimensões; a API do serviço segue com int.
+        // 0 mantém o comportamento da v13 (dimensão calculada pela proporção)
+        private static uint ToDimension(int value, string paramName) =>
+            value >= 0 ? (uint)value : throw new ArgumentOutOfRangeException(paramName, value, "A dimensão não pode ser negativa (0 = automático).");
 
         public async Task Compress(IFormFile file)
         {

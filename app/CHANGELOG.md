@@ -3,7 +3,7 @@
 Todas as mudanças relevantes do SACA ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
-## [Não publicado]
+## [Não publicado] — próxima versão: 0.4.0+42
 
 ### Segurança
 - A sessão fica no armazenamento seguro do sistema (Keystore/Keychain), e não mais no `SharedPreferences`.
@@ -27,3 +27,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - Testes automatizados, incluindo o fluxo principal do app, e CI no GitHub Actions (análise, formatação, testes e builds Android e iOS).
 - Dependabot para manter as dependências em dia.
 - Envio opcional de travamentos ao Sentry, sem dados pessoais (ligado só quando `SENTRY_DSN` é definido).
+
+## [0.3.0] — publicada nas lojas
+
+Última versão antes deste registro. O histórico anterior está no `git log`.

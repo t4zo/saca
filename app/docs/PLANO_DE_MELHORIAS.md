@@ -18,7 +18,7 @@
 | Lint / análise estática | Não há `analysis_options.yaml` nem `flutter_lints` |
 | CI/CD | Não existe |
 | README | É o texto padrão do `flutter create` |
-| Versão | `0.3.0+41`. No commit `2cee7e8` a versão **regrediu** de `1.3.5+35` para `0.3.0+36`. |
+| Versão | `0.3.0+41`. No commit `2cee7e8` a versão **regrediu** de `1.3.5+35` para `0.3.0+36` (a publicada nas lojas é a 0.3.0). |
 
 Pelo código, o SACA é uma prancha de **Comunicação Alternativa e Aumentativa (CAA)**. Há uma grade de imagens, e tocar numa imagem fala o nome dela via TTS em pt-BR. Usuários logados podem adicionar, editar e remover imagens da categoria "Pessoal". Esse contexto pesa nas prioridades abaixo: funcionar sem internet, responder rápido ao toque e ser acessível são requisitos centrais, não detalhes.
 
@@ -194,12 +194,11 @@ Faça isso **antes** de qualquer atualização grande, em PRs pequenos.
 >   - teste do fluxo principal (`test/flows/app_flow.dart`), que roda no `flutter test` e no aparelho via `integration_test`;
 >   - CI no GitHub Actions: formatação, análise, testes, APK debug e iOS sem assinatura;
 >   - Dependabot para pub, Gradle e Actions;
->   - `CHANGELOG.md`;
+>   - `CHANGELOG.md` e versão: a publicada nas lojas é a 0.3.0, então a regressão vinda do 1.3.5 não chegou às lojas; a próxima é a `0.4.0+42`;
 >   - Sentry opcional (só com `SENTRY_DSN`, sem dados pessoais);
 >   - README atualizado.
 >   São 35 testes.
 > - **Pendente:**
->   - regressão de versão 1.3.5 → 0.3.0: falta confirmar qual versão está publicada nas lojas;
 >   - deploy automático com a assinatura vinda de secrets do CI;
 >   - o fluxo de teste ainda não cobre "adicionar imagem", que depende da câmera e da galeria.
 
@@ -210,7 +209,7 @@ Faça isso **antes** de qualquer atualização grande, em PRs pequenos.
 | Teste de integração | `integration_test`: abrir → login → adicionar imagem → falar → sair. | M |
 | CI (GitHub Actions) | Em cada PR: `flutter analyze`, `dart format --set-exit-if-changed`, `flutter test`. Build de APK/AAB e iOS sem assinatura. | P |
 | Ambientes | Flavors dev/prod ou `--dart-define-from-file`, em vez de escolher pelo `kReleaseMode`. | P |
-| Versionamento | Adotar SemVer, `CHANGELOG.md` e tags de release. Corrigir a regressão 1.3.5 → 0.3.0: confirmar qual `versionName` está publicado nas lojas. | P |
+| Versionamento | Adotar SemVer, `CHANGELOG.md` e tags de release. ~~Corrigir a regressão 1.3.5 → 0.3.0~~: a publicada é a 0.3.0, então segue a partir dela. | P |
 | Deploy | `fastlane` ou Codemagic para a Play Store e a App Store, com a assinatura vinda de secrets do CI. | M |
 | Monitoramento | Sentry ou Firebase Crashlytics, para saber dos travamentos (como B3 e B4) sem depender de relato. | P |
 | Manutenção contínua | Dependabot ou Renovate para `pub`, Gradle e GitHub Actions, para **não acumular outro hiato de anos**. | P |

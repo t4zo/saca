@@ -41,12 +41,11 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<false/>
-	<key>NSAppTransportSecurity</key>
-	<dict>
-		<key>NSAllowsArbitraryLoads</key>
-				<true/>
-		<key>CADisableMinimumFrameDurationOnPhone</key>
-		<true/>
-	</dict>
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>O SACA usa a câmera para fotografar novas imagens da sua prancha.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>O SACA acessa suas fotos para você escolher novas imagens da sua prancha.</string>
 </dict>
 </plist>

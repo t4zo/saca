@@ -13,8 +13,7 @@
     <application
         android:name="${applicationName}"
         android:label="saca"
-        android:icon="@mipmap/ic_launcher"
-        android:usesCleartextTraffic="true">
+        android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"
             android:exported="true"

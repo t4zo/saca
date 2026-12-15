@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:saca/services/session.storage.dart';
 import 'package:saca/services/tts.service.dart';
 import 'package:saca/view-models/category.viewmodel.dart';
 
@@ -11,7 +12,9 @@ import 'notifiers/user.notifier.dart';
 
 final userProvider = StateNotifierProvider<UserStateNotifier, UserState>((ref) => UserStateNotifier(UserRepository()));
 
-final sessionProvider = StateNotifierProvider<SessionStore, SessionState>((ref) => SessionStore(ref.read(userProvider.notifier), UserRepository()));
+final sessionProvider = StateNotifierProvider<SessionStore, SessionState>((ref) => SessionStore(ref.read(userProvider.notifier), UserRepository(), ref.read(sessionStorageProvider)));
+
+final sessionStorageProvider = Provider((ref) => SessionStorage());
 
 final categoryProvider = StateNotifierProvider<CategoryStateNotifier, CategoryState>(
   (ref) => CategoryStateNotifier(

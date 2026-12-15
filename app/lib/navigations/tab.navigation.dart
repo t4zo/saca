@@ -6,12 +6,12 @@ import 'package:saca/views/images.view.dart';
 import 'package:saca/views/signin.view.dart';
 import 'package:saca/views/signup.view.dart';
 
-class TabsScreen extends StatefulWidget {
+class TabsScreen extends ConsumerStatefulWidget {
   @override
   _TabsScreenState createState() => _TabsScreenState();
 }
 
-class _TabsScreenState extends State<TabsScreen> {
+class _TabsScreenState extends ConsumerState<TabsScreen> {
   late List<Map<String, dynamic>> _screens;
   int _selectScreenIndex = 0;
   PageController _pageController = PageController(
@@ -38,6 +38,12 @@ class _TabsScreenState extends State<TabsScreen> {
     });
   }
 
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
   void _bottomTapped(int index) {
     setState(() {
       _selectScreenIndex = index;
@@ -47,6 +53,15 @@ class _TabsScreenState extends State<TabsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Depois de entrar ou se registrar, volta para as imagens. Antes as telas
+    // de login/cadastro empilhavam uma nova TabsScreen com `pushNamed`.
+    ref.listen<bool>(userProvider.select((state) => state.isAuthenticated), (previous, next) {
+      if (previous == false && next == true) {
+        setState(() => _selectScreenIndex = 0);
+        if (_pageController.hasClients) _pageController.jumpToPage(0);
+      }
+    });
+
     return Scaffold(
       body: PageView(
         controller: _pageController,
@@ -64,7 +79,8 @@ class _TabsScreenState extends State<TabsScreen> {
                 selectedItemColor: Theme.of(context).colorScheme.secondary,
                 unselectedItemColor: Colors.white,
                 onTap: (index) => _bottomTapped(index),
-                currentIndex: _selectScreenIndex,
+                // Logado, a aba "Registrar" some: nunca apontar para um item inexistente.
+                currentIndex: _selectScreenIndex.clamp(0, _userStateNotifier.isAuthenticated ? 1 : 2),
                 type: BottomNavigationBarType.fixed,
                 items: [
                   BottomNavigationBarItem(

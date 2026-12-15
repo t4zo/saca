@@ -6,13 +6,11 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart' as syspaths;
 import 'package:saca/constants/application.constants.dart';
 import 'package:saca/providers.dart';
 import 'package:saca/view-models/image.viewmodel.dart';
 import 'package:saca/models/image.model.dart' as Images;
-import 'package:uuid/uuid.dart';
 
 class CreateUpdateImage extends ConsumerStatefulWidget {
   static const routeName = '/images/create';
@@ -26,13 +24,13 @@ class CreateUpdateImage extends ConsumerStatefulWidget {
 }
 
 class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
-  final _scaffoldKey = GlobalKey<ScaffoldMessengerState>();
   final _form = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   File? _image;
 
   bool _loading = false;
   bool _isUpdate = false;
+  String? _error;
 
   var _model = ImageViewModel(id: 0, categoryId: 0, name: null, file: null);
 
@@ -58,12 +56,15 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
             children: <Widget>[
               const SizedBox(height: 10),
               Text(
-                'Aperte no quadrado para capturar a imagem',
-                style: TextStyle(
-                  decoration: TextDecoration.underline,
-                  decorationColor: _image == null ? Colors.red : Colors.green,
-                  decorationThickness: 3,
-                ),
+                _error ?? 'Aperte no quadrado para capturar a imagem',
+                textAlign: TextAlign.center,
+                style: _error != null
+                    ? TextStyle(color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.w700)
+                    : TextStyle(
+                        decoration: TextDecoration.underline,
+                        decorationColor: _image == null ? Colors.red : Colors.green,
+                        decorationThickness: 3,
+                      ),
               ),
               Expanded(
                 child: Row(
@@ -140,7 +141,7 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
                     // color: Theme.of(context).primaryColor,
                     // elevation: 0,
                     // materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    onPressed: () => _handleSaveOrUpdateAsync(ref),
+                    onPressed: _loading ? null : () => _handleSaveOrUpdateAsync(ref),
                   ),
                 ),
               )
@@ -151,44 +152,43 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
     );
   }
 
-  void _handleInitialFileConfigurationAsync() async {
-    final tempDir = await syspaths.getTemporaryDirectory();
-    final localDirectoryPath = '${tempDir.path}/tempDirectory';
-    final localImagePath = '$localDirectoryPath/${Uuid().v4()}.jpg';
-
-    resetDirectory(localDirectoryPath);
-    downloadFileAsync(localImagePath);
-  }
-
-  void downloadFileAsync(String localImagePath) async {
-    final localFile = File(localImagePath);
-
-    final response = await Dio().download(widget.image!.url, localImagePath);
-
-    if (response.statusCode != 200) return;
-
+  Future<void> _handleInitialFileConfigurationAsync() async {
     setState(() {
       _isUpdate = true;
       _nameController.text = widget.image!.name;
       _model.name = widget.image!.name;
-      _image = localFile;
     });
-  }
 
-  void resetDirectory(localDirectoryPath) {
-    final localDirectory = Directory(localDirectoryPath);
-    if (localDirectory.existsSync()) {
-      localDirectory.deleteSync(recursive: true);
+    try {
+      final tempDir = await syspaths.getTemporaryDirectory();
+      final localDirectory = Directory('${tempDir.path}/tempDirectory');
+      // Apaga downloads de edições anteriores para não acumular arquivos.
+      if (localDirectory.existsSync()) localDirectory.deleteSync(recursive: true);
+      localDirectory.createSync(recursive: true);
+
+      final localImagePath = '${localDirectory.path}/${DateTime.now().microsecondsSinceEpoch}.jpg';
+      final response = await Dio().download(widget.image!.url, localImagePath);
+      if (response.statusCode != 200) throw StateError('HTTP ${response.statusCode}');
+
+      if (!mounted) return;
+      setState(() => _image = File(localImagePath));
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _error = 'Não foi possível baixar a imagem atual. Escolha uma nova.');
     }
-    localDirectory.createSync();
   }
 
   Future _handleImageAsync() async {
     final imageSource = await (_chooseCaptureMethodAsync());
     if (imageSource != null) {
       final image = await _takeImageAsync(imageSource);
-      if (image != null) {
-        await _saveLocalImageAsync(image);
+      if (image != null && mounted) {
+        // Usa o arquivo temporário do picker direto. Antes cada foto era
+        // copiada para a pasta de documentos e nunca era apagada.
+        setState(() {
+          _image = File(image.path);
+          _error = null;
+        });
       }
     }
   }
@@ -222,22 +222,14 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
     );
   }
 
-  Future _saveLocalImageAsync(XFile image) async {
-    final appDir = await syspaths.getApplicationDocumentsDirectory();
-    final fileName = path.basename(image.path);
-
-    final savedImage = await File(image.path).copy('${appDir.path}/$fileName');
-
-    setState(() {
-      _image = savedImage;
-    });
-  }
-
   Future _handleSaveOrUpdateAsync(WidgetRef ref) async {
     final isValid = _form.currentState!.validate();
     if (!isValid) return;
 
-    if (_image == null) return;
+    if (_image == null) {
+      setState(() => _error = 'Escolha uma imagem antes de salvar.');
+      return;
+    }
 
     _form.currentState!.save();
 
@@ -247,6 +239,7 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
       _model.categoryId = ApplicationConstants.categorialPessoalId;
       _model.file = _image;
       _loading = true;
+      _error = null;
     });
 
     String? response;
@@ -261,6 +254,8 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
       response = await _categoryNotifier.addImageAsync(_model);
     }
 
+    if (!mounted) return;
+
     setState(() {
       _loading = false;
     });
@@ -268,9 +263,9 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
     if (response.isEmpty) {
       Navigator.of(context).pop();
     } else {
-      _scaffoldKey.currentState!.showSnackBar(SnackBar(
-        content: Text("Categoria não encontrada"),
-      ));
+      // Mostra a mensagem real dentro do próprio modal. Antes o app travava
+      // aqui (`_scaffoldKey` nunca era ligado a um widget).
+      setState(() => _error = response);
     }
   }
 }

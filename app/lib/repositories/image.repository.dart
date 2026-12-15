@@ -1,106 +1,108 @@
 import 'dart:io';
-import 'package:http_parser/http_parser.dart';
 
 import 'package:dio/dio.dart';
-import 'package:saca/constants/http.constants.dart';
-import 'package:saca/constants/validation.constants.dart';
+import 'package:http_parser/http_parser.dart';
+import 'package:saca/http_response.dart';
 import 'package:saca/models/image.model.dart';
 import 'package:saca/models/user.model.dart';
 import 'package:saca/services/http.service.dart';
 import 'package:saca/view-models/image.viewmodel.dart';
-import 'package:saca/http_response.dart';
 
 class ImageRepository {
   late final HttpService _httpService;
 
-  ImageRepository() {
-    _httpService = HttpService();
-    _httpService.dio.options.baseUrl += '/images';
+  ImageRepository({String? baseUrl}) {
+    _httpService = HttpService(path: '/images', baseUrl: baseUrl);
   }
 
   Future<HttpResponse<Image>> createAsync(User user, ImageViewModel imageViewModel) async {
     try {
-      imageViewModel.id = 0;
-      var ext = imageViewModel.file!.path.split('.').last;
-      var mediaType = new MediaType("image", ext);
-      var filename = '${imageViewModel.name}.$ext';
+      final formData = FormData.fromMap({
+        'file': await _toMultipartFile(imageViewModel),
+        'categoryId': imageViewModel.categoryId,
+        'resizeWidth': 110,
+        'resizeHeight': 150,
+        'compress': false,
+      });
 
-      var bytes = await imageViewModel.file!.readAsBytes();
-      var file = MultipartFile.fromBytes(bytes, filename: filename, contentType: mediaType);
-
-      final response = await _httpService.dio.post('',
-          data: FormData.fromMap({
-            'file': file,
-            'categoryId': imageViewModel.categoryId,
-            'resizeWidth': 110,
-            'resizeHeight': 150,
-            'compress': false,
-          }),
-          options: Options(
-            contentType: ContentType.json.mimeType,
-            headers: {
-              HttpHeaders.authorizationHeader: 'Bearer ${user.token}',
-            },
-          ));
+      final response = await _httpService.dio.post('', data: formData, options: HttpService.authorized(user.token));
 
       if (response.statusCode == 200) {
         return HttpResponse(response: Image.fromJson(response.data));
       }
 
-      return HttpResponse(error: DioError(error: HttpConstants.CODE_NOT_200, requestOptions: RequestOptions(path: _httpService.dio.options.baseUrl)));
-    } on DioError catch (error) {
-      return HttpResponse(error: error, errorMessage: FieldConstants.INVALID);
+      return HttpService.unexpectedStatus(response);
+    } on DioException catch (error) {
+      return HttpService.failure(error, fallback: 'Não foi possível salvar a imagem.');
     }
   }
 
   Future<HttpResponse<Image>> updateAsync(User user, ImageViewModel imageViewModel) async {
     try {
-      var ext = imageViewModel.file!.path.split('.').last;
-      var mediaType = new MediaType("image", ext);
-      var filename = '${imageViewModel.name}.$ext';
+      final formData = FormData.fromMap({
+        'file': await _toMultipartFile(imageViewModel),
+        'resizeWidth': 110,
+        'resizeHeight': 150,
+        'compress': false,
+      });
 
-      var bytes = await imageViewModel.file!.readAsBytes();
-      var file = MultipartFile.fromBytes(bytes, filename: filename, contentType: mediaType);
-
-      final response = await _httpService.dio.put('/${imageViewModel.id}',
-          data: FormData.fromMap({
-            'file': file,
-            'resizeWidth': 110,
-            'resizeHeight': 150,
-            'compress': false,
-          }),
-          options: Options(
-            contentType: ContentType.json.mimeType,
-            headers: {HttpHeaders.authorizationHeader: 'Bearer ${user.token}'},
-          ));
+      final response = await _httpService.dio.put('/${imageViewModel.id}', data: formData, options: HttpService.authorized(user.token));
 
       if (response.statusCode == 200) {
         return HttpResponse(response: Image.fromJson(response.data));
       }
 
-      return HttpResponse(
-          error: DioError(error: HttpConstants.CODE_NOT_200, requestOptions: RequestOptions(path: '${_httpService.dio.options.baseUrl}/${imageViewModel.id}')));
-    } on DioError catch (error) {
-      return HttpResponse(error: error, errorMessage: FieldConstants.INVALID);
+      return HttpService.unexpectedStatus(response);
+    } on DioException catch (error) {
+      return HttpService.failure(error, fallback: 'Não foi possível atualizar a imagem.');
     }
   }
 
   Future<HttpResponse<Image>> removeAsync(User user, Image image) async {
     try {
-      final response = await _httpService.dio.delete('/${image.id}',
-          options: Options(
-            contentType: ContentType.json.mimeType,
-            headers: {HttpHeaders.authorizationHeader: 'Bearer ${user.token}'},
-          ));
+      final response = await _httpService.dio.delete('/${image.id}', options: HttpService.authorized(user.token));
 
       if (response.statusCode == 200) {
         return HttpResponse(response: Image.fromJson(response.data));
       }
 
-      return HttpResponse(
-          error: DioError(error: HttpConstants.CODE_NOT_200, requestOptions: RequestOptions(path: '${_httpService.dio.options.baseUrl}/${image.id}')));
-    } on DioError catch (error) {
-      return HttpResponse(error: error, errorMessage: FieldConstants.INVALID);
+      return HttpService.unexpectedStatus(response);
+    } on DioException catch (error) {
+      return HttpService.failure(error, fallback: 'Não foi possível remover a imagem.');
+    }
+  }
+
+  /// Monta o arquivo do upload com o tipo MIME correto (ex.: `image/jpeg`, e não `image/jpg`).
+  /// O `Content-Type` multipart (com o boundary) é definido pelo próprio Dio.
+  static Future<MultipartFile> _toMultipartFile(ImageViewModel imageViewModel) async {
+    final File file = imageViewModel.file!;
+    final ext = file.path.split('.').last.toLowerCase();
+    final bytes = await file.readAsBytes();
+
+    return MultipartFile.fromBytes(
+      bytes,
+      filename: '${imageViewModel.name}.$ext',
+      contentType: MediaType('image', imageSubtypeFor(ext)),
+    );
+  }
+
+  static String imageSubtypeFor(String extension) {
+    switch (extension.toLowerCase()) {
+      case 'jpg':
+      case 'jpeg':
+        return 'jpeg';
+      case 'png':
+        return 'png';
+      case 'gif':
+        return 'gif';
+      case 'webp':
+        return 'webp';
+      case 'heic':
+        return 'heic';
+      case 'heif':
+        return 'heif';
+      default:
+        return 'jpeg';
     }
   }
 }

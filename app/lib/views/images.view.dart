@@ -5,6 +5,8 @@ import 'package:saca/models/image.model.dart' as Images;
 import 'package:saca/providers.dart';
 import 'package:saca/widgets/create_update_image.modal.dart';
 
+enum _ImageAction { edit, remove }
+
 class ImagesView extends ConsumerStatefulWidget {
   static final routeName = '/images';
 
@@ -13,68 +15,112 @@ class ImagesView extends ConsumerStatefulWidget {
 }
 
 class _ImagesViewState extends ConsumerState<ImagesView> {
+  /// Criado uma vez (e ao recarregar), e não a cada `build`: antes a lista era
+  /// buscada de novo na API a cada rebuild (teclado, rotação etc.).
+  late Future<String> _loadFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFuture = ref.read(categoryProvider.notifier).getAllAsync();
+  }
+
+  void _reload() {
+    setState(() {
+      _loadFuture = ref.read(categoryProvider.notifier).getAllAsync();
+    });
+  }
+
+  Future<void> _refreshAsync() async {
+    final error = await ref.read(categoryProvider.notifier).getAllAsync();
+    if (error.isNotEmpty) _showMessage(error);
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  bool _isEditable(Images.Image image) => image.categoryId == ApplicationConstants.categorialPessoalId;
+
   @override
   Widget build(BuildContext context) {
-    final _ttsService = ref.watch(ttsProvider);
+    // Ao entrar ou sair, as imagens pessoais mudam: recarrega.
+    ref.listen<bool>(userProvider.select((state) => state.isAuthenticated), (previous, next) {
+      if (previous != next) _reload();
+    });
+
+    final isAuthenticated = ref.watch(userProvider.select((state) => state.isAuthenticated));
 
     return Scaffold(
       body: SafeArea(
-        child: FutureBuilder(
-            future: ref.read(categoryProvider.notifier).getAllAsync(),
-            builder: (ctx, snp) {
-              if (snp.connectionState != ConnectionState.done) {
-                return Container(
-                  height: MediaQuery.of(context).size.height,
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              }
-              return RefreshIndicator(
-                onRefresh: ref.read(categoryProvider.notifier).getAllAsync,
-                child: Consumer(builder: (context, ref, child) {
-                  final _images = ref.watch(categoryProvider).images;
+        child: FutureBuilder<String>(
+          future: _loadFuture,
+          builder: (ctx, snp) {
+            if (snp.connectionState != ConnectionState.done) {
+              return const Center(child: CircularProgressIndicator());
+            }
 
-                  return GridView.builder(
-                    padding: const EdgeInsets.all(10),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 3,
-                      childAspectRatio: 1,
-                      mainAxisSpacing: 20,
-                      crossAxisSpacing: 1,
-                    ),
-                    itemCount: _images.length,
-                    itemBuilder: (ctx, i) => ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: GestureDetector(
-                        onLongPress: () => _handleLongPressAsync(ref, _images[i]),
-                        onTap: () async => await _ttsService.speak(_images[i].name),
-                        onDoubleTap: () => _showBottomSheetAsync(_images[i]),
-                        child: GridTile(
-                          child: Image.network(_images[i].url),
-                          footer: LayoutBuilder(
-                            builder: (BuildContext context, BoxConstraints constraints) => Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 15),
-                              child: Container(
-                                color: Colors.white,
-                                width: constraints.maxWidth,
-                                // decoration: BoxDecoration(borderRadius: const BorderRadius.vertical(top: Radius.circular(10))),
-                                child: Text(
-                                  '${_images[i].name}',
-                                  style: TextStyle(color: Colors.black),
-                                  textAlign: TextAlign.center,
-                                  softWrap: true,
-                                ),
+            final loadError = snp.data ?? '';
+
+            return RefreshIndicator(
+              onRefresh: _refreshAsync,
+              child: Consumer(builder: (context, ref, child) {
+                final images = ref.watch(categoryProvider).images;
+
+                if (images.isEmpty) {
+                  return _MessageView(
+                    message: loadError.isNotEmpty ? loadError : 'Nenhuma imagem para mostrar.',
+                    onRetry: loadError.isNotEmpty ? _reload : null,
+                  );
+                }
+
+                return GridView.builder(
+                  padding: const EdgeInsets.all(10),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    childAspectRatio: 1,
+                    mainAxisSpacing: 20,
+                    crossAxisSpacing: 1,
+                  ),
+                  itemCount: images.length,
+                  itemBuilder: (ctx, i) => ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    // Só toque simples e toque longo: com `onDoubleTap` o toque
+                    // que fala a palavra esperava ~300 ms para ser reconhecido.
+                    child: GestureDetector(
+                      onTap: () => ref.read(ttsProvider).speak(images[i].name),
+                      onLongPress: () => _showImageActionsAsync(images[i]),
+                      child: GridTile(
+                        child: Image.network(
+                          images[i].url,
+                          errorBuilder: (context, error, stackTrace) => const Center(child: Icon(Icons.broken_image_outlined)),
+                        ),
+                        footer: LayoutBuilder(
+                          builder: (BuildContext context, BoxConstraints constraints) => Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 15),
+                            child: Container(
+                              color: Colors.white,
+                              width: constraints.maxWidth,
+                              child: Text(
+                                images[i].name,
+                                style: TextStyle(color: Colors.black),
+                                textAlign: TextAlign.center,
+                                softWrap: true,
                               ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  );
-                }),
-              );
-            }),
+                  ),
+                );
+              }),
+            );
+          },
+        ),
       ),
-      floatingActionButton: ref.read(userProvider.notifier).isAuthenticated()
+      floatingActionButton: isAuthenticated
           ? FloatingActionButton(
               tooltip: 'Adicionar Imagem',
               onPressed: _showBottomSheetAsync,
@@ -90,8 +136,6 @@ class _ImagesViewState extends ConsumerState<ImagesView> {
   }
 
   Future _showBottomSheetAsync([Images.Image? image]) async {
-    if (image != null && image.categoryId != ApplicationConstants.categorialPessoalId) return;
-
     return showModalBottomSheet(
       context: context,
       builder: (ctx) => image != null ? CreateUpdateImage(image: image) : CreateUpdateImage(),
@@ -100,32 +144,97 @@ class _ImagesViewState extends ConsumerState<ImagesView> {
     );
   }
 
-  Future _handleLongPressAsync(WidgetRef ref, Images.Image image) async {
-    if (image.categoryId != ApplicationConstants.categorialPessoalId) return;
+  Future _showImageActionsAsync(Images.Image image) async {
+    if (!_isEditable(image)) return;
 
-    await showDialog(
-        context: context,
-        builder: (ctx) => AlertDialog(
-              title: const Text('Remover Imagem'),
-              content: Text('Tem certeza que deseja remover ${image.name}?'),
-              actions: <Widget>[
-                TextButton(
-                  child: Text(
-                    'Voltar',
-                    style: TextStyle(color: Theme.of(context).textTheme.titleLarge!.color),
-                  ),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-                TextButton(
-                    child: const Text(
-                      'Remover',
-                      style: TextStyle(color: Colors.red),
-                    ),
-                    onPressed: () async {
-                      await ref.read(categoryProvider.notifier).removeImageAsync(image);
-                      Navigator.of(context).pop();
-                    })
-              ],
-            ));
+    final action = await showModalBottomSheet<_ImageAction>(
+      context: context,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(25.0))),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(title: Text(image.name, style: TextStyle(fontWeight: FontWeight.w700))),
+            ListTile(
+              leading: const Icon(Icons.edit),
+              title: const Text('Editar'),
+              onTap: () => Navigator.of(ctx).pop(_ImageAction.edit),
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete, color: Colors.red),
+              title: const Text('Remover', style: TextStyle(color: Colors.red)),
+              onTap: () => Navigator.of(ctx).pop(_ImageAction.remove),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (!mounted || action == null) return;
+    if (action == _ImageAction.edit) await _showBottomSheetAsync(image);
+    if (action == _ImageAction.remove) await _confirmRemoveAsync(image);
+  }
+
+  Future _confirmRemoveAsync(Images.Image image) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Remover Imagem'),
+        content: Text('Tem certeza que deseja remover ${image.name}?'),
+        actions: <Widget>[
+          TextButton(
+            child: Text(
+              'Voltar',
+              style: TextStyle(color: Theme.of(ctx).textTheme.titleLarge!.color),
+            ),
+            onPressed: () => Navigator.of(ctx).pop(false),
+          ),
+          TextButton(
+            child: const Text('Remover', style: TextStyle(color: Colors.red)),
+            onPressed: () => Navigator.of(ctx).pop(true),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    final error = await ref.read(categoryProvider.notifier).removeImageAsync(image);
+    _showMessage(error.isEmpty ? '${image.name} removida.' : error);
+  }
+}
+
+/// Mensagem centralizada que continua rolável, para o "puxar para atualizar".
+class _MessageView extends StatelessWidget {
+  final String message;
+  final VoidCallback? onRetry;
+
+  const _MessageView({required this.message, this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(message, textAlign: TextAlign.center),
+                  if (onRetry != null) ...[
+                    const SizedBox(height: 16),
+                    ElevatedButton(onPressed: onRetry, child: const Text('Tentar novamente')),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

@@ -1,16 +1,41 @@
-# saca
+# SACA
 
-A new Flutter project.
+App Flutter de Comunicação Alternativa e Aumentativa: uma prancha de imagens que fala o nome de cada imagem ao toque.
 
-## Getting Started
+## Como rodar
 
-This project is a starting point for a Flutter application.
+1. Crie os arquivos de ambiente a partir do exemplo (eles não vão para o git):
 
-A few resources to get you started if this is your first Flutter project:
+   ```bash
+   cp .env.example .env.development
+   cp .env.example .env.production
+   ```
 
-- [Lab: Write your first Flutter app](https://flutter.dev/docs/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://flutter.dev/docs/cookbook)
+   e preencha `API_URL` em cada um. Os valores ficam dentro do app compilado: **não coloque segredos** nesses arquivos.
 
-For help getting started with Flutter, view our
-[online documentation](https://flutter.dev/docs), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+2. Rode passando o arquivo de ambiente:
+
+   ```bash
+   flutter run --dart-define-from-file=.env.development
+   ```
+
+   No VS Code, as configurações de `.vscode/launch.json` já passam esse argumento.
+
+3. Para gerar a versão das lojas:
+
+   ```bash
+   flutter build appbundle --dart-define-from-file=.env.production
+   flutter build ipa --dart-define-from-file=.env.production
+   ```
+
+Sem `API_URL`, o app para logo na abertura com uma mensagem explicando o que falta.
+
+## Testes
+
+```bash
+flutter test
+```
+
+## Plano de melhorias
+
+Veja [docs/PLANO_DE_MELHORIAS.md](docs/PLANO_DE_MELHORIAS.md).

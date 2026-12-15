@@ -26,11 +26,13 @@ class UserStateNotifier extends StateNotifier<UserState> {
     state = UserState(user);
   }
 
+  /// Remove a conta do usuário logado. Retorna "" em caso de sucesso
+  /// ou a mensagem de erro.
   Future<String> removeAsync() async {
     final http = await _userRepository.removeAsync(this.state.user!);
     if (http.error != null) return http.errorMessage!;
 
     state = UserState.empty();
-    return http.response;
+    return "";
   }
 }

@@ -5,3 +5,31 @@ updates:
     target-branch: main
     schedule:
       interval: weekly
+
+  # Pacotes NuGet (versões centralizadas em Directory.Packages.props)
+  - package-ecosystem: nuget
+    directory: /
+    target-branch: main
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      microsoft:
+        patterns: ["Microsoft.*", "System.*"]
+        update-types: ["minor", "patch"]
+      testes:
+        patterns: ["xunit*", "coverlet*", "Testcontainers*", "Respawn", "NSubstitute", "AutoFixture*", "Bogus", "Microsoft.NET.Test.Sdk"]
+      demais:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    ignore:
+      # A partir da 8.x o FluentAssertions exige licença comercial
+      - dependency-name: FluentAssertions
+        versions: [">= 8.0.0"]
+
+  # Imagens base do Dockerfile
+  - package-ecosystem: docker
+    directory: /
+    target-branch: main
+    schedule:
+      interval: weekly

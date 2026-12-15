@@ -1,4 +1,6 @@
-﻿using Microsoft.Net.Http.Headers;
+using Microsoft.AspNetCore.Cors.Infrastructure;
+using Microsoft.Extensions.Options;
+using Microsoft.Net.Http.Headers;
 using SACA.Constants;
 
 namespace SACA.Extensions
@@ -7,20 +9,17 @@ namespace SACA.Extensions
     {
         public static IServiceCollection AddCustomCors(this IServiceCollection services)
         {
-            var serviceProvider = services.BuildServiceProvider();
-            var configuration = serviceProvider.GetRequiredService<IConfiguration>();
-            var allowedOrigins = configuration.GetSection(AuthorizationConstants.AllowedOrigins).Get<string[]>();
-            allowedOrigins ??= Array.Empty<string>();
+            services.AddCors();
 
-            services.AddCors(setupAction =>
+            // Lido na resolução das opções, sem BuildServiceProvider() no registro
+            services.AddOptions<CorsOptions>().Configure<IConfiguration>((options, configuration) =>
             {
-                setupAction.AddDefaultPolicy(configurePolicy =>
-                {
-                    configurePolicy
-                        .WithOrigins(allowedOrigins)
-                        .WithHeaders(HeaderNames.Authorization)
-                        .WithMethods(HttpMethods.Get, HttpMethods.Post, HttpMethods.Put, HttpMethods.Delete);
-                });
+                var allowedOrigins = configuration.GetSection(AuthorizationConstants.AllowedOrigins).Get<string[]>() ?? Array.Empty<string>();
+
+                options.AddDefaultPolicy(policy => policy
+                    .WithOrigins(allowedOrigins)
+                    .WithHeaders(HeaderNames.Authorization)
+                    .WithMethods(HttpMethods.Get, HttpMethods.Post, HttpMethods.Put, HttpMethods.Delete));
             });
 
             return services;

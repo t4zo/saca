@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using SACA.Options;
@@ -9,33 +9,27 @@ namespace SACA.Extensions
     {
         public static IServiceCollection AddJwtSecurity(this IServiceCollection services)
         {
-            var serviceProvider = services.BuildServiceProvider();
-            var appOptions = serviceProvider.GetRequiredService<IOptionsSnapshot<AppOptions>>().Value;
+            services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
 
-            services.AddAuthentication(options =>
+            // Configurado na resolução das opções, e não com BuildServiceProvider()
+            // no registro (que criava um segundo container e congelava a configuração)
+            services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+                .Configure<IOptions<AppOptions>>((options, appOptions) =>
                 {
-                    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-                    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-                })
-                .AddJwtBearer(options =>
-                {
-                    options.RequireHttpsMetadata = false;
-                    options.SaveToken = true;
+                    var token = appOptions.Value.Token;
+
+                    options.MapInboundClaims = true;
                     options.TokenValidationParameters = new TokenValidationParameters
                     {
-                        // The signing key must match!
                         ValidateIssuerSigningKey = true,
-                        IssuerSigningKey = appOptions.Token.Key,
+                        IssuerSigningKey = token.Key,
 
-                        // Validate the JWT Issuer (iss) claim
                         ValidateIssuer = true,
-                        ValidIssuer = appOptions.Token.Issuer,
+                        ValidIssuer = token.Issuer,
 
-                        // Validate the JWT Audience (aud) claim
                         ValidateAudience = true,
-                        ValidAudience = appOptions.Token.Audience,
+                        ValidAudience = token.Audience,
 
-                        // Validate the token expiry
                         ValidateLifetime = true
                     };
                 });

@@ -143,7 +143,8 @@ namespace SACA.Services
 
                 var folderFiles = await _s3.ListObjectsV2Async(listObjectsV2Request);
 
-                foreach (var file in folderFiles.S3Objects)
+                // AWS SDK v4: listas vazias vêm como null
+                foreach (var file in folderFiles.S3Objects ?? new List<S3Object>())
                 {
                     await _s3.DeleteObjectAsync(file.BucketName, file.Key);
                 }

@@ -1,21 +1,18 @@
 using FluentValidation;
-using FluentValidation.AspNetCore;
-using HealthChecks.UI.Client;
-using Hellang.Middleware.ProblemDetails;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using SACA;
 using SACA.Authorization;
 using SACA.Data;
 using SACA.Extensions;
 using SACA.Interfaces;
-using SACA.Middlewares;
 using SACA.Options;
 using SACA.Repositories;
 using SACA.Repositories.Interfaces;
 using SACA.Services;
+using SACA.Validators;
 using System.Reflection;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -29,7 +26,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options => options
     .UseNpgsql(connectionString)
     .UseSnakeCaseNamingConvention());
 
-builder.Services.AddScoped<MapperlyMapper>();
+builder.Services.AddSingleton<MapperlyMapper>();
 
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<IImageRepository, ImageRepository>();
@@ -40,8 +37,6 @@ builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IS3Service, S3Service>();
 
-builder.Services.AddTransient<ExceptionHandlerMiddleware>();
-
 builder.Services.AddIdentityCoreConfiguration();
 builder.Services.AddDataProtection();
 
@@ -50,36 +45,37 @@ builder.Services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler
 
 builder.Services.AddCustomCors();
 
-builder.Services.AddOptions<AppOptions>().Bind(builder.Configuration.GetSection(nameof(AppOptions)));
+// Chave HS256 com menos de 256 bits é recusada pelo Microsoft.IdentityModel atual:
+// falha já na inicialização, em vez de quebrar o login depois do deploy
+builder.Services.AddOptions<AppOptions>().Bind(builder.Configuration.GetSection(nameof(AppOptions)))
+    .Validate(options => options.Token?.SecurityKey is { Length: >= 32 },
+        "AppOptions:Token:SecurityKey precisa ter ao menos 32 caracteres (256 bits) para assinar tokens HS256")
+    .ValidateOnStart();
 builder.Services.AddOptions<AWSOptions>().Bind(builder.Configuration.GetSection(nameof(AWSOptions)));
 builder.Services.AddOptions<CloudinaryOptions>().Bind(builder.Configuration.GetSection(nameof(CloudinaryOptions)));
 
 builder.Services.AddJwtSecurity();
 
-// Stack trace e mensagem da exceção só em Development: em produção vazavam internos
-builder.Services.AddProblemDetails(configure =>
-{
-    configure.IncludeExceptionDetails = (context, _) => context.RequestServices.GetRequiredService<IHostEnvironment>().IsDevelopment();
-});
+// ProblemDetails nativo: erros inesperados viram 500 genérico; o detalhe da
+// exceção só aparece na página de desenvolvedor, em Development
+builder.Services.AddProblemDetails();
 
 builder.Services.AddHealthChecks()
-    .AddNpgSql(connectionString)
+    .AddDbContextCheck<ApplicationDbContext>("database")
     .AddCheck("version", () => HealthCheckResult.Healthy(Environment.GetEnvironmentVariable("APP_VERSION") ?? "dev"));
+
+builder.Services.AddAuthRateLimiting();
 
 builder.Services.AddSwagger();
 
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
 
-builder.Services.AddDatabaseDeveloperPageExceptionFilter();
-
-builder.Services.AddHttpContextAccessor();
-
 ValidatorOptions.Global.LanguageManager.Enabled = true;
-builder.Services.AddFluentValidationAutoValidation();
-builder.Services.AddFluentValidationClientsideAdapters();
 builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 
-builder.Services.AddControllers();
+// Validação dos corpos de requisição com FluentValidation, no lugar da
+// auto-validação do FluentValidation.AspNetCore (descontinuada pelo autor)
+builder.Services.AddControllers(options => options.Filters.Add<FluentValidationFilter>());
 
 builder.Services.AddSecurityHeaders();
 
@@ -89,44 +85,43 @@ var app = builder.Build();
 // o esquema/IP originais vêm em X-Forwarded-Proto/-For (só de proxies confiáveis)
 app.UseForwardedHeaders();
 
-if (!app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment())
 {
+    app.UseDeveloperExceptionPage();
+}
+else
+{
+    app.UseExceptionHandler();
     app.UseHsts();
 }
+
+app.UseStatusCodePages();
 
 app.UseSecurityHeaders(strict: !app.Environment.IsDevelopment());
 
 #if !DEBUG
-app.SeedDatabaseAsync().GetAwaiter().GetResult();
+await app.SeedDatabaseAsync();
 #endif
 
 if (app.Environment.IsDevelopment())
 {
     app.UseCustomSwagger();
-
-    app.UseDeveloperExceptionPage();
-    app.UseMigrationsEndPoint();
 }
 
-app.UseProblemDetails();
-
-app.UseRouting();
-
-app.UseMiddleware<ExceptionHandlerMiddleware>();
 app.UseCors();
 
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapHealthChecks("/health", new HealthCheckOptions
-{
-    ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse
-});
+app.UseRateLimiter();
 
-app.UseEndpoints(endpoints =>
-{
-    endpoints.MapControllers().RequireAuthorization();
-});
+// /health: banco + versão da imagem (o deploy confere o commit aqui);
+// /health/live: só o processo, para o HEALTHCHECK do container não derrubá-lo
+// quando o banco oscila
+app.MapHealthChecks("/health", new HealthCheckOptions { ResponseWriter = HealthCheckResponseWriter.WriteAsync });
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
+
+app.MapControllers().RequireAuthorization();
 
 app.Run();
 

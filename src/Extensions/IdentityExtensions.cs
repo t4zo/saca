@@ -9,7 +9,9 @@ namespace SACA.Extensions
     {
         public static IServiceCollection AddIdentityCoreConfiguration(this IServiceCollection services)
         {
-            var identityBuilder = services.AddDefaultIdentity<ApplicationUser>(options =>
+            // AddIdentityCore: só o necessário para uma API JWT. O AddDefaultIdentity
+            // trazia autenticação por cookie e as telas Razor do Identity.UI
+            var identityBuilder = services.AddIdentityCore<ApplicationUser>(options =>
             {
                 options.Password.RequireDigit = true;
                 options.Password.RequireLowercase = true;

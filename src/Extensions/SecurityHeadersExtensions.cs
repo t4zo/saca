@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.HttpOverrides;
 using System.Net;
-using IPNetwork = Microsoft.AspNetCore.HttpOverrides.IPNetwork;
 
 namespace SACA.Extensions
 {
@@ -25,7 +24,7 @@ namespace SACA.Extensions
                 var networks = configuration[KnownNetworksKey] ?? string.Empty;
                 foreach (var cidr in networks.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                 {
-                    options.KnownNetworks.Add(ParseNetwork(cidr));
+                    options.KnownIPNetworks.Add(ParseNetwork(cidr));
                 }
             });
 
@@ -38,7 +37,7 @@ namespace SACA.Extensions
             return services;
         }
 
-        private static IPNetwork ParseNetwork(string cidr)
+        private static System.Net.IPNetwork ParseNetwork(string cidr)
         {
             var parts = cidr.Split('/');
             if (parts.Length == 2
@@ -47,7 +46,7 @@ namespace SACA.Extensions
                 && length >= 0
                 && length <= (prefix.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 ? 128 : 32))
             {
-                return new IPNetwork(prefix, length);
+                return new System.Net.IPNetwork(prefix, length);
             }
 
             throw new InvalidOperationException($"{KnownNetworksKey}: rede inválida '{cidr}' (use CIDR, ex.: 10.0.1.0/24)");

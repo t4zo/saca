@@ -28,7 +28,7 @@ public class GetUserAuthControllerTests : IAsyncLifetime
 
     [Theory]
     [InlineData(1)]
-    public async Task<List<UserResponse>> Should_ReturnUsers_WhenUserIsSuperuser(int id)
+    public async Task Should_ReturnUsers_WhenUserIsSuperuser(int id)
     {
         // Arrange
         var signInUserAuthControllerTests = new SignInAuthControllerTests(_integrationTestFactory);
@@ -43,8 +43,6 @@ public class GetUserAuthControllerTests : IAsyncLifetime
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-
-        return users;
     }
     
     [Theory]
@@ -67,7 +65,7 @@ public class GetUserAuthControllerTests : IAsyncLifetime
     
     [Theory]
     [InlineData(1)]
-    public async Task<ApplicationUser> Should_ReturnUser_WhenUserExist(int id)
+    public async Task Should_ReturnUser_WhenUserExist(int id)
     {
         // Arrange
         var signInUserAuthControllerTests = new SignInAuthControllerTests(_integrationTestFactory);
@@ -79,8 +77,6 @@ public class GetUserAuthControllerTests : IAsyncLifetime
 
         // Assert
         user.Id.Should().Be(id);
-
-        return user;
     }
     
     public Task InitializeAsync() => Task.CompletedTask;

@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using SACA.Constants;
 using SACA.Entities.Requests;
 using SACA.Entities.Responses;
@@ -36,6 +37,7 @@ namespace SACA.Controllers
         }
 
         [AllowAnonymous]
+        [EnableRateLimiting(RateLimitingExtensions.AuthPolicy)]
         [HttpPost("signin")]
         public async Task<ActionResult<UserResponse>> SignIn(SignInRequest signInRequest)
         {
@@ -50,6 +52,7 @@ namespace SACA.Controllers
         }
 
         [AllowAnonymous]
+        [EnableRateLimiting(RateLimitingExtensions.AuthPolicy)]
         [HttpPost("signup")]
         public async Task<ActionResult<UserResponse>> Create(SignUpRequest signUpRequest)
         {

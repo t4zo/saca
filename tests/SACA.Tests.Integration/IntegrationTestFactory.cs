@@ -1,5 +1,3 @@
-using DotNet.Testcontainers.Builders;
-using DotNet.Testcontainers.Containers;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -14,8 +12,9 @@ using SACA.Data.Seed;
 using SACA.Data.Seed.Models;
 using SACA.Extensions;
 using SACA.Interfaces;
-using SACA.Utilities;
+using Testcontainers.PostgreSql;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
@@ -31,30 +30,17 @@ public class IntegrationTestFactory : WebApplicationFactory<Program>, IAsyncLife
     private IServiceProvider ServiceProvider { get; set; }
     private ApplicationDbContext Context { get; set; }
     
-    private readonly IContainer _dbContainer;
-    private readonly string _connectionString;
-
-    public IntegrationTestFactory()
-    {
-        var port = OSUtility.NextFreePort();
-        
-        _dbContainer = new ContainerBuilder()
-            .WithImage("postgres:10-alpine")
-            .WithEnvironment("POSTGRES_USER", "postgres")
-            .WithEnvironment("POSTGRES_PASSWORD", "docker")
-            .WithEnvironment("POSTGRES_DB", "saca")
-            .WithPortBinding(port, 5432)
-            .WithWaitStrategy(Wait.ForUnixContainer().UntilPortIsAvailable(5432))
-            .WithCleanUp(true)
-            .Build();
-
-        _connectionString = $"Host={_dbContainer.Hostname};Port={port};Database=saca;User ID=postgres;Password=docker";
-        // _connectionString = $"Host=localhost;Port=5432;Database=saca;User ID=postgres;Password=docker";
-    }
+    // Mesma versão principal do PostgreSQL de produção; porta do host aleatória
+    private readonly PostgreSqlContainer _dbContainer = new PostgreSqlBuilder("postgres:18-alpine")
+        .WithDatabase("saca")
+        .Build();
     
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(TestUsers.AsConfiguration()));
+        builder.ConfigureAppConfiguration((_, configuration) => configuration
+            .AddInMemoryCollection(TestUsers.AsConfiguration())
+            // Os testes fazem login muitas vezes por minuto, do mesmo IP
+            .AddInMemoryCollection(new Dictionary<string, string> { ["RateLimiting:Auth:PermitLimit"] = "10000" }));
 
         builder.ConfigureTestServices(services =>
         {
@@ -68,7 +54,7 @@ public class IntegrationTestFactory : WebApplicationFactory<Program>, IAsyncLife
             // Add DbContext pointing to test container
             services.AddDbContext<ApplicationDbContext>(options =>
                 options
-                    .UseNpgsql(_connectionString, opt => opt.SetPostgresVersion(10, 0))
+                    .UseNpgsql(_dbContainer.GetConnectionString())
                     .UseSnakeCaseNamingConvention()
             );
     

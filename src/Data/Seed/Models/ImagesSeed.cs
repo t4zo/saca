@@ -1,8 +1,8 @@
-﻿using Newtonsoft.Json;
-using SACA.Entities;
+﻿using SACA.Entities;
 using SACA.Interfaces;
 using System.Reflection;
 using System.Text;
+using System.Text.Json;
 
 namespace SACA.Data.Seed.Models
 {
@@ -30,7 +30,7 @@ namespace SACA.Data.Seed.Models
                 using var reader = new StreamReader(stream, Encoding.UTF8);
 
                 var json = await reader.ReadToEndAsync();
-                var images = JsonConvert.DeserializeObject<List<Image>>(json);
+                var images = JsonSerializer.Deserialize<List<Image>>(json);
 
                 foreach (var image in images)
                 {

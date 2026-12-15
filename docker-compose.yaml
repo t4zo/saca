@@ -1,47 +1,32 @@
-version: '3'
-
-services: 
+# Ambiente local: API + PostgreSQL 18 (mesma versão principal de produção).
+# Uso: cp .env.example .env  (e preencha)  →  docker compose up --build
+# API em http://localhost:8080 (health em /health)
+services:
   saca:
+    build: .
     depends_on:
-      - db
-    build:
-      context: .
-      dockerfile: dev.Dockerfile
-    container_name: saca
+      db:
+        condition: service_healthy
     ports:
-    - "80:5800"
-    - "443:443"
+      - "8080:8080"
+    env_file: .env
     environment:
-      ConnectionStrings__DefaultConnection: "Host=saca_db;Port=5432;Database=SACA;User ID=postgres;Password=123qwe"
-      DB_CONNECTION_STRING: "Host=saca_db;Port=5432;Database=SACA;User ID=postgres;Password=123qwe"
-      ASPNETCORE_URLS: "http://*:5800;https://*:443"
-      ASPNETCORE_HTTPS_PORT: "443"
-      ASPNETCORE_ENVIRONMENT: Production
-    volumes:
-      - ${USERPROFILE}\.aspnet\https:/root/.aspnet/https/
-      # - ${APPDATA}\microsoft\UserSecrets\:/root/.microsoft/usersecrets
-    networks:
-      - mynetwork
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=saca;Username=postgres;Password=${POSTGRES_PASSWORD}"
+      ASPNETCORE_ENVIRONMENT: Development
 
   db:
-    image: postgres:10
-    container_name: saca_db
-    restart: always
+    image: postgres:18-alpine
     environment:
-      # POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: 123qwe
-      # POSTGRES_DB: postgres
-      PGDATA: /var/lib/postgresql/data/pgdata_compose
-    volumes:
-      - ./dbscripts/seed.sql:/docker-entrypoint-initdb.d/seed.sql
-      - ${USERPROFILE}\docker\volumes\databases\postgres\pgdata:/var/lib/postgresql/data/pgdata_compose
+      POSTGRES_DB: saca
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      - 5432:5432
-    networks:
-      - mynetwork
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d saca"]
+      interval: 5s
+      retries: 10
 
-networks:
-  mynetwork:
-    driver: bridge
-
-  
+volumes:
+  pgdata:

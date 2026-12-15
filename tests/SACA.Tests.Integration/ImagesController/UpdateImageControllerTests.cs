@@ -32,7 +32,7 @@ public class UpdateImageControllerTests : IAsyncLifetime
 
     [Theory]
     [InlineData(1, 19)]
-    public async Task<ImageResponse> Should_UpdateUserImage_WhenUserExists(int userId, int imageId)
+    public async Task Should_UpdateUserImage_WhenUserExists(int userId, int imageId)
     {
         // Arrange
         var signInUserAuthControllerTests = new SignInAuthControllerTests(_integrationTestFactory);
@@ -41,7 +41,7 @@ public class UpdateImageControllerTests : IAsyncLifetime
         
         // Act
         var user = await signInUserAuthControllerTests.Should_SignInUser_WhenUserExist(userId);
-        var image = await getImagesControllerTests.Should_ReturnImage_WhenIsUserImage(userId, imageId);
+        var image = await getImagesControllerTests.ReturnUserImageAsync(userId, imageId);
 
         var filePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "gato.jpg");
         using var stream = new MemoryStream();
@@ -66,8 +66,6 @@ public class UpdateImageControllerTests : IAsyncLifetime
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         updatedImageResponse.Id.Should().Be(imageId);
-
-        return updatedImageResponse;
     }
     
     public Task InitializeAsync() => Task.CompletedTask;

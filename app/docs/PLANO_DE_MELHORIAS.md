@@ -33,7 +33,7 @@ Faça isso **antes** de qualquer atualização grande, em PRs pequenos.
 > **Status (15/12/2026):** implementada no branch `claude/vigilant-pascal-cgwnj3`, com 28 testes automatizados. Pendências:
 > - **S4:** o app continua enviando `roles: ['User']`, porque não dá para saber se a API exige o campo. A correção real é na API (seção 7).
 > - **B16:** o botão "Esqueceu a senha?" foi escondido. A recuperação de senha depende de um endpoint na API.
-> - **S1/S2:** se a API de desenvolvimento usar HTTP ou um certificado autoassinado, ela deixa de funcionar. Use HTTPS com certificado válido também em dev.
+> - **S1/S2:** HTTP só é permitido nos builds de desenvolvimento (debug). Profile e release exigem HTTPS. Certificado autoassinado não é aceito em nenhum build.
 > - Testado com `flutter analyze` e `flutter test` (Flutter 3.50.3). **Não** foi testado em aparelho ou emulador.
 
 ### 2.1 Segurança

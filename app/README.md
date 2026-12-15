@@ -30,6 +30,13 @@ App Flutter de Comunicação Alternativa e Aumentativa: uma prancha de imagens q
 
 Sem `API_URL`, o app para logo na abertura com uma mensagem explicando o que falta.
 
+### HTTP x HTTPS
+
+- **Desenvolvimento** (`flutter run`, build debug): a `API_URL` pode usar `http://`, por exemplo para uma API rodando na sua máquina (`http://192.168.0.10:5000`).
+- **Profile e release** (lojas): só `https://`. O app recusa uma `API_URL` em `http://` ao abrir, e o Android e o iOS bloqueiam HTTP nesses builds.
+
+A liberação de HTTP fica em `android/app/src/debug/AndroidManifest.xml` e em `ios/Runner/Info-Debug.plist` (usado só na configuração Debug). Se mudar o `ios/Runner/Info.plist`, faça a mesma mudança no `Info-Debug.plist`.
+
 ## Testes
 
 ```bash

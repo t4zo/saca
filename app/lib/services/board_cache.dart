@@ -9,7 +9,12 @@ import 'package:saca/data/models/category.dart';
 /// Há um arquivo para quem não entrou e um para cada usuário, porque as
 /// imagens pessoais só aparecem para o dono da conta.
 class BoardCache {
-  Future<Directory> _directoryAsync() async => Directory('${(await getApplicationSupportDirectory()).path}/board_cache');
+  final Future<Directory> Function() _baseDirectory;
+
+  /// [baseDirectory] troca a pasta do app (testes).
+  BoardCache({Future<Directory> Function()? baseDirectory}) : _baseDirectory = baseDirectory ?? getApplicationSupportDirectory;
+
+  Future<Directory> _directoryAsync() async => Directory('${(await _baseDirectory()).path}/board_cache');
 
   Future<File> _fileAsync(int? userId) async => File('${(await _directoryAsync()).path}/board_${userId ?? 'anon'}.json');
 

@@ -221,7 +221,7 @@ Faça isso **antes** de qualquer atualização grande, em PRs pequenos.
 
 Ordenado pelo impacto para quem usa uma prancha de CAA.
 
-> **Status (15/12/2026):** implementada no que não depende da API. São 49 testes.
+> **Status (15/12/2026):** implementada no que não depende da API. São 61 testes, incluindo os cenários do checklist de aparelho simulados (`test/device_scenarios_test.dart`) e as verificações automáticas de acessibilidade do Flutter (alvos de toque, rótulos e contraste, nos temas claro e escuro).
 > - **Feito:**
 >   - 1: offline primeiro, com cópia em disco dos dados e das imagens (`cached_network_image`) e atualização em segundo plano;
 >   - 2: esqueleto ao carregar, erro com "Tentar novamente" e estado vazio;

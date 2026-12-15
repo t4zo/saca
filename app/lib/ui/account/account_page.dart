@@ -20,6 +20,8 @@ class AccountPage extends ConsumerWidget {
       body: SafeArea(
         child: GestureDetector(
           onTap: () => FocusScope.of(context).unfocus(),
+          // Só fecha o teclado: não é um botão para o TalkBack/VoiceOver.
+          excludeFromSemantics: true,
           // Logado, o conteúdo é curto e ocupa a tela (botões embaixo);
           // os formulários só rolam quando não cabem.
           child: user == null

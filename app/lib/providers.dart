@@ -12,7 +12,6 @@ import 'package:saca/services/session_storage.dart';
 import 'package:saca/services/settings_storage.dart';
 import 'package:saca/services/tts_service.dart';
 import 'package:saca/state/auth_notifier.dart';
-import 'package:saca/state/settings_notifier.dart';
 
 export 'package:saca/state/auth_notifier.dart' show authProvider;
 export 'package:saca/state/board_notifier.dart' show boardProvider;
@@ -45,10 +44,5 @@ final imageCacheServiceProvider = Provider((ref) => ImageCacheService());
 /// Carregado antes do `runApp` (veja `main.dart`) e passado por override.
 final settingsStorageProvider = Provider<SettingsStorage>((ref) => throw UnimplementedError('settingsStorageProvider precisa de override'));
 
-/// A fala segue a velocidade, o tom e a voz dos Ajustes.
-final ttsServiceProvider = Provider((ref) {
-  final tts = TtsService();
-  tts.applySettings(ref.read(settingsProvider));
-  ref.listen(settingsProvider, (previous, next) => tts.applySettings(next));
-  return tts;
-});
+/// A velocidade, o tom e a voz são aplicados pelo `SettingsNotifier`.
+final ttsServiceProvider = Provider((ref) => TtsService());

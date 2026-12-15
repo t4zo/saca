@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using SACA.Extensions;
 using SACA.Interfaces;
 using SACA.Options;
+using SACA.Validators;
 using System.Net.Mime;
 
 namespace SACA.Services
@@ -32,18 +33,19 @@ namespace SACA.Services
             _isProduction = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Production";
         }
 
-        public async Task<string> UploadCommonFileAsync(IFormFile file)
+        public async Task<string> UploadCommonFileAsync(IFormFile file, DetectedImageFormat format)
         {
             try
             {
-                var (name, extension, _) = file.FileName.Split(".");
+                var name = Path.GetFileNameWithoutExtension(file.FileName);
+                var extension = format.Extension;
                 var key = NormalizedSharedKey(extension);
 
                 var putObjectRequest = new PutObjectRequest
                 {
                     BucketName = _awsOptions.S3.BucketName,
                     Key = key,
-                    ContentType = file.ContentType,
+                    ContentType = format.ContentType,
                     InputStream = file.OpenReadStream(),
                     Metadata =
                     {
@@ -68,18 +70,19 @@ namespace SACA.Services
             return string.Empty;
         }
 
-        public async Task<string> UploadUserFileAsync(IFormFile file, string keyName)
+        public async Task<string> UploadUserFileAsync(IFormFile file, string keyName, DetectedImageFormat format)
         {
             try
             {
-                var (name, extension, _) = file.FileName.Split(".");
+                var name = Path.GetFileNameWithoutExtension(file.FileName);
+                var extension = format.Extension;
                 var key = NormalizeKey(keyName, extension);
 
                 var putObjectRequest = new PutObjectRequest
                 {
                     BucketName = _awsOptions.S3.BucketName,
                     Key = key,
-                    ContentType = file.ContentType,
+                    ContentType = format.ContentType,
                     InputStream = file.OpenReadStream(),
                     Metadata =
                     {

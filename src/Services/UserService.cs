@@ -42,19 +42,15 @@ namespace SACA.Services
             return user;
         }
 
-        public async Task<ApplicationUser> AssignRolesAsync(ApplicationUser user, ICollection<string> roles)
+        // Todo cadastro recebe só a role User: roles vindas da requisição eram
+        // aceitas e permitiam que qualquer pessoa se cadastrasse como Superuser
+        public async Task<ApplicationUser> AssignDefaultRoleAsync(ApplicationUser user)
         {
-            var allRoles = typeof(AuthorizationConstants.Roles).GetAllPublicConstantValues<string>();
-
-            foreach (var role in roles)
+            var result = await _userManager.AddToRoleAsync(user, AuthorizationConstants.Roles.User);
+            if (!result.Succeeded)
             {
-                if (allRoles.Contains(role))
-                {
-                    await _userManager.AddToRoleAsync(user, role);
-                }
+                throw new ArgumentException(result.Errors.First().Description);
             }
-
-            await _userManager.AddToRoleAsync(user, AuthorizationConstants.Roles.User);
 
             return user;
         }
@@ -67,7 +63,14 @@ namespace SACA.Services
                 throw new ArgumentException("Usuário e/ou senha inválido(s)");
             }
 
-            var result = await _signInManager.PasswordSignInAsync(user.UserName, password, remember, false);
+            // CheckPasswordSignInAsync: confere a senha e conta as falhas para o
+            // bloqueio (lockout), sem emitir o cookie do Identity, inútil numa API JWT
+            var result = await _signInManager.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true);
+            if (result.IsLockedOut)
+            {
+                throw new ArgumentException("Conta bloqueada temporariamente por excesso de tentativas. Tente novamente mais tarde.");
+            }
+
             if (!result.Succeeded)
             {
                 throw new ArgumentException("Usuário e/ou senha inválido(s)");

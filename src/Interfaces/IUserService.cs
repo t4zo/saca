@@ -9,7 +9,7 @@ namespace SACA.Interfaces
     {
         Task<UserResponse> LogInAsync(string email, string password, bool remember = false);
         Task<ApplicationUser> SignUpAsync(SignUpRequest signUpDto);
-        Task<ApplicationUser> AssignRolesAsync(ApplicationUser user, ICollection<string> roles);
+        Task<ApplicationUser> AssignDefaultRoleAsync(ApplicationUser user);
         Task<string> GetUserNameAsync(int userId);
         Task<IdentityResult> DeleteAsync(int userId);
         Task<IdentityResult> DeleteAsync(ApplicationUser user);

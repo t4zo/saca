@@ -22,15 +22,12 @@ namespace SACA.Repositories
             return await _context.Images.FirstOrDefaultAsync(i => i.Id == imageId);
         }
         
+        // Rastreada: usada para atualizar e remover a imagem do próprio usuário
         public async Task<Image> GetAsync(int userId, int imageId)
         {
-            var image = await _context.Images
-                .Include(x => x.User)
-                .AsNoTracking()
+            return await _context.Images
                 .Where(x => x.UserId == userId && x.Id == imageId)
                 .FirstOrDefaultAsync();
-
-            return image;
         }
 
         public async Task AddAsync(Image image)

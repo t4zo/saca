@@ -38,7 +38,6 @@ builder.Services.AddScoped<IUnityOfWork, UnityOfWork>();
 
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
-builder.Services.AddScoped<IImageService, ImageService>();
 builder.Services.AddScoped<IS3Service, S3Service>();
 
 builder.Services.AddTransient<ExceptionHandlerMiddleware>();
@@ -57,7 +56,11 @@ builder.Services.AddOptions<CloudinaryOptions>().Bind(builder.Configuration.GetS
 
 builder.Services.AddJwtSecurity();
 
-builder.Services.AddProblemDetails(configure => { configure.IncludeExceptionDetails = (_, _) => true; });
+// Stack trace e mensagem da exceção só em Development: em produção vazavam internos
+builder.Services.AddProblemDetails(configure =>
+{
+    configure.IncludeExceptionDetails = (context, _) => context.RequestServices.GetRequiredService<IHostEnvironment>().IsDevelopment();
+});
 
 builder.Services.AddHealthChecks()
     .AddNpgSql(connectionString)

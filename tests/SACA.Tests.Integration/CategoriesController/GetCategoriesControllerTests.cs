@@ -79,7 +79,7 @@ public class GetCategoriesControllerTests : IAsyncLifetime
         var response = await _client.SendAsync(requestMessage);
         var categoryResponse = await response.Content.ReadFromJsonAsync<Category>();
         
-        await deleteUserAuthControllerTests.Should_DeleteUser_WhenUserExist(user.Id);
+        await deleteUserAuthControllerTests.Should_DeleteUser_WhenUserExist(user);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);

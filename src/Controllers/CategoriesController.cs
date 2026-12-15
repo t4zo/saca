@@ -21,17 +21,14 @@ namespace SACA.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Category>>> GetAll()
         {
-            var baseQuery = _categoryRepository.GetCategoryQuery();
             var userId = User.GetId();
             
             if (!userId.HasValue || User.Identity is null || !User.Identity.IsAuthenticated)
             {
-                return await baseQuery
-                    .Where(x => x.Id != 1)
-                    .ToListAsync();
+                return await _categoryRepository.GetCommonCategoriesWithSharedImagesAsync();
             }
             
-            var categories = await _categoryRepository.GetUserCategoriesAsync(baseQuery, userId.Value);
+            var categories = await _categoryRepository.GetUserCategoriesAsync(_categoryRepository.GetCategoryQuery(), userId.Value);
 
             return categories;
         }

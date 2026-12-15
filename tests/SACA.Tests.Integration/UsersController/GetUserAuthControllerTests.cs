@@ -69,6 +69,11 @@ public class GetUserAuthControllerTests : IAsyncLifetime
     [InlineData(1)]
     public async Task<ApplicationUser> Should_ReturnUser_WhenUserExist(int id)
     {
+        // Arrange
+        var signInUserAuthControllerTests = new SignInAuthControllerTests(_integrationTestFactory);
+        var signedIn = await signInUserAuthControllerTests.Should_SignInUser_WhenUserExist(id);
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(JwtBearerDefaults.AuthenticationScheme, signedIn.Token);
+
         // Act
         var user = await _client.GetFromJsonAsync<ApplicationUser>($"v0/Users/{id}");
 

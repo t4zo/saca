@@ -29,7 +29,9 @@ namespace SACA.Extensions
             var roleManager = serviceProvider.GetRequiredService<RoleManager<ApplicationRole>>();
             var appOptions = serviceProvider.GetRequiredService<IOptionsSnapshot<AppOptions>>().Value;
 
-            if (!await context.Users.AnyAsync())
+            // Usuários iniciais vêm da configuração do ambiente (ex.:
+            // AppOptions__Users__0__Email), nunca de senhas versionadas no repositório
+            if (appOptions.Users is { Count: > 0 } && !await context.Users.AnyAsync())
             {
                 foreach (var userOptions in appOptions.Users)
                 {

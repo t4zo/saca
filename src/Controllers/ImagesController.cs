@@ -1,5 +1,4 @@
-﻿using ImageMagick;
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SACA.Constants;
 using SACA.Entities;
@@ -8,12 +7,12 @@ using SACA.Entities.Responses;
 using SACA.Extensions;
 using SACA.Interfaces;
 using SACA.Repositories.Interfaces;
+using SACA.Validators;
 
 namespace SACA.Controllers
 {
     public class ImagesController : BaseApiController
     {
-        private readonly IImageService _imageService;
         private readonly IS3Service _s3Service;
         private readonly MapperlyMapper _mapper;
         private readonly ICategoryRepository _categoryRepository;
@@ -21,10 +20,9 @@ namespace SACA.Controllers
         private readonly IUserRepository _userRepository;
         private readonly IUnityOfWork _uow;
 
-        public ImagesController(IImageService imageService, IS3Service s3Service, MapperlyMapper mapper, ICategoryRepository categoryRepository, IImageRepository imageRepository,
+        public ImagesController(IS3Service s3Service, MapperlyMapper mapper, ICategoryRepository categoryRepository, IImageRepository imageRepository,
             IUserRepository userRepository, IUnityOfWork uow)
         {
-            _imageService = imageService;
             _s3Service = s3Service;
             _mapper = mapper;
             _categoryRepository = categoryRepository;
@@ -84,29 +82,29 @@ namespace SACA.Controllers
                 return NoContent();
             }
 
+            var (format, error) = await ImageUploadValidator.ValidateAsync(file);
+            if (format is null)
+            {
+                return BadRequest(new ProblemDetails { Title = nameof(BadRequest), Detail = error });
+            }
+
+            // Categoria conferida antes do upload, para não deixar arquivo órfão no S3
+            var category = await _categoryRepository.GetCategoryAsync(categoryId);
+            if (category is null)
+            {
+                return BadRequest(new ProblemDetails { Title = nameof(BadRequest), Detail = "Categoria não encontrada" });
+            }
+
             var applicationUser = await _userRepository.GetUserCategoryAsync(userId.Value);
 
-            if (resizeWidth > 0 && resizeHeight > 0)
-            {
-                await _imageService.Resize(file, resizeWidth, resizeHeight);
-            }
-
-            if (compress)
-            {
-                // await _imageService.Compress(file);
-            }
-            
-            var name = file.FileName.Contains('.') ? file.FileName[..file.FileName[..^1].LastIndexOf(".", StringComparison.Ordinal)] : file.FileName;
-            
             var image = new Image
             {
                 UserId = userId.Value,
                 CategoryId = categoryId,
-                Name = name,
-                Url = await _s3Service.UploadUserFileAsync(file, applicationUser.Id.ToString())
+                Name = ImageName(file),
+                Url = await _s3Service.UploadUserFileAsync(file, applicationUser.Id.ToString(), format)
             };
 
-            var category = await _categoryRepository.GetCategoryAsync(image.CategoryId);
             if (applicationUser.Categories.All(x => x.Id != category.Id))
             {
                 category.ApplicationUsers.Add(applicationUser);
@@ -133,29 +131,24 @@ namespace SACA.Controllers
                 return NoContent();
             }
 
-            var originalImage = await _imageRepository.GetAsync(id);
-            if (originalImage is null)
+            // Busca pelo dono: antes, qualquer usuário logado substituía (e apagava
+            // do S3) a imagem de outro usuário ou uma imagem compartilhada
+            var image = await _imageRepository.GetAsync(userId.Value, id);
+            if (image is null)
             {
                 return NotFound("Image was not found");
             }
 
-            var applicationUser = await _userRepository.GetUserAsync(userId.Value);
-            var image = _mapper.MapToImage(originalImage);
-
-            if (resizeWidth > 0 && resizeHeight > 0)
+            var (format, error) = await ImageUploadValidator.ValidateAsync(file);
+            if (format is null)
             {
-                await _imageService.Resize(file, resizeWidth, resizeHeight);
+                return BadRequest(new ProblemDetails { Title = nameof(BadRequest), Detail = error });
             }
 
-            if (compress)
-            {
-                // await _imageService.Compress(file);
-            }
+            image.Name = ImageName(file);
 
-            image.Name = file.FileName.Contains('.') ? file.FileName[..file.FileName[..^1].LastIndexOf(".", StringComparison.Ordinal)] : file.FileName;
-
-            await _s3Service.RemoveFileAsync(originalImage.Url);
-            image.Url = await _s3Service.UploadUserFileAsync(file, applicationUser.Id.ToString());
+            await _s3Service.RemoveFileAsync(image.Url);
+            image.Url = await _s3Service.UploadUserFileAsync(file, userId.Value.ToString(), format);
 
             await _uow.SaveChangesAsync();
 
@@ -195,18 +188,22 @@ namespace SACA.Controllers
             [FromForm] bool compress
         )
         {
-            if (resizeWidth > 0 && resizeHeight > 0)
+            var (format, error) = await ImageUploadValidator.ValidateAsync(file);
+            if (format is null)
             {
-                await _imageService.Resize(file, resizeWidth, resizeHeight);
+                return BadRequest(new ProblemDetails { Title = nameof(BadRequest), Detail = error });
             }
 
-            var name = file.FileName.Contains('.') ? file.FileName[..file.FileName[..^1].LastIndexOf(".", StringComparison.Ordinal)] : file.FileName;
+            if (await _categoryRepository.GetCategoryAsync(categoryId) is null)
+            {
+                return BadRequest(new ProblemDetails { Title = nameof(BadRequest), Detail = "Categoria não encontrada" });
+            }
 
             var image = new Image
             {
                 CategoryId = categoryId,
-                Name = name,
-                Url = await _s3Service.UploadCommonFileAsync(file)
+                Name = ImageName(file),
+                Url = await _s3Service.UploadCommonFileAsync(file, format)
             };
 
             await _imageRepository.AddAsync(image);
@@ -231,6 +228,16 @@ namespace SACA.Controllers
             await _uow.SaveChangesAsync();
 
             return Ok(_mapper.MapToImageResponse(image));
+        }
+
+        // resizeWidth, resizeHeight e compress continuam aceitos por compatibilidade
+        // com os clientes, mas são ignorados: o resize nunca teve efeito (o resultado
+        // era descartado) e expunha o ImageMagick a uploads arbitrários. Será
+        // reimplementado na atualização de dependências.
+        private static string ImageName(IFormFile file)
+        {
+            var name = Path.GetFileNameWithoutExtension(file.FileName);
+            return name.Length > 50 ? name[..50] : name;
         }
     }
 }

@@ -24,13 +24,11 @@ public class DeleteUserAuthControllerTests : IAsyncLifetime
         _client.DefaultRequestHeaders.Authorization = default;
     }
     
-    public async Task<UserResponse> Should_DeleteUser_WhenUserExist(int id)
+    public async Task<UserResponse> Should_DeleteUser_WhenUserExist(UserResponse user)
     {
-        // Arrange
-        var signInUserAuthControllerTests = new SignInAuthControllerTests(_integrationTestFactory);
+        var id = user.Id;
 
         // Act
-        var user = await signInUserAuthControllerTests.Should_SignInUser_WhenUserExist(id);
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(JwtBearerDefaults.AuthenticationScheme, user.Token);
 
         var response = await _client.DeleteAsync("v0/Auth/user");

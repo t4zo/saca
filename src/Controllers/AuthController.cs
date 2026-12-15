@@ -56,7 +56,7 @@ namespace SACA.Controllers
             try
             {
                 var applicationUser = await _userService.SignUpAsync(signUpRequest);
-                await _userService.AssignRolesAsync(applicationUser, signUpRequest.Roles);
+                await _userService.AssignDefaultRoleAsync(applicationUser);
                 
                 var userResponse = await _userService.LogInAsync(signUpRequest.Email, signUpRequest.Password);
                 var user = await _userRepository.GetUserAsync(userResponse.Id);

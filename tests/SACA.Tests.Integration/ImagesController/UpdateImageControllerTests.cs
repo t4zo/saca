@@ -45,9 +45,9 @@ public class UpdateImageControllerTests : IAsyncLifetime
 
         var filePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "gato.jpg");
         using var stream = new MemoryStream();
-        var bytes = Encoding.UTF8.GetBytes(filePath);
+        var bytes = await File.ReadAllBytesAsync(filePath);
         stream.Write(bytes);
-        using var content1 = new StreamContent(stream);
+        using var content1 = new ByteArrayContent(bytes);
         
         using var formData = new MultipartFormDataContent
         {

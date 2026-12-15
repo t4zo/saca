@@ -40,16 +40,21 @@ namespace SACA.Controllers
             return users;
         }
 
-        [AllowAnonymous]
+        // Era anônimo e expunha e-mail e roles de qualquer usuário por id sequencial
         [HttpGet("{id}")]
         public async Task<ActionResult<UserResponse>> Get(int id)
         {
             try
             {
+                if (User.GetId() != id && !User.IsInRole(AuthorizationConstants.Roles.Superuser))
+                {
+                    return Forbid();
+                }
+
                 var applicationUser = await _userRepository.GetUserAsync(id);
                 if (applicationUser is null)
                 {
-                    return BadRequest();
+                    return NotFound();
                 }
                 
                 var userResponse = _mapper.MapToUserResponse(applicationUser);

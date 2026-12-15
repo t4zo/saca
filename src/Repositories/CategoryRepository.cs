@@ -29,6 +29,17 @@ namespace SACA.Repositories
                 .ToListAsync();
         }
 
+        // Para visitantes anônimos: categorias comuns só com as imagens compartilhadas
+        // (UserId nulo). Antes vinham também as imagens enviadas por cada usuário
+        public async Task<List<Category>> GetCommonCategoriesWithSharedImagesAsync()
+        {
+            return await _context.Categories
+                .AsNoTracking()
+                .Where(x => x.Id != 1)
+                .Include(x => x.Images.Where(i => i.UserId == null))
+                .ToListAsync();
+        }
+
         public async Task<List<Category>> GetUserCategoriesAsync(IQueryable<Category> baseQuery, int userId)
         {
             return await baseQuery

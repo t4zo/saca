@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:saca/constants/application.constants.dart';
 import 'package:saca/models/image.model.dart' as Images;
@@ -9,6 +9,8 @@ enum _ImageAction { edit, remove }
 
 class ImagesView extends ConsumerStatefulWidget {
   static final routeName = '/images';
+
+  const ImagesView({super.key});
 
   @override
   _ImagesViewState createState() => _ImagesViewState();
@@ -92,10 +94,6 @@ class _ImagesViewState extends ConsumerState<ImagesView> {
                       onTap: () => ref.read(ttsProvider).speak(images[i].name),
                       onLongPress: () => _showImageActionsAsync(images[i]),
                       child: GridTile(
-                        child: Image.network(
-                          images[i].url,
-                          errorBuilder: (context, error, stackTrace) => const Center(child: Icon(Icons.broken_image_outlined)),
-                        ),
                         footer: LayoutBuilder(
                           builder: (BuildContext context, BoxConstraints constraints) => Container(
                             padding: const EdgeInsets.symmetric(horizontal: 15),
@@ -110,6 +108,10 @@ class _ImagesViewState extends ConsumerState<ImagesView> {
                               ),
                             ),
                           ),
+                        ),
+                        child: Image.network(
+                          images[i].url,
+                          errorBuilder: (context, error, stackTrace) => const Center(child: Icon(Icons.broken_image_outlined)),
                         ),
                       ),
                     ),

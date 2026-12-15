@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:saca/models/user.model.dart';
 import 'package:saca/notifiers/user.notifier.dart';
 import 'package:saca/repositories/user.repository.dart';

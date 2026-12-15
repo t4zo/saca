@@ -30,12 +30,12 @@ class SignUpViewModel {
   }
 
   Map<String, dynamic> toJson() {
-    final _data = <String, dynamic>{};
-    _data['username'] = username;
-    _data['email'] = email;
-    _data['password'] = password;
-    _data['confirmPassword'] = confirmPassword;
-    _data['roles'] = roles;
-    return _data;
+    final data = <String, dynamic>{};
+    data['username'] = username;
+    data['email'] = email;
+    data['password'] = password;
+    data['confirmPassword'] = confirmPassword;
+    data['roles'] = roles;
+    return data;
   }
 }

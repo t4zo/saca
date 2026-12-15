@@ -21,11 +21,11 @@ class Session {
   }
 
   Map<String, dynamic> toJson() {
-    final _data = <String, dynamic>{};
-    _data['id'] = id;
-    _data['token'] = token;
-    _data['expiryDate'] = expiryDate;
-    _data['authTimer'] = authTimer;
-    return _data;
+    final data = <String, dynamic>{};
+    data['id'] = id;
+    data['token'] = token;
+    data['expiryDate'] = expiryDate;
+    data['authTimer'] = authTimer;
+    return data;
   }
 }

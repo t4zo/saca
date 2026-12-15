@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:saca/models/image.model.dart';
 import 'package:saca/repositories/category.repository.dart';
 import 'package:saca/repositories/image.repository.dart';

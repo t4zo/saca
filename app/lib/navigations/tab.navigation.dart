@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:saca/providers.dart';
 // import 'package:saca/views/categories.view.dart';
@@ -7,6 +7,8 @@ import 'package:saca/views/signin.view.dart';
 import 'package:saca/views/signup.view.dart';
 
 class TabsScreen extends ConsumerStatefulWidget {
+  const TabsScreen({super.key});
+
   @override
   _TabsScreenState createState() => _TabsScreenState();
 }
@@ -14,7 +16,7 @@ class TabsScreen extends ConsumerStatefulWidget {
 class _TabsScreenState extends ConsumerState<TabsScreen> {
   late List<Map<String, dynamic>> _screens;
   int _selectScreenIndex = 0;
-  PageController _pageController = PageController(
+  final PageController _pageController = PageController(
     initialPage: 0,
     keepPage: true,
   );
@@ -68,47 +70,43 @@ class _TabsScreenState extends ConsumerState<TabsScreen> {
         onPageChanged: (index) => _selectScreen(index),
         children: _screens.map((screen) => screen['screen'] as Widget).toList(),
       ),
-      bottomNavigationBar: Container(
-        child: Consumer(
-          builder: (context, ref, child) {
-            final _userStateNotifier = ref.watch(userProvider);
-
-            return Container(
-              child: BottomNavigationBar(
+      bottomNavigationBar: Consumer(
+        builder: (context, ref, child) {
+          final userStateNotifier = ref.watch(userProvider);
+      
+          return BottomNavigationBar(
+            backgroundColor: Theme.of(context).primaryColor,
+            selectedItemColor: Theme.of(context).colorScheme.secondary,
+            unselectedItemColor: Colors.white,
+            onTap: (index) => _bottomTapped(index),
+            // Logado, a aba "Registrar" some: nunca apontar para um item inexistente.
+            currentIndex: _selectScreenIndex.clamp(0, userStateNotifier.isAuthenticated ? 1 : 2),
+            type: BottomNavigationBarType.fixed,
+            items: [
+              BottomNavigationBarItem(
                 backgroundColor: Theme.of(context).primaryColor,
-                selectedItemColor: Theme.of(context).colorScheme.secondary,
-                unselectedItemColor: Colors.white,
-                onTap: (index) => _bottomTapped(index),
-                // Logado, a aba "Registrar" some: nunca apontar para um item inexistente.
-                currentIndex: _selectScreenIndex.clamp(0, _userStateNotifier.isAuthenticated ? 1 : 2),
-                type: BottomNavigationBarType.fixed,
-                items: [
-                  BottomNavigationBarItem(
-                    backgroundColor: Theme.of(context).primaryColor,
-                    icon: Icon(Icons.image),
-                    label: 'Imagens',
-                  ),
-                  // BottomNavigationBarItem(
-                  //   backgroundColor: Theme.of(context).primaryColor,
-                  //   icon: Icon(Icons.category),
-                  //   label: 'Categorias',
-                  // ),
-                  BottomNavigationBarItem(
-                    backgroundColor: Theme.of(context).primaryColor,
-                    icon: Icon(!_userStateNotifier.isAuthenticated ? Icons.supervisor_account : Icons.exit_to_app),
-                    label: !_userStateNotifier.isAuthenticated ? 'Entrar' : 'Sair',
-                  ),
-                  if (!_userStateNotifier.isAuthenticated)
-                    BottomNavigationBarItem(
-                      backgroundColor: Theme.of(context).primaryColor,
-                      icon: Icon(Icons.perm_identity),
-                      label: 'Registrar',
-                    ),
-                ],
+                icon: Icon(Icons.image),
+                label: 'Imagens',
               ),
-            );
-          },
-        ),
+              // BottomNavigationBarItem(
+              //   backgroundColor: Theme.of(context).primaryColor,
+              //   icon: Icon(Icons.category),
+              //   label: 'Categorias',
+              // ),
+              BottomNavigationBarItem(
+                backgroundColor: Theme.of(context).primaryColor,
+                icon: Icon(!userStateNotifier.isAuthenticated ? Icons.supervisor_account : Icons.exit_to_app),
+                label: !userStateNotifier.isAuthenticated ? 'Entrar' : 'Sair',
+              ),
+              if (!userStateNotifier.isAuthenticated)
+                BottomNavigationBarItem(
+                  backgroundColor: Theme.of(context).primaryColor,
+                  icon: Icon(Icons.perm_identity),
+                  label: 'Registrar',
+                ),
+            ],
+          );
+        },
       ),
     );
   }

@@ -26,11 +26,11 @@ class SignInViewModel {
   }
 
   Map<String, dynamic> toJson() {
-    final _data = <String, dynamic>{};
-    _data['email'] = email;
-    _data['password'] = password;
-    _data['remember'] = remember;
-    _data['busy'] = busy;
-    return _data;
+    final data = <String, dynamic>{};
+    data['email'] = email;
+    data['password'] = password;
+    data['remember'] = remember;
+    data['busy'] = busy;
+    return data;
   }
 }

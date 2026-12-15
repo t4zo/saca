@@ -21,11 +21,11 @@ class ImageViewModel {
   }
 
   Map<String, dynamic> toJson() {
-    final _data = <String, dynamic>{};
-    _data['name'] = name;
-    _data['file'] = file;
-    _data['id'] = id;
-    _data['categoryId'] = categoryId;
-    return _data;
+    final data = <String, dynamic>{};
+    data['name'] = name;
+    data['file'] = file;
+    data['id'] = id;
+    data['categoryId'] = categoryId;
+    return data;
   }
 }

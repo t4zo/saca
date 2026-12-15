@@ -18,10 +18,10 @@ class Category {
   }
 
   Map<String, dynamic> toJson() {
-    final _data = <String, dynamic>{};
-    _data['name'] = name;
-    _data['images'] = images.map((e) => e.toJson()).toList();
-    _data['id'] = id;
-    return _data;
+    final data = <String, dynamic>{};
+    data['name'] = name;
+    data['images'] = images.map((e) => e.toJson()).toList();
+    data['id'] = id;
+    return data;
   }
 }

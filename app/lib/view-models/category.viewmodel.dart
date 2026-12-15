@@ -22,19 +22,19 @@ class CategoryViewModel {
   }
 
   Map<String, dynamic> toJson() {
-    final _data = <String, dynamic>{};
-    _data['id'] = id;
-    _data['name'] = name;
-    _data['images'] = images;
-    _data['isExpanded'] = isExpanded;
-    return _data;
+    final data = <String, dynamic>{};
+    data['id'] = id;
+    data['name'] = name;
+    data['images'] = images;
+    data['isExpanded'] = isExpanded;
+    return data;
   }
 
   CategoryViewModel.fromCategory(Category category) {
-    this.id = category.id;
-    this.name = category.name;
-    this.images = category.images;
-    this.isExpanded = false;
+    id = category.id;
+    name = category.name;
+    images = category.images;
+    isExpanded = false;
   }
 
   static Iterable<CategoryViewModel> fromCategoryList(List<Category> categories) {

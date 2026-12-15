@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:saca/providers.dart';
 import 'package:saca/view-models/signin.viewmodel.dart';
@@ -8,6 +8,8 @@ import 'package:saca/widgets/fill_scroll_view.dart';
 
 class SignInView extends ConsumerStatefulWidget {
   static const routeName = '/signin';
+
+  const SignInView({super.key});
 
   @override
   _SignInViewState createState() => _SignInViewState();
@@ -93,8 +95,8 @@ class _SignInViewState extends ConsumerState<SignInView> {
                             Align(
                               alignment: Alignment.centerLeft,
                               child: TextButton(
-                                child: Text('Remover conta', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700)),
                                 onPressed: _confirmRemoveAccountAsync,
+                                child: Text('Remover conta', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700)),
                               ),
                             ),
                         ],
@@ -105,6 +107,8 @@ class _SignInViewState extends ConsumerState<SignInView> {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 24),
                   child: ElevatedButton(
+                    style: ButtonStyle(backgroundColor: WidgetStateProperty.all(Theme.of(context).primaryColor)),
+                    onPressed: signInViewModel.busy ? null : _handleSignInAndSignOutAsync,
                     child: signInViewModel.busy
                         ? SizedBox(
                             height: 15,
@@ -114,8 +118,6 @@ class _SignInViewState extends ConsumerState<SignInView> {
                               color: Colors.white,
                             ))
                         : Text(isAuthenticated ? 'Sair' : 'Entrar'),
-                    style: ButtonStyle(backgroundColor: WidgetStateProperty.all(Theme.of(context).primaryColor)),
-                    onPressed: signInViewModel.busy ? null : _handleSignInAndSignOutAsync,
                   ),
                 ),
               ],

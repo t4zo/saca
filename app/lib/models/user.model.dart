@@ -22,12 +22,12 @@ class User {
   }
 
   Map<String, dynamic> toJson() {
-    final _data = <String, dynamic>{};
-    _data['id'] = id;
-    _data['username'] = username;
-    _data['email'] = email;
-    _data['roles'] = roles;
-    _data['token'] = token;
-    return _data;
+    final data = <String, dynamic>{};
+    data['id'] = id;
+    data['username'] = username;
+    data['email'] = email;
+    data['roles'] = roles;
+    data['token'] = token;
+    return data;
   }
 }

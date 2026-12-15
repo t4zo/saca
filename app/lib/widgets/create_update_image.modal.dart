@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -17,7 +17,7 @@ class CreateUpdateImage extends ConsumerStatefulWidget {
 
   final Images.Image? image;
 
-  CreateUpdateImage({this.image});
+  const CreateUpdateImage({super.key, this.image});
 
   @override
   _CreateUpdateImageState createState() => _CreateUpdateImageState();
@@ -32,7 +32,7 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
   bool _isUpdate = false;
   String? _error;
 
-  var _model = ImageViewModel(id: 0, categoryId: 0, name: null, file: null);
+  final _model = ImageViewModel(id: 0, categoryId: 0, name: null, file: null);
 
   @override
   void initState() {
@@ -49,7 +49,7 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
       onTap: () => FocusScope.of(context).requestFocus(FocusNode()),
       child: SingleChildScrollView(
         padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-        child: Container(
+        child: SizedBox(
           height: 205,
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -91,7 +91,7 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
                     ),
                     Form(
                       key: _form,
-                      child: Container(
+                      child: SizedBox(
                         width: MediaQuery.of(context).size.width * 0.5,
                         child: TextFormField(
                           controller: _nameController,
@@ -113,7 +113,7 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
                   ],
                 ),
               ),
-              Container(
+              SizedBox(
                 width: double.infinity,
                 child: SizedBox(
                   height: 40,
@@ -126,6 +126,10 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
                         ),
                       ),
                     ),
+                    // color: Theme.of(context).primaryColor,
+                    // elevation: 0,
+                    // materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    onPressed: _loading ? null : () => _handleSaveOrUpdateAsync(ref),
                     child: _loading
                         ? SizedBox(
                             height: 10,
@@ -138,10 +142,6 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
                             _isUpdate ? 'Atualizar' : 'Salvar',
                             style: TextStyle(color: Colors.white, fontSize: 16),
                           ),
-                    // color: Theme.of(context).primaryColor,
-                    // elevation: 0,
-                    // materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    onPressed: _loading ? null : () => _handleSaveOrUpdateAsync(ref),
                   ),
                 ),
               )
@@ -201,14 +201,14 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
             title: Text('Escolha o modo', style: TextStyle(fontSize: Theme.of(context).textTheme.titleLarge!.fontSize)),
             children: <Widget>[
               SimpleDialogOption(
-                child: const Text('Galeria', style: TextStyle(fontSize: 16)),
                 padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 25),
                 onPressed: () => Navigator.of(context).pop(ImageSource.gallery),
+                child: const Text('Galeria', style: TextStyle(fontSize: 16)),
               ),
               SimpleDialogOption(
-                child: const Text('Câmera', style: TextStyle(fontSize: 16)),
                 padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 25),
                 onPressed: () => Navigator.of(context).pop(ImageSource.camera),
+                child: const Text('Câmera', style: TextStyle(fontSize: 16)),
               ),
             ],
           );
@@ -233,7 +233,7 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
 
     _form.currentState!.save();
 
-    final _categoryNotifier = ref.read(categoryProvider.notifier);
+    final categoryNotifier = ref.read(categoryProvider.notifier);
 
     setState(() {
       _model.categoryId = ApplicationConstants.categorialPessoalId;
@@ -244,14 +244,14 @@ class _CreateUpdateImageState extends ConsumerState<CreateUpdateImage> {
 
     String? response;
     if (_isUpdate) {
-      response = await _categoryNotifier.updateImageAsync(ImageViewModel(
+      response = await categoryNotifier.updateImageAsync(ImageViewModel(
         id: widget.image!.id,
         categoryId: _model.categoryId,
         name: _model.name,
         file: _model.file,
       ));
     } else {
-      response = await _categoryNotifier.addImageAsync(_model);
+      response = await categoryNotifier.addImageAsync(_model);
     }
 
     if (!mounted) return;

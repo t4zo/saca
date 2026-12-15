@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Rolagem que ocupa pelo menos a altura disponível.
 ///
@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 class FillScrollView extends StatelessWidget {
   final Widget child;
 
-  const FillScrollView({Key? key, required this.child}) : super(key: key);
+  const FillScrollView({super.key, required this.child});
 
   @override
   Widget build(BuildContext context) {

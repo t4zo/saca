@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:saca/models/user.model.dart';
 import 'package:saca/repositories/user.repository.dart';
 
@@ -10,7 +10,7 @@ class UserState {
   UserState(this.user);
 
   UserState.empty() {
-    this.user = null;
+    user = null;
   }
 }
 
@@ -29,7 +29,7 @@ class UserStateNotifier extends StateNotifier<UserState> {
   /// Remove a conta do usuário logado. Retorna "" em caso de sucesso
   /// ou a mensagem de erro.
   Future<String> removeAsync() async {
-    final http = await _userRepository.removeAsync(this.state.user!);
+    final http = await _userRepository.removeAsync(state.user!);
     if (http.error != null) return http.errorMessage!;
 
     state = UserState.empty();

@@ -37,6 +37,12 @@ Sem `API_URL`, o app para logo na abertura com uma mensagem explicando o que fal
 
 A liberação de HTTP fica em `android/app/src/debug/AndroidManifest.xml` e em `ios/Runner/Info-Debug.plist` (usado só na configuração Debug). Se mudar o `ios/Runner/Info.plist`, faça a mesma mudança no `Info-Debug.plist`.
 
+## Requisitos
+
+- Flutter **3.47 ou mais novo** (testado com 3.50.3).
+- Android: JDK 17. A assinatura de release usa `android/key.properties` (fora do git), com `storeFile`, `storePassword`, `keyAlias` e `keyPassword`. Sem esse arquivo, o build de release é assinado com a chave de debug e serve só para testes.
+- iOS: Xcode recente, iOS 15 ou mais novo. As dependências nativas usam Swift Package Manager e não precisam de `pod install`.
+
 ## Testes
 
 ```bash

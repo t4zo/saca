@@ -23,17 +23,17 @@ class Image {
   }
 
   Map<String, dynamic> toJson() {
-    final _data = <String, dynamic>{};
-    _data['id'] = id;
-    _data['categoryId'] = categoryId;
-    _data['userId'] = userId;
-    _data['name'] = name;
-    _data['url'] = url;
-    return _data;
+    final data = <String, dynamic>{};
+    data['id'] = id;
+    data['categoryId'] = categoryId;
+    data['userId'] = userId;
+    data['name'] = name;
+    data['url'] = url;
+    return data;
   }
 
   @override
   String toString() {
-    return this.name;
+    return name;
   }
 }

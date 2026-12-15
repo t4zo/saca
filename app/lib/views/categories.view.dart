@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:saca/constants/application.constants.dart';
 import 'package:saca/models/image.model.dart' as Images;
@@ -9,6 +9,8 @@ import 'package:saca/widgets/create_update_image.modal.dart';
 class CategoriesView extends ConsumerStatefulWidget {
   static final routeName = '/categories';
 
+  const CategoriesView({super.key});
+
   @override
   _CategoriesViewState createState() => _CategoriesViewState();
 }
@@ -16,7 +18,7 @@ class CategoriesView extends ConsumerStatefulWidget {
 class _CategoriesViewState extends ConsumerState<CategoriesView> {
   @override
   Widget build(BuildContext context) {
-    final _ttsService = ref.watch(ttsProvider);
+    final ttsService = ref.watch(ttsProvider);
 
     return Scaffold(
       body: SafeArea(
@@ -24,7 +26,7 @@ class _CategoriesViewState extends ConsumerState<CategoriesView> {
             future: ref.read(categoryProvider.notifier).getAllAsync(),
             builder: (BuildContext ctx, snp) {
               if (snp.connectionState != ConnectionState.done) {
-                return Container(
+                return SizedBox(
                   height: MediaQuery.of(context).size.height,
                   child: Center(child: CircularProgressIndicator()),
                 );
@@ -34,11 +36,11 @@ class _CategoriesViewState extends ConsumerState<CategoriesView> {
                   child: SingleChildScrollView(
                     child: Consumer(
                       builder: (context, ref, child) {
-                        final _categoriesViewModel = ref.watch(categoryProvider).categoriesViewModel;
+                        final categoriesViewModel = ref.watch(categoryProvider).categoriesViewModel;
                         return ExpansionPanelList(
                           expandedHeaderPadding: const EdgeInsets.all(0),
                           expansionCallback: (index, isExpanded) => ref.read(categoryProvider.notifier).toggleExpanded(index, isExpanded),
-                          children: _categoriesViewModel
+                          children: categoriesViewModel
                               .map<ExpansionPanel>(
                                 (category) => ExpansionPanel(
                                   headerBuilder: (context, isExpanded) => ListTile(title: Text(category.name)),
@@ -55,10 +57,10 @@ class _CategoriesViewState extends ConsumerState<CategoriesView> {
                                             padding: const EdgeInsets.symmetric(vertical: 16),
                                             child: GestureDetector(
                                               onLongPress: () => _handleLongPressAsync(ref, image),
-                                              onTap: () async => await _ttsService.speak(image.name),
+                                              onTap: () async => await ttsService.speak(image.name),
                                               onDoubleTap: () => _showBottomSheetAsync(image),
                                               child: Column(
-                                                children: <Widget>[Image.network(image.url), Text('${image.name}')],
+                                                children: <Widget>[Image.network(image.url), Text(image.name)],
                                               ),
                                             ),
                                           ),

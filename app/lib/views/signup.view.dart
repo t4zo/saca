@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:saca/providers.dart';
 import 'package:saca/view-models/signup.viewmodel.dart';
@@ -8,6 +8,8 @@ import 'package:saca/widgets/fill_scroll_view.dart';
 
 class SignUpView extends ConsumerStatefulWidget {
   static const routeName = '/signup';
+
+  const SignUpView({super.key});
 
   @override
   _SignUpScreenView createState() => _SignUpScreenView();
@@ -140,12 +142,12 @@ class _SignUpScreenView extends ConsumerState<SignUpView> {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 24),
                     child: ElevatedButton(
-                        child: _busy
-                            ? SizedBox(height: 15, width: 15, child: const CircularProgressIndicator(strokeWidth: 3, color: Colors.white))
-                            : Text('Registrar'),
                         style: ButtonStyle(backgroundColor: WidgetStateProperty.all(Theme.of(context).primaryColor)),
                         // Em caso de sucesso, a TabsScreen volta para a aba de imagens.
-                        onPressed: _busy ? null : _handleSignUpAsync),
+                        onPressed: _busy ? null : _handleSignUpAsync,
+                        child: _busy
+                            ? SizedBox(height: 15, width: 15, child: const CircularProgressIndicator(strokeWidth: 3, color: Colors.white))
+                            : Text('Registrar')),
                   ),
                 ],
               );

@@ -56,6 +56,7 @@ public class IntegrationTestFactory : WebApplicationFactory<Program>, IAsyncLife
             .AddInMemoryCollection(new Dictionary<string, string>
             {
                 ["RateLimiting:Auth:PermitLimit"] = "10000",
+                ["RateLimiting:Refresh:PermitLimit"] = "10000",
                 // O banco de teste é preparado aqui mesmo, em ConfigureTestServices
                 ["Database:SeedOnStartup"] = "false",
                 ["AWSOptions:AwsAccessKeyId"] = "test",

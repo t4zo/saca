@@ -34,6 +34,24 @@ namespace SACA.Controllers
             return await _userService.SignUpAsync(signUpRequest);
         }
 
+        [AllowAnonymous]
+        [EnableRateLimiting(RateLimitingExtensions.RefreshPolicy)]
+        [HttpPost("refresh")]
+        public async Task<ActionResult<UserResponse>> Refresh(RefreshTokenRequest request)
+        {
+            return await _userService.RefreshAsync(request.RefreshToken);
+        }
+
+        // Anônimo: encerra a sessão mesmo com o token de acesso já vencido
+        [AllowAnonymous]
+        [EnableRateLimiting(RateLimitingExtensions.RefreshPolicy)]
+        [HttpPost("signout")]
+        public async Task<IActionResult> EndSession(RefreshTokenRequest request)
+        {
+            await _userService.SignOutAsync(request.RefreshToken);
+            return NoContent();
+        }
+
         [HttpDelete("user")]
         public async Task<ActionResult<UserResponse>> Remove()
         {

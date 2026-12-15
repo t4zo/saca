@@ -28,11 +28,13 @@ builder.Services.AddDbContext<ApplicationDbContext>(options => options
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<IImageRepository, ImageRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IImageService, ImageService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddS3();
 builder.Services.AddScoped<IS3Service, S3Service>();
 

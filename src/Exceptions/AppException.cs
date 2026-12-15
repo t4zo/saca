@@ -24,7 +24,7 @@ namespace SACA.Exceptions
 
     public sealed class UnauthorizedException : AppException
     {
-        public UnauthorizedException() : base("Usuário não identificado")
+        public UnauthorizedException(string message = "Usuário não identificado") : base(message)
         {
         }
 

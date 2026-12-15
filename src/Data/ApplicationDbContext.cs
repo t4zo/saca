@@ -10,6 +10,7 @@ namespace SACA.Data
     {
         public DbSet<Category> Categories => Set<Category>();
         public DbSet<Image> Images => Set<Image>();
+        public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
         {

@@ -6,17 +6,27 @@ namespace SACA.Extensions
 {
     public static class SecurityHeadersExtensions
     {
-        // Rede overlay do Dokploy (dokploy-network), onde roda o Traefik que
-        // termina o TLS. Só requisições vindas dela (ou do loopback, que já é
-        // confiável por padrão) podem definir X-Forwarded-For/-Proto.
-        private static readonly IPNetwork DokployNetwork = new(IPAddress.Parse("10.0.1.0"), 24);
+        // Redes (CIDR, separadas por vírgula) dos proxies que terminam o TLS,
+        // ex.: a dokploy-network onde roda o Traefik. Só requisições vindas
+        // delas (ou do loopback, já confiável por padrão) podem definir
+        // X-Forwarded-For/-Proto. Variável de ambiente:
+        // ForwardedHeaders__KnownNetworks (padrão no appsettings.json).
+        public const string KnownNetworksKey = "ForwardedHeaders:KnownNetworks";
 
         public static IServiceCollection AddSecurityHeaders(this IServiceCollection services)
         {
-            services.Configure<ForwardedHeadersOptions>(options =>
+            // Lido na resolução das opções (não no registro) para enxergar
+            // também a configuração sobrescrita nos testes
+            // ValidateOnStart: valor inválido derruba o app já na inicialização
+            services.AddOptions<ForwardedHeadersOptions>().ValidateOnStart().Configure<IConfiguration>((options, configuration) =>
             {
                 options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-                options.KnownNetworks.Add(DokployNetwork);
+
+                var networks = configuration[KnownNetworksKey] ?? string.Empty;
+                foreach (var cidr in networks.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                {
+                    options.KnownNetworks.Add(ParseNetwork(cidr));
+                }
             });
 
             services.AddHsts(options =>
@@ -26,6 +36,21 @@ namespace SACA.Extensions
             });
 
             return services;
+        }
+
+        private static IPNetwork ParseNetwork(string cidr)
+        {
+            var parts = cidr.Split('/');
+            if (parts.Length == 2
+                && IPAddress.TryParse(parts[0], out var prefix)
+                && int.TryParse(parts[1], out var length)
+                && length >= 0
+                && length <= (prefix.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 ? 128 : 32))
+            {
+                return new IPNetwork(prefix, length);
+            }
+
+            throw new InvalidOperationException($"{KnownNetworksKey}: rede inválida '{cidr}' (use CIDR, ex.: 10.0.1.0/24)");
         }
 
         /// <summary>

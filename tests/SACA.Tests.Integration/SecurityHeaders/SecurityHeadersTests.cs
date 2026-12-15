@@ -16,6 +16,16 @@ public class SecurityHeadersTests : IClassFixture<SecurityHeadersTests.Productio
         protected override void ConfigureWebHost(IWebHostBuilder builder) => builder.UseEnvironment("Production");
     }
 
+    // Simula ForwardedHeaders__KnownNetworks=192.168.50.0/24 no ambiente
+    public class CustomNetworkFactory : ProductionFactory
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            base.ConfigureWebHost(builder);
+            builder.UseSetting(SACA.Extensions.SecurityHeadersExtensions.KnownNetworksKey, "192.168.50.0/24");
+        }
+    }
+
     private const string PublicHost = "saca.taciosc.com";
 
     private readonly ProductionFactory _factory;
@@ -25,9 +35,12 @@ public class SecurityHeadersTests : IClassFixture<SecurityHeadersTests.Productio
         _factory = factory;
     }
 
-    private Task<HttpContext> GetRootAsync(IPAddress remoteIp, string forwardedProto = null)
+    private Task<HttpContext> GetRootAsync(IPAddress remoteIp, string forwardedProto = null) =>
+        GetRootAsync(_factory, remoteIp, forwardedProto);
+
+    private static Task<HttpContext> GetRootAsync(WebApplicationFactory<Program> factory, IPAddress remoteIp, string forwardedProto = null)
     {
-        return _factory.Server.SendAsync(context =>
+        return factory.Server.SendAsync(context =>
         {
             context.Request.Method = HttpMethods.Get;
             context.Request.Path = "/";
@@ -80,5 +93,17 @@ public class SecurityHeadersTests : IClassFixture<SecurityHeadersTests.Productio
 
         context.Request.Scheme.Should().Be("http");
         context.Response.Headers.ContainsKey("Strict-Transport-Security").Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Should_TrustNetwork_FromConfiguration()
+    {
+        using var factory = new CustomNetworkFactory();
+
+        var fromConfigured = await GetRootAsync(factory, IPAddress.Parse("192.168.50.20"), forwardedProto: "https");
+        var fromDefault = await GetRootAsync(factory, IPAddress.Parse("10.0.1.7"), forwardedProto: "https");
+
+        fromConfigured.Response.Headers.ContainsKey("Strict-Transport-Security").Should().BeTrue();
+        fromDefault.Response.Headers.ContainsKey("Strict-Transport-Security").Should().BeFalse();
     }
 }

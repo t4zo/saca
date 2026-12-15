@@ -3,12 +3,13 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [master, main]
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Num PR, um commit novo cancela o anterior. No main, cada commit roda até o fim.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -62,9 +63,12 @@ jobs:
           path: build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 7
 
+  # Só no main ou manualmente (Actions → CI → Run workflow): as máquinas macOS
+  # do GitHub às vezes ficam sem vaga, e isso não deve travar os PRs.
   ios:
     name: Build iOS (sem assinatura)
     needs: check
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     timeout-minutes: 45
     steps:

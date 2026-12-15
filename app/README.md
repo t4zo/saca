@@ -72,7 +72,9 @@ O código precisa estar formatado com `dart format lib test integration_test` (l
 
 ## CI e manutenção
 
-- **CI** (`.github/workflows/ci.yml`): em cada PR roda formatação, `flutter analyze` e `flutter test`, e depois os builds Android (APK debug, disponível como artefato) e iOS (sem assinatura).
+- **CI** (`.github/workflows/ci.yml`):
+  - Em cada PR roda formatação, `flutter analyze`, `flutter test` e o build Android (APK debug, disponível como artefato).
+  - O build iOS (sem assinatura) roda só nos commits do `main` ou manualmente, em Actions → CI → "Run workflow", escolhendo o branch. As máquinas macOS do GitHub às vezes ficam sem vaga.
 - **Dependabot** (`.github/dependabot.yml`): abre PRs de atualização do pub, do Gradle e das Actions.
 - **Mudanças**: registre em [CHANGELOG.md](CHANGELOG.md), na seção "Não publicado".
 

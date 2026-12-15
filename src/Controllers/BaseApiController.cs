@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
+using SACA.Exceptions;
+using SACA.Extensions;
 
 namespace SACA.Controllers
 {
@@ -6,5 +8,7 @@ namespace SACA.Controllers
     [ApiController]
     public class BaseApiController : ControllerBase
     {
+        /// <summary>Id do usuário do token; sem ele, 401.</summary>
+        protected int CurrentUserId => User.GetId() ?? throw new UnauthorizedException();
     }
 }

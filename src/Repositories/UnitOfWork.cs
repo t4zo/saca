@@ -4,11 +4,11 @@ using SACA.Repositories.Interfaces;
 
 namespace SACA.Repositories
 {
-    public class UnityOfWork : IUnityOfWork
+    public class UnitOfWork : IUnitOfWork
     {
         private readonly ApplicationDbContext _context;
 
-        public UnityOfWork(ApplicationDbContext context)
+        public UnitOfWork(ApplicationDbContext context)
         {
             _context = context;
         }

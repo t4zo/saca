@@ -14,10 +14,10 @@ namespace SACA.Extensions
             services.AddSingleton<IAmazonS3>(serviceProvider =>
             {
                 var options = serviceProvider.GetRequiredService<IOptions<AWSOptions>>().Value;
-                var region = string.IsNullOrWhiteSpace(options.S3?.BucketRegion) ? "us-east-1" : options.S3.BucketRegion;
+                var region = string.IsNullOrWhiteSpace(options.S3.BucketRegion) ? "us-east-1" : options.S3.BucketRegion;
 
                 var config = new AmazonS3Config();
-                if (string.IsNullOrWhiteSpace(options.S3?.ServiceUrl))
+                if (string.IsNullOrWhiteSpace(options.S3.ServiceUrl))
                 {
                     // Antes só us-east-1 era reconhecida; qualquer outra região virava null
                     config.RegionEndpoint = RegionEndpoint.GetBySystemName(region);

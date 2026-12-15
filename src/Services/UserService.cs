@@ -1,123 +1,128 @@
-﻿using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
 using SACA.Constants;
 using SACA.Entities.Identity;
 using SACA.Entities.Requests;
 using SACA.Entities.Responses;
-using SACA.Extensions;
+using SACA.Exceptions;
 using SACA.Interfaces;
+using SACA.Repositories.Interfaces;
 using System.Security.Claims;
 
 namespace SACA.Services
 {
     public class UserService : IUserService
     {
-        private readonly MapperlyMapper _mapper;
-        private readonly SignInManager<ApplicationUser> _signInManager;
-        private readonly ITokenService _tokenService;
-        private readonly UserManager<ApplicationUser> _userManager;
+        private const string InvalidCredentials = "Usuário e/ou senha inválido(s)";
 
-        public UserService(UserManager<ApplicationUser> userManager, SignInManager<ApplicationUser> signInManager, ITokenService tokenService, MapperlyMapper mapper)
+        private readonly SignInManager<ApplicationUser> _signInManager;
+        private readonly UserManager<ApplicationUser> _userManager;
+        private readonly ITokenService _tokenService;
+        private readonly IUserRepository _userRepository;
+        private readonly ICategoryRepository _categoryRepository;
+        private readonly IS3Service _s3Service;
+        private readonly IUnitOfWork _uow;
+
+        public UserService(UserManager<ApplicationUser> userManager, SignInManager<ApplicationUser> signInManager, ITokenService tokenService,
+            IUserRepository userRepository, ICategoryRepository categoryRepository, IS3Service s3Service, IUnitOfWork uow)
         {
-            _tokenService = tokenService;
             _userManager = userManager;
             _signInManager = signInManager;
-            _mapper = mapper;
+            _tokenService = tokenService;
+            _userRepository = userRepository;
+            _categoryRepository = categoryRepository;
+            _s3Service = s3Service;
+            _uow = uow;
         }
 
-        public async Task<ApplicationUser> SignUpAsync(SignUpRequest signUpRequest)
+        public async Task<UserResponse> LogInAsync(string usernameOrEmail, string password, bool remember = false)
         {
-            var user = new ApplicationUser
-            {
-                UserName = signUpRequest.UserName,
-                Email = signUpRequest.Email
-            };
-
-            var result = await _userManager.CreateAsync(user, signUpRequest.Password);
-            if (!result.Succeeded)
-            {
-                throw new ArgumentException(result.Errors.First().Description);
-            }
-
-            return user;
-        }
-
-        // Todo cadastro recebe só a role User: roles vindas da requisição eram
-        // aceitas e permitiam que qualquer pessoa se cadastrasse como Superuser
-        public async Task<ApplicationUser> AssignDefaultRoleAsync(ApplicationUser user)
-        {
-            var result = await _userManager.AddToRoleAsync(user, AuthorizationConstants.Roles.User);
-            if (!result.Succeeded)
-            {
-                throw new ArgumentException(result.Errors.First().Description);
-            }
-
-            return user;
-        }
-
-        public async Task<UserResponse> LogInAsync(string username, string password, bool remember)
-        {
-            var user = await _userManager.FindByNameAsync(username) ?? await _userManager.FindByEmailAsync(username);
-            if (user is null)
-            { 
-                throw new ArgumentException("Usuário e/ou senha inválido(s)");
-            }
+            var user = await _userManager.FindByNameAsync(usernameOrEmail) ?? await _userManager.FindByEmailAsync(usernameOrEmail)
+                ?? throw new BadRequestException(InvalidCredentials);
 
             // CheckPasswordSignInAsync: confere a senha e conta as falhas para o
             // bloqueio (lockout), sem emitir o cookie do Identity, inútil numa API JWT
             var result = await _signInManager.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true);
             if (result.IsLockedOut)
             {
-                throw new ArgumentException("Conta bloqueada temporariamente por excesso de tentativas. Tente novamente mais tarde.");
+                throw new BadRequestException("Conta bloqueada temporariamente por excesso de tentativas. Tente novamente mais tarde.");
             }
 
             if (!result.Succeeded)
             {
-                throw new ArgumentException("Usuário e/ou senha inválido(s)");
+                throw new BadRequestException(InvalidCredentials);
             }
 
-            //var userClaims = await _userManager.GetClaimsAsync(user);
-            var roles = await _userManager.GetRolesAsync(user);
+            var roles = (await _userManager.GetRolesAsync(user)).ToList();
 
             var claimsIdentity = new ClaimsIdentity(new[]
             {
-                new Claim(ClaimTypes.Name, user.UserName),
+                new Claim(ClaimTypes.Name, user.UserName ?? string.Empty),
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(AuthorizationConstants.Remember, remember.ToString().ToLower())
+                new Claim(AuthorizationConstants.Remember, remember.ToString().ToLowerInvariant()),
             });
-
             claimsIdentity.AddClaims(roles.Select(role => new Claim(ClaimTypes.Role, role)));
 
-            var token = _tokenService.GenerateJWTToken(claimsIdentity);
-
-            var userResponse = _mapper.MapToUserResponse(user);
-
-            userResponse.Roles = roles;
-            userResponse.Token = token;
-
-            return userResponse;
+            return new UserResponse(user.Id, user.UserName, user.Email, roles, _tokenService.GenerateJWTToken(claimsIdentity));
         }
 
-        public async Task<string> GetUserNameAsync(int userId)
+        public async Task<UserResponse> SignUpAsync(SignUpRequest signUpRequest)
         {
-            var user = await _userManager.Users.FirstOrDefaultAsync(x => x.Id == userId);
-            return user.UserName;
+            // Uma transação só: uma falha no meio não deixa o usuário criado sem a
+            // role ou sem as categorias. Todo cadastro recebe só a role User (roles
+            // vindas da requisição permitiam virar Superuser)
+            await using (var transaction = await _uow.BeginTransactionAsync())
+            {
+                var user = new ApplicationUser { UserName = signUpRequest.UserName, Email = signUpRequest.Email };
+
+                EnsureSucceeded(await _userManager.CreateAsync(user, signUpRequest.Password));
+                EnsureSucceeded(await _userManager.AddToRoleAsync(user, AuthorizationConstants.Roles.User));
+
+                user.Categories = await _categoryRepository.GetCommonCategoriesAsync();
+                await _uow.SaveChangesAsync();
+
+                await transaction.CommitAsync();
+            }
+
+            return await LogInAsync(signUpRequest.Email, signUpRequest.Password);
         }
 
-        public async Task<IdentityResult> DeleteAsync(int userId)
+        public async Task<UserResponse> GetUserAsync(int userId)
         {
-            var user = await _userManager.Users.FirstOrDefaultAsync(x => x.Id == userId);
-            return await _userManager.DeleteAsync(user);
+            var user = await _userRepository.GetUserAsync(userId) ?? throw UserNotFound();
+            return await ToResponseAsync(user);
         }
 
-        public async Task<IdentityResult> DeleteAsync(ApplicationUser user)
+        public Task<List<UserResponse>> GetUsersAsync()
         {
-            return await _userManager.DeleteAsync(user);
+            return _userRepository.GetUsersAsync();
         }
 
-        public async Task<ICollection<string>> GetRolesAsync(ApplicationUser user)
+        // Banco primeiro (as imagens saem em cascata), arquivos do S3 depois: se o
+        // S3 falhar sobram arquivos órfãos, nunca um usuário sem as imagens dele
+        public async Task<UserResponse> RemoveAsync(int userId)
         {
-            return await _userManager.GetRolesAsync(user);
+            var user = await _userRepository.GetUserAsync(userId) ?? throw UserNotFound();
+            var response = await ToResponseAsync(user);
+
+            EnsureSucceeded(await _userManager.DeleteAsync(user));
+            await _s3Service.RemoveFolderAsync(user.Id.ToString());
+
+            return response;
         }
+
+        private async Task<UserResponse> ToResponseAsync(ApplicationUser user)
+        {
+            return new UserResponse(user.Id, user.UserName, user.Email, (await _userManager.GetRolesAsync(user)).ToList());
+        }
+
+        private static void EnsureSucceeded(IdentityResult result)
+        {
+            if (!result.Succeeded)
+            {
+                throw new BadRequestException(result.Errors.First().Description);
+            }
+        }
+
+        private static NotFoundException UserNotFound() => new("Usuário não encontrado");
     }
 }

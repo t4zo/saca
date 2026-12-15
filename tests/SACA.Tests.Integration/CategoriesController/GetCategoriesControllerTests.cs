@@ -1,6 +1,6 @@
 using FluentAssertions;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using SACA.Entities;
+using SACA.Entities.Responses;
 using SACA.Tests.Integration.AuthController;
 using SACA.Tests.Integration.UsersController;
 using System;
@@ -77,7 +77,7 @@ public class GetCategoriesControllerTests : IAsyncLifetime
         };
 
         var response = await _client.SendAsync(requestMessage);
-        var categoryResponse = await response.Content.ReadFromJsonAsync<Category>();
+        var categoryResponse = await response.Content.ReadFromJsonAsync<CategoryResponse>();
         
         await deleteUserAuthControllerTests.Should_DeleteUser_WhenUserExist(user);
 

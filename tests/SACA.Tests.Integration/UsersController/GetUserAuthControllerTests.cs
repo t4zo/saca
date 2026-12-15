@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using SACA.Entities.Identity;
 using SACA.Entities.Responses;
 using SACA.Tests.Integration.AuthController;
 using System.Collections.Generic;
@@ -73,7 +72,7 @@ public class GetUserAuthControllerTests : IAsyncLifetime
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(JwtBearerDefaults.AuthenticationScheme, signedIn.Token);
 
         // Act
-        var user = await _client.GetFromJsonAsync<ApplicationUser>($"v0/Users/{id}");
+        var user = await _client.GetFromJsonAsync<UserResponse>($"v0/Users/{id}");
 
         // Assert
         user.Id.Should().Be(id);

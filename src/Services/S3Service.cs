@@ -120,7 +120,7 @@ namespace SACA.Services
             : !string.IsNullOrWhiteSpace(_options.ServiceUrl) ? $"{_options.ServiceUrl.TrimEnd('/')}/{_options.BucketName}"
             : $"https://{_options.BucketName}.s3.amazonaws.com";
 
-        private string KeyFromUrl(string url)
+        private string? KeyFromUrl(string? url)
         {
             if (string.IsNullOrEmpty(url))
             {

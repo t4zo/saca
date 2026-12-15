@@ -87,7 +87,7 @@ namespace SACA.Services
         }
 
         // Desenha os pixels na orientação de exibição; null quando já estão nela
-        private static SKBitmap ApplyOrigin(SKBitmap source, SKEncodedOrigin origin)
+        private static SKBitmap? ApplyOrigin(SKBitmap source, SKEncodedOrigin origin)
         {
             if (origin == SKEncodedOrigin.TopLeft)
             {

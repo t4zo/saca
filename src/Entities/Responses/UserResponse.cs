@@ -1,11 +1,5 @@
-﻿namespace SACA.Entities.Responses
+namespace SACA.Entities.Responses
 {
-    public class UserResponse
-    {
-        public int Id { get; set; }
-        public string Username { get; set; }
-        public string Email { get; set; }
-        public ICollection<string> Roles { get; set; }
-        public string Token { get; set; }
-    }
+    /// <summary>Usuário como sai na API: nunca a entidade do Identity, que tem hash de senha.</summary>
+    public record UserResponse(int Id, string? Username, string? Email, IReadOnlyList<string> Roles, string? Token = null);
 }

@@ -1,11 +1,10 @@
 using FluentValidation;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using SACA;
-using SACA.Authorization;
 using SACA.Data;
+using SACA.Exceptions;
 using SACA.Extensions;
 using SACA.Interfaces;
 using SACA.Options;
@@ -26,14 +25,13 @@ builder.Services.AddDbContext<ApplicationDbContext>(options => options
     .UseNpgsql(connectionString)
     .UseSnakeCaseNamingConvention());
 
-builder.Services.AddSingleton<MapperlyMapper>();
-
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<IImageRepository, ImageRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
-builder.Services.AddScoped<IUnityOfWork, UnityOfWork>();
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IImageService, ImageService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddS3();
 builder.Services.AddScoped<IS3Service, S3Service>();
@@ -41,25 +39,23 @@ builder.Services.AddScoped<IS3Service, S3Service>();
 builder.Services.AddIdentityCoreConfiguration();
 builder.Services.AddDataProtection();
 
-builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
-builder.Services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
-
 builder.Services.AddCustomCors();
 
 // Chave HS256 com menos de 256 bits é recusada pelo Microsoft.IdentityModel atual:
 // falha já na inicialização, em vez de quebrar o login depois do deploy
 builder.Services.AddOptions<AppOptions>().Bind(builder.Configuration.GetSection(nameof(AppOptions)))
-    .Validate(options => options.Token?.SecurityKey is { Length: >= 32 },
+    .Validate(options => options.Token.SecurityKey is { Length: >= 32 },
         "AppOptions:Token:SecurityKey precisa ter ao menos 32 caracteres (256 bits) para assinar tokens HS256")
     .ValidateOnStart();
 builder.Services.AddOptions<AWSOptions>().Bind(builder.Configuration.GetSection(nameof(AWSOptions)));
-builder.Services.AddOptions<CloudinaryOptions>().Bind(builder.Configuration.GetSection(nameof(CloudinaryOptions)));
 
 builder.Services.AddJwtSecurity();
 
 // ProblemDetails nativo: erros inesperados viram 500 genérico, sem o detalhe da
-// exceção; falhas do S3 viram 502 (StorageExceptionHandler)
+// exceção; erros de regra de negócio viram 400/401/404 com a mensagem
+// (AppExceptionHandler) e falhas do S3 viram 502 (StorageExceptionHandler)
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<AppExceptionHandler>();
 builder.Services.AddExceptionHandler<StorageExceptionHandler>();
 
 builder.Services.AddHealthChecks()

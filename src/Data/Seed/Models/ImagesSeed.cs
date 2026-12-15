@@ -1,4 +1,4 @@
-﻿using SACA.Entities;
+using SACA.Entities;
 using Microsoft.EntityFrameworkCore;
 using SACA.Interfaces;
 using System.Reflection;
@@ -10,13 +10,10 @@ namespace SACA.Data.Seed.Models
     public class ImagesSeed : EntitySeed<Image>
     {
         private readonly IS3Service _s3Service;
-        private readonly MapperlyMapper _mapper;
 
-        public ImagesSeed(ApplicationDbContext context, IS3Service s3Service, MapperlyMapper mapper) : base(context,
-            "SACA.Data.Seed.Json.01Images.json")
+        public ImagesSeed(ApplicationDbContext context, IS3Service s3Service) : base(context, "SACA.Data.Seed.Json.01Images.json")
         {
             _s3Service = s3Service;
-            _mapper = mapper;
         }
 
         public override async Task LoadAsync()
@@ -27,11 +24,12 @@ namespace SACA.Data.Seed.Models
             {
                 var assembly = Assembly.GetExecutingAssembly();
 
-                await using var stream = assembly.GetManifestResourceStream(RessourceName);
+                await using var stream = assembly.GetManifestResourceStream(RessourceName)
+                    ?? throw new InvalidOperationException($"Recurso {RessourceName} não encontrado");
                 using var reader = new StreamReader(stream, Encoding.UTF8);
 
                 var json = await reader.ReadToEndAsync();
-                var images = JsonSerializer.Deserialize<List<Image>>(json);
+                var images = JsonSerializer.Deserialize<List<Image>>(json) ?? new List<Image>();
 
                 var userIds = (await _context.Users.Select(u => u.Id).ToListAsync()).ToHashSet();
 

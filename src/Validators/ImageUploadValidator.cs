@@ -13,7 +13,7 @@ public static class ImageUploadValidator
 {
     public const long MaxFileSizeBytes = 10 * 1024 * 1024;
 
-    public static async Task<(DetectedImageFormat Format, string Error)> ValidateAsync(IFormFile file)
+    public static async Task<(DetectedImageFormat? Format, string? Error)> ValidateAsync(IFormFile? file)
     {
         if (file is null || file.Length == 0)
         {
@@ -45,7 +45,7 @@ public static class ImageUploadValidator
     private static readonly byte[] Riff = System.Text.Encoding.ASCII.GetBytes("RIFF");
     private static readonly byte[] Webp = System.Text.Encoding.ASCII.GetBytes("WEBP");
 
-    private static DetectedImageFormat Detect(ReadOnlySpan<byte> header)
+    private static DetectedImageFormat? Detect(ReadOnlySpan<byte> header)
     {
         if (header.StartsWith(new byte[] { 0xFF, 0xD8, 0xFF }))
         {

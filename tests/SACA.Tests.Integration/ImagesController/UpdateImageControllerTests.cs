@@ -56,9 +56,6 @@ public class UpdateImageControllerTests : IAsyncLifetime
         
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(JwtBearerDefaults.AuthenticationScheme, user.Token);
         _client.DefaultRequestHeaders.TryAddWithoutValidation("categoryId", "1");
-        // _client.DefaultRequestHeaders.TryAddWithoutValidation("resizeWidth", "110");
-        // _client.DefaultRequestHeaders.TryAddWithoutValidation("resizeHeight", "150");
-        // _client.DefaultRequestHeaders.TryAddWithoutValidation("compress", "false");
         
         var response = await _client.PutAsync($"v0/Images/{imageId}", formData);
         var updatedImageResponse = await response.Content.ReadFromJsonAsync<ImageResponse>();

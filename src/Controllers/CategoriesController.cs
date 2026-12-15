@@ -1,9 +1,8 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using SACA.Entities;
+using SACA.Entities.Responses;
+using SACA.Exceptions;
 using SACA.Extensions;
-using SACA.Interfaces;
 using SACA.Repositories.Interfaces;
 
 namespace SACA.Controllers
@@ -17,38 +16,22 @@ namespace SACA.Controllers
             _categoryRepository = categoryRepository;
         }
 
+        // Visitantes veem só as categorias comuns com as imagens compartilhadas
         [AllowAnonymous]
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Category>>> GetAll()
+        public async Task<ActionResult<List<CategoryResponse>>> GetAll()
         {
             var userId = User.GetId();
-            
-            if (!userId.HasValue || User.Identity is null || !User.Identity.IsAuthenticated)
-            {
-                return await _categoryRepository.GetCommonCategoriesWithSharedImagesAsync();
-            }
-            
-            var categories = await _categoryRepository.GetUserCategoriesAsync(_categoryRepository.GetCategoryQuery(), userId.Value);
 
-            return categories;
+            return userId.HasValue
+                ? await _categoryRepository.GetUserCategoriesAsync(userId.Value)
+                : await _categoryRepository.GetCommonCategoriesWithSharedImagesAsync();
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<Category>> Get(int id)
+        public async Task<ActionResult<CategoryResponse>> Get(int id)
         {
-            var userId = User.GetId();
-            if (!userId.HasValue)
-            {
-                return Unauthorized();
-            }
-
-            var category = await _categoryRepository.GetUserCategoryAsync(userId.Value, id);
-            if (category is null)
-            {
-                return NotFound();
-            }
-
-            return category;
+            return await _categoryRepository.GetUserCategoryAsync(CurrentUserId, id) ?? throw new NotFoundException("Categoria não encontrada");
         }
     }
 }

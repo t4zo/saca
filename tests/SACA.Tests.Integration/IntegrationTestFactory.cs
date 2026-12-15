@@ -106,7 +106,7 @@ public class IntegrationTestFactory : WebApplicationFactory<Program>, IAsyncLife
         var s3Service = ServiceProvider.GetRequiredService<IS3Service>();
         
         new CategoriesSeed(Context).LoadAsync().GetAwaiter().GetResult();
-        new ImagesSeed(Context, s3Service, new MapperlyMapper()).LoadAsync().GetAwaiter().GetResult();
+        new ImagesSeed(Context, s3Service).LoadAsync().GetAwaiter().GetResult();
     }
 
     public async Task InitializeAsync()

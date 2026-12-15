@@ -1,9 +1,9 @@
-﻿namespace SACA.Entities.Requests
+namespace SACA.Entities.Requests
 {
-    public class SignInRequest
+    public record SignInRequest
     {
-        public string Email { get; set; }
-        public string Password { get; set; }
-        public bool Remember { get; set; }
+        public string Email { get; init; } = string.Empty;
+        public string Password { get; init; } = string.Empty;
+        public bool Remember { get; init; }
     }
 }

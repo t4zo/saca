@@ -2,7 +2,7 @@ using Amazon.Runtime;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
-namespace SACA.Extensions
+namespace SACA.Exceptions
 {
     /// <summary>
     /// Falha ao gravar no S3 vira 502, sem salvar a imagem no banco. Antes o erro

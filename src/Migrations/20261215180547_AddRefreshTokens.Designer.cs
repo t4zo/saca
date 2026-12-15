@@ -12,7 +12,7 @@ using SACA.Data;
 namespace SACA.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261215175956_AddRefreshTokens")]
+    [Migration("20261215180547_AddRefreshTokens")]
     partial class AddRefreshTokens
     {
         /// <inheritdoc />
@@ -333,7 +333,7 @@ namespace SACA.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("name");
 
-                    b.Property<string>("Url")
+                    b.Property<string>("StorageKey")
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)")

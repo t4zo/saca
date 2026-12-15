@@ -10,17 +10,17 @@ namespace SACA.Services
 {
     public class S3Service : IS3Service
     {
-        private const string LegacyUrlMarker = ".s3.amazonaws.com/";
-
         private readonly ILogger<S3Service> _logger;
         private readonly IAmazonS3 _s3;
+        private readonly IImageUrlResolver _urlResolver;
         private readonly S3Options _options;
         private readonly string _prefix;
 
-        public S3Service(ILogger<S3Service> logger, IAmazonS3 s3, IOptions<AWSOptions> awsOptions)
+        public S3Service(ILogger<S3Service> logger, IAmazonS3 s3, IImageUrlResolver urlResolver, IOptions<AWSOptions> awsOptions)
         {
             _logger = logger;
             _s3 = s3;
+            _urlResolver = urlResolver;
             _options = awsOptions.Value.S3;
             // Fora de produção tudo fica em dev/, inclusive o que é listado e apagado.
             // Mesma regra de antes (variável definida como "Production"), para que os
@@ -45,12 +45,12 @@ namespace SACA.Services
                 new DetectedImageFormat("image/png", "png"), keyName);
         }
 
-        public async Task RemoveFileAsync(string url)
+        public async Task RemoveFileAsync(string storedValue)
         {
-            var key = KeyFromUrl(url);
+            var key = _urlResolver.ToKey(storedValue);
             if (key is null)
             {
-                _logger.LogWarning("URL {Url} não pertence ao bucket; nada a remover", url);
+                _logger.LogWarning("{Url} não pertence ao bucket; nada a remover", storedValue);
                 return;
             }
 
@@ -112,29 +112,7 @@ namespace SACA.Services
 
             await _s3.PutObjectAsync(request);
 
-            return $"{PublicBaseUrl}/{key}";
-        }
-
-        private string PublicBaseUrl =>
-            !string.IsNullOrWhiteSpace(_options.PublicUrl) ? _options.PublicUrl.TrimEnd('/')
-            : !string.IsNullOrWhiteSpace(_options.ServiceUrl) ? $"{_options.ServiceUrl.TrimEnd('/')}/{_options.BucketName}"
-            : $"https://{_options.BucketName}.s3.amazonaws.com";
-
-        private string? KeyFromUrl(string? url)
-        {
-            if (string.IsNullOrEmpty(url))
-            {
-                return null;
-            }
-
-            if (url.StartsWith(PublicBaseUrl + "/", StringComparison.Ordinal))
-            {
-                return url[(PublicBaseUrl.Length + 1)..];
-            }
-
-            // URLs gravadas antes, sempre no formato virtual-hosted da AWS
-            var index = url.IndexOf(LegacyUrlMarker, StringComparison.Ordinal);
-            return index >= 0 ? url[(index + LegacyUrlMarker.Length)..] : null;
+            return key;
         }
     }
 }

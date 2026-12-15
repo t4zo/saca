@@ -33,6 +33,7 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IImageService, ImageService>();
+builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddS3();
@@ -49,7 +50,11 @@ builder.Services.AddOptions<AppOptions>().Bind(builder.Configuration.GetSection(
     .Validate(options => options.Token.SecurityKey is { Length: >= 32 },
         "AppOptions:Token:SecurityKey precisa ter ao menos 32 caracteres (256 bits) para assinar tokens HS256")
     .ValidateOnStart();
-builder.Services.AddOptions<AWSOptions>().Bind(builder.Configuration.GetSection(nameof(AWSOptions)));
+// Assinatura SigV4: uma URL pré-assinada vale no máximo 7 dias
+builder.Services.AddOptions<AWSOptions>().Bind(builder.Configuration.GetSection(nameof(AWSOptions)))
+    .Validate(options => options.S3.PresignedUrlMinutes is >= 0 and <= 7 * 24 * 60,
+        "AWSOptions:S3:PresignedUrlMinutes precisa estar entre 0 e 10080 (7 dias)")
+    .ValidateOnStart();
 
 builder.Services.AddJwtSecurity();
 

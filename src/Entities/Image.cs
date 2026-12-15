@@ -20,6 +20,11 @@ namespace SACA.Entities
         public ApplicationUser? User { get; set; }
 
         public string Name { get; set; } = string.Empty;
-        public string Url { get; set; } = string.Empty;
+        /// <summary>
+        /// Chave do objeto no S3. Imagens gravadas antes desta versão guardam a URL
+        /// absoluta; as duas formas são entendidas (IImageUrlResolver). A coluna
+        /// continua se chamando url.
+        /// </summary>
+        public string StorageKey { get; set; } = string.Empty;
     }
 }

@@ -2,7 +2,9 @@ using Amazon;
 using Amazon.Runtime;
 using Amazon.S3;
 using Microsoft.Extensions.Options;
+using SACA.Interfaces;
 using SACA.Options;
+using SACA.Services;
 
 namespace SACA.Extensions
 {
@@ -31,6 +33,8 @@ namespace SACA.Extensions
 
                 return new AmazonS3Client(new BasicAWSCredentials(options.AwsAccessKeyId, options.AwsSecretAccessKey), config);
             });
+
+            services.AddSingleton<IImageUrlResolver, ImageUrlResolver>();
 
             return services;
         }

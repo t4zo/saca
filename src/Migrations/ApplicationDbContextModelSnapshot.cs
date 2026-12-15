@@ -330,7 +330,7 @@ namespace SACA.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("name");
 
-                    b.Property<string>("Url")
+                    b.Property<string>("StorageKey")
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)")

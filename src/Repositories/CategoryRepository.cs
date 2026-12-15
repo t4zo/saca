@@ -37,7 +37,7 @@ namespace SACA.Repositories
                 .Select(c => new CategoryResponse(c.Id, c.Name, c.Images
                     .Where(i => i.UserId == null)
                     .OrderBy(i => i.Id)
-                    .Select(i => new ImageResponse(i.Id, i.CategoryId, i.UserId, i.Name, i.Url))
+                    .Select(i => new ImageResponse(i.Id, i.CategoryId, i.UserId, i.Name, i.StorageKey))
                     .ToList()))
                 .ToListAsync();
         }
@@ -63,7 +63,7 @@ namespace SACA.Repositories
                 .Select(c => new CategoryResponse(c.Id, c.Name, c.Images
                     .Where(i => i.UserId == null || i.UserId == userId)
                     .OrderBy(i => i.Id)
-                    .Select(i => new ImageResponse(i.Id, i.CategoryId, i.UserId, i.Name, i.Url))
+                    .Select(i => new ImageResponse(i.Id, i.CategoryId, i.UserId, i.Name, i.StorageKey))
                     .ToList()));
         }
     }

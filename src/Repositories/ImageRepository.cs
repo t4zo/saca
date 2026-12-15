@@ -30,7 +30,7 @@ namespace SACA.Repositories
             return await _context.Images
                 .Where(i => i.UserId == userId)
                 .OrderBy(i => i.Id)
-                .Select(i => new ImageResponse(i.Id, i.CategoryId, i.UserId, i.Name, i.Url))
+                .Select(i => new ImageResponse(i.Id, i.CategoryId, i.UserId, i.Name, i.StorageKey))
                 .ToListAsync();
         }
 
@@ -38,7 +38,7 @@ namespace SACA.Repositories
         {
             return await _context.Images
                 .Where(i => i.UserId == userId && i.Id == imageId)
-                .Select(i => new ImageResponse(i.Id, i.CategoryId, i.UserId, i.Name, i.Url))
+                .Select(i => new ImageResponse(i.Id, i.CategoryId, i.UserId, i.Name, i.StorageKey))
                 .FirstOrDefaultAsync();
         }
 

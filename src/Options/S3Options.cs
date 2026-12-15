@@ -17,5 +17,13 @@ namespace SACA.Options
         /// localhost). Vazio: derivado de <see cref="ServiceUrl"/> ou da AWS.
         /// </summary>
         public string? PublicUrl { get; set; }
+
+        /// <summary>
+        /// Maior que zero: as imagens saem como URLs pré-assinadas, válidas por
+        /// esse número de minutos (máximo 7 dias), e o bucket pode ser privado.
+        /// Nesse modo o endereço é o do S3, e <see cref="PublicUrl"/> não é usado.
+        /// Zero (padrão): URLs públicas.
+        /// </summary>
+        public int PresignedUrlMinutes { get; set; }
     }
 }

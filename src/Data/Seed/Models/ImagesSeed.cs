@@ -29,7 +29,7 @@ namespace SACA.Data.Seed.Models
                 using var reader = new StreamReader(stream, Encoding.UTF8);
 
                 var json = await reader.ReadToEndAsync();
-                var images = JsonSerializer.Deserialize<List<Image>>(json) ?? new List<Image>();
+                var images = JsonSerializer.Deserialize<List<SeedImage>>(json) ?? new List<SeedImage>();
 
                 var userIds = (await _context.Users.Select(u => u.Id).ToListAsync()).ToHashSet();
 
@@ -44,13 +44,20 @@ namespace SACA.Data.Seed.Models
 
                     // O JSON traz cada imagem em base64 (PNG) no campo Url; o placekitten,
                     // usado antes como alternativa, saiu do ar
-                    image.Url = await _s3Service.UploadCommonSeedFileAsync(image.Url, image.Name);
-
-                    await dbSet.AddAsync(image);
+                    await dbSet.AddAsync(new Image
+                    {
+                        Id = image.Id,
+                        Name = image.Name,
+                        CategoryId = image.CategoryId,
+                        UserId = image.UserId,
+                        StorageKey = await _s3Service.UploadCommonSeedFileAsync(image.Url, image.Name),
+                    });
                 }
 
                 await _context.SaveChangesAsync();
             }
         }
+
+        private sealed record SeedImage(int Id, string Name, int CategoryId, int? UserId, string Url);
     }
 }

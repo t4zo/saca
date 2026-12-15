@@ -21,25 +21,29 @@ namespace SACA.Services
         private readonly IImageRepository _imageRepository;
         private readonly IUserRepository _userRepository;
         private readonly IUnitOfWork _uow;
+        private readonly IImageUrlResolver _urlResolver;
 
         public ImageService(IS3Service s3Service, ICategoryRepository categoryRepository, IImageRepository imageRepository,
-            IUserRepository userRepository, IUnitOfWork uow)
+            IUserRepository userRepository, IUnitOfWork uow, IImageUrlResolver urlResolver)
         {
             _s3Service = s3Service;
             _categoryRepository = categoryRepository;
             _imageRepository = imageRepository;
             _userRepository = userRepository;
             _uow = uow;
+            _urlResolver = urlResolver;
         }
 
-        public Task<List<ImageResponse>> GetUserImagesAsync(int userId)
+        public async Task<List<ImageResponse>> GetUserImagesAsync(int userId)
         {
-            return _imageRepository.GetUserImagesAsync(userId);
+            var images = await _imageRepository.GetUserImagesAsync(userId);
+            return images.Select(image => image.WithResolvedUrl(_urlResolver)).ToList();
         }
 
         public async Task<ImageResponse> GetUserImageAsync(int userId, int imageId)
         {
-            return await _imageRepository.GetUserImageAsync(userId, imageId) ?? throw ImageNotFound();
+            var image = await _imageRepository.GetUserImageAsync(userId, imageId) ?? throw ImageNotFound();
+            return image.WithResolvedUrl(_urlResolver);
         }
 
         public async Task<ImageResponse> CreateUserImageAsync(int userId, ImageUploadRequest upload)
@@ -54,7 +58,7 @@ namespace SACA.Services
                 UserId = userId,
                 CategoryId = category.Id,
                 Name = ImageName(file),
-                Url = await _s3Service.UploadUserFileAsync(processed.Content, userId.ToString(), processed.Format, file.FileName),
+                StorageKey = await _s3Service.UploadUserFileAsync(processed.Content, userId.ToString(), processed.Format, file.FileName),
             };
 
             if (user.Categories.All(x => x.Id != category.Id))
@@ -63,9 +67,9 @@ namespace SACA.Services
             }
 
             await _imageRepository.AddAsync(image);
-            await SaveOrDiscardUploadAsync(image.Url);
+            await SaveOrDiscardUploadAsync(image.StorageKey);
 
-            return ImageResponse.From(image);
+            return ImageResponse.From(image).WithResolvedUrl(_urlResolver);
         }
 
         public async Task<ImageResponse> CreateSharedImageAsync(ImageUploadRequest upload)
@@ -77,13 +81,13 @@ namespace SACA.Services
             {
                 CategoryId = category.Id,
                 Name = ImageName(file),
-                Url = await _s3Service.UploadCommonFileAsync(processed.Content, processed.Format, file.FileName),
+                StorageKey = await _s3Service.UploadCommonFileAsync(processed.Content, processed.Format, file.FileName),
             };
 
             await _imageRepository.AddAsync(image);
-            await SaveOrDiscardUploadAsync(image.Url);
+            await SaveOrDiscardUploadAsync(image.StorageKey);
 
-            return ImageResponse.From(image);
+            return ImageResponse.From(image).WithResolvedUrl(_urlResolver);
         }
 
         public async Task<ImageResponse> UpdateUserImageAsync(int userId, int imageId, ImageUploadRequest upload)
@@ -92,14 +96,14 @@ namespace SACA.Services
             var image = await _imageRepository.GetAsync(userId, imageId) ?? throw ImageNotFound();
             var (file, processed) = await PrepareAsync(upload);
 
-            var oldUrl = image.Url;
+            var oldStorageKey = image.StorageKey;
             image.Name = ImageName(file);
-            image.Url = await _s3Service.UploadUserFileAsync(processed.Content, userId.ToString(), processed.Format, file.FileName);
+            image.StorageKey = await _s3Service.UploadUserFileAsync(processed.Content, userId.ToString(), processed.Format, file.FileName);
 
-            await SaveOrDiscardUploadAsync(image.Url);
-            await _s3Service.RemoveFileAsync(oldUrl);
+            await SaveOrDiscardUploadAsync(image.StorageKey);
+            await _s3Service.RemoveFileAsync(oldStorageKey);
 
-            return ImageResponse.From(image);
+            return ImageResponse.From(image).WithResolvedUrl(_urlResolver);
         }
 
         public async Task<ImageResponse> RemoveUserImageAsync(int userId, int imageId)
@@ -116,9 +120,9 @@ namespace SACA.Services
         {
             _imageRepository.Remove(image);
             await _uow.SaveChangesAsync();
-            await _s3Service.RemoveFileAsync(image.Url);
+            await _s3Service.RemoveFileAsync(image.StorageKey);
 
-            return ImageResponse.From(image);
+            return ImageResponse.From(image).WithResolvedUrl(_urlResolver);
         }
 
         private async Task<Category> GetCategoryAsync(int categoryId)
@@ -149,7 +153,7 @@ namespace SACA.Services
         }
 
         // Se o banco falhar depois do upload, o arquivo recém-enviado é apagado
-        private async Task SaveOrDiscardUploadAsync(string uploadedUrl)
+        private async Task SaveOrDiscardUploadAsync(string uploadedKey)
         {
             try
             {
@@ -157,7 +161,7 @@ namespace SACA.Services
             }
             catch
             {
-                await _s3Service.RemoveFileAsync(uploadedUrl);
+                await _s3Service.RemoveFileAsync(uploadedKey);
                 throw;
             }
         }

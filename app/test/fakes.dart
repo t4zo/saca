@@ -1,0 +1,119 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/misc.dart';
+import 'package:saca/core/app_exception.dart';
+import 'package:saca/data/models/category.dart';
+import 'package:saca/data/models/image_item.dart';
+import 'package:saca/data/models/user.dart';
+import 'package:saca/data/repositories/auth_repository.dart';
+import 'package:saca/data/repositories/category_repository.dart';
+import 'package:saca/data/repositories/image_repository.dart';
+import 'package:saca/providers.dart';
+import 'package:saca/services/session_storage.dart';
+
+const correctPassword = 'senha 123 ';
+
+class FakeSessionStorage extends SessionStorage {
+  String? value;
+
+  @override
+  Future<String?> readAsync() async => value;
+
+  @override
+  Future<void> writeAsync(String value) async => this.value = value;
+
+  @override
+  Future<void> deleteAsync() async => value = null;
+}
+
+class FakeAuthRepository extends AuthRepository {
+  String token;
+  bool failRemoval = false;
+  int signInCalls = 0;
+  int signUpCalls = 0;
+  int removeCalls = 0;
+
+  FakeAuthRepository({this.token = 'token-sem-exp'}) : super(Dio());
+
+  User get user => User(id: 1, username: 'ana', email: 'ana@exemplo.com', roles: const ['User'], token: token);
+
+  @override
+  Future<User> signIn({required String email, required String password}) async {
+    signInCalls++;
+    if (password != correctPassword) throw const AppException('Senha incorreta');
+    return user;
+  }
+
+  @override
+  Future<void> signUp({required String username, required String email, required String password, required String confirmPassword}) async {
+    signUpCalls++;
+  }
+
+  @override
+  Future<void> removeAccount() async {
+    removeCalls++;
+    if (failRemoval) throw const AppException('Falha ao remover');
+  }
+}
+
+class FakeCategoryRepository extends CategoryRepository {
+  int calls = 0;
+  bool fail = false;
+  List<Category> categories = [
+    const Category(
+      id: 1,
+      name: 'Pessoal',
+      images: [ImageItem(id: 1, categoryId: 1, userId: 1, name: 'água', url: 'https://imagens.teste/agua.png')],
+    ),
+  ];
+
+  FakeCategoryRepository() : super(Dio());
+
+  @override
+  Future<List<Category>> getAll() async {
+    calls++;
+    if (fail) throw const AppException('Sem conexão com o servidor.');
+    return categories;
+  }
+}
+
+class FakeImageRepository extends ImageRepository {
+  final List<String> calls = [];
+
+  FakeImageRepository() : super(Dio());
+
+  @override
+  Future<ImageItem> create({required int categoryId, required String name, required File file}) async {
+    calls.add('create:$categoryId:$name');
+    return ImageItem(id: 2, categoryId: categoryId, userId: 1, name: name, url: 'https://imagens.teste/2.png');
+  }
+
+  @override
+  Future<void> remove(int id) async => calls.add('remove:$id');
+}
+
+class Fakes {
+  final storage = FakeSessionStorage();
+  final auth = FakeAuthRepository();
+  final categories = FakeCategoryRepository();
+  final images = FakeImageRepository();
+
+  List<Override> get overrides => [
+    sessionStorageProvider.overrideWithValue(storage),
+    authRepositoryProvider.overrideWithValue(auth),
+    categoryRepositoryProvider.overrideWithValue(categories),
+    imageRepositoryProvider.overrideWithValue(images),
+  ];
+
+  /// Simula uma sessão salva por uma execução anterior do app.
+  void storeSession({DateTime? expiryDate}) {
+    storage.value = jsonEncode({'user': auth.user.toJson(), 'expiryDate': (expiryDate ?? DateTime.now().add(const Duration(hours: 1))).toIso8601String()});
+  }
+}
+
+String jwtWithExp(DateTime exp) {
+  String part(Map<String, dynamic> json) => base64Url.encode(utf8.encode(jsonEncode(json))).replaceAll('=', '');
+  return '${part({'alg': 'HS256'})}.${part({'exp': exp.millisecondsSinceEpoch ~/ 1000})}.assinatura';
+}

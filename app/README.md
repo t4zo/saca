@@ -49,6 +49,22 @@ A liberação de HTTP fica em `android/app/src/debug/AndroidManifest.xml` e em `
 flutter test
 ```
 
+## Estrutura
+
+```
+lib/
+  main.dart               ponto de entrada
+  providers.dart          injeção de dependências (Riverpod)
+  config/                 variáveis de ambiente (API_URL)
+  core/                   cliente HTTP único (token, 401 → logout) e erros (AppException)
+  data/models/            modelos imutáveis (User, Category, ImageItem)
+  data/repositories/      acesso à API
+  services/               armazenamento seguro da sessão e fala (TTS)
+  state/                  estado do app: sessão (AuthNotifier) e prancha (BoardNotifier)
+  ui/                     telas: abas "Prancha" e "Conta", formulários e componentes
+test/                     testes (fakes.dart tem os dublês dos repositórios)
+```
+
 ## Plano de melhorias
 
 Veja [docs/PLANO_DE_MELHORIAS.md](docs/PLANO_DE_MELHORIAS.md).

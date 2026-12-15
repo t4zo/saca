@@ -1,0 +1,66 @@
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:http_parser/http_parser.dart';
+import 'package:saca/core/api_client.dart';
+import 'package:saca/data/models/image_item.dart';
+
+class ImageRepository {
+  /// Tamanho em que o servidor guarda as imagens.
+  static const _resize = {'resizeWidth': 110, 'resizeHeight': 150, 'compress': false};
+
+  final Dio _dio;
+
+  ImageRepository(this._dio);
+
+  Future<ImageItem> create({required int categoryId, required String name, required File file}) async {
+    final formData = FormData.fromMap({'file': await _toMultipartFile(name, file), 'categoryId': categoryId, ..._resize});
+
+    return sendRequest(
+      () => _dio.post('/images', data: formData),
+      (data) => ImageItem.fromJson(data as Map<String, dynamic>),
+      fallback: 'Não foi possível salvar a imagem.',
+    );
+  }
+
+  Future<ImageItem> update({required int id, required String name, required File file}) async {
+    final formData = FormData.fromMap({'file': await _toMultipartFile(name, file), ..._resize});
+
+    return sendRequest(
+      () => _dio.put('/images/$id', data: formData),
+      (data) => ImageItem.fromJson(data as Map<String, dynamic>),
+      fallback: 'Não foi possível atualizar a imagem.',
+    );
+  }
+
+  Future<void> remove(int id) {
+    return sendRequest(() => _dio.delete('/images/$id'), (_) {}, fallback: 'Não foi possível remover a imagem.');
+  }
+
+  /// Monta o arquivo do upload com o tipo MIME correto (ex.: `image/jpeg`).
+  /// O `Content-Type` multipart (com o boundary) é definido pelo próprio Dio.
+  static Future<MultipartFile> _toMultipartFile(String name, File file) async {
+    final ext = file.path.split('.').last.toLowerCase();
+    return MultipartFile.fromBytes(await file.readAsBytes(), filename: '$name.$ext', contentType: MediaType('image', imageSubtypeFor(ext)));
+  }
+
+  static String imageSubtypeFor(String extension) {
+    switch (extension.toLowerCase()) {
+      case 'jpg':
+      case 'jpeg':
+        return 'jpeg';
+      case 'png':
+        return 'png';
+      case 'gif':
+        return 'gif';
+      case 'webp':
+        return 'webp';
+      case 'heic':
+        return 'heic';
+      case 'heif':
+        return 'heif';
+      default:
+        return 'jpeg';
+    }
+  }
+}

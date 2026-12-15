@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:saca/environment.dart';
+import 'package:saca/config/environment.dart';
 
 void main() {
   test('desenvolvimento aceita http e https', () {

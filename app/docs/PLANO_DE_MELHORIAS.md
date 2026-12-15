@@ -74,6 +74,11 @@ Faça isso **antes** de qualquer atualização grande, em PRs pequenos.
 
 ## 3. Fase 1 — Atualização da plataforma (toolchain e dependências)
 
+> **Status (15/12/2026):** implementada. Android e iOS foram regenerados a partir do template do Flutter 3.50 e as dependências foram atualizadas. O APK de debug e o de release compilam (`targetSdk 36`; HTTP liberado só no debug). Pendências:
+> - O iOS **não foi compilado** (não há Xcode neste ambiente). O bundle id do iOS passou a ser `xyz.saca`, igual ao Android. O antigo, `com.example.saca`, não é aceito pela App Store.
+> - O iOS passou a usar Swift Package Manager, e o `Podfile` foi removido. Se algum plugin não suportar SPM, o Flutter recria o `Podfile` sozinho.
+> - Ficaram para depois: R8/minify, `flutter_native_splash` e corrigir a regressão de versão (Fase 3).
+
 ### 3.1 Dependências: versão travada no lock → versão mais recente no pub.dev (15/12/2026)
 
 | Pacote | Lock | Mais recente | Observação |
@@ -118,6 +123,10 @@ Faça isso **antes** de qualquer atualização grande, em PRs pequenos.
 ---
 
 ## 4. Fase 2 — Arquitetura e qualidade de código
+
+> **Status (15/12/2026):** implementada, exceto a 4.7. `lib/` foi reorganizado em `core/`, `data/`, `state/` e `ui/`, com um cliente HTTP único (token e logout no 401), `AppException`, `AsyncNotifier` do Riverpod 3 (sem `legacy`), modelos imutáveis, abas "Prancha" e "Conta", tema Material 3 com modo escuro e código morto removido. São 33 testes, e o `flutter analyze` não aponta nenhum problema.
+> - A **4.7** depende da API: a regra "editável = categoria Pessoal (id 1)" agora fica num só lugar (`ImageItem.isEditable`).
+> - O `go_router` não foi adotado: com duas abas, um `IndexedStack` resolve.
 
 ### 4.1 Camada HTTP
 

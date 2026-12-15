@@ -1,29 +1,33 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart';
-import 'package:saca/services/session.storage.dart';
-import 'package:saca/services/tts.service.dart';
-import 'package:saca/view-models/category.viewmodel.dart';
+import 'package:saca/config/environment.dart';
+import 'package:saca/core/api_client.dart';
+import 'package:saca/data/repositories/auth_repository.dart';
+import 'package:saca/data/repositories/category_repository.dart';
+import 'package:saca/data/repositories/image_repository.dart';
+import 'package:saca/services/session_storage.dart';
+import 'package:saca/services/tts_service.dart';
+import 'package:saca/state/auth_notifier.dart';
 
-import 'repositories/category.repository.dart';
-import 'repositories/image.repository.dart';
-import 'repositories/user.repository.dart';
-import 'notifiers/category.notifier.dart';
-import 'notifiers/session.notifier.dart';
-import 'notifiers/user.notifier.dart';
+export 'package:saca/state/auth_notifier.dart' show authProvider;
+export 'package:saca/state/board_notifier.dart' show boardProvider;
 
-final userProvider = StateNotifierProvider<UserStateNotifier, UserState>((ref) => UserStateNotifier(UserRepository()));
+final apiBaseUrlProvider = Provider<String>((ref) => Environment.apiUrl);
 
-final sessionProvider = StateNotifierProvider<SessionStore, SessionState>((ref) => SessionStore(ref.read(userProvider.notifier), UserRepository(), ref.read(sessionStorageProvider)));
+/// O único cliente HTTP do app. O token vem da sessão atual, e um 401 numa
+/// requisição autenticada encerra a sessão.
+final dioProvider = Provider<Dio>((ref) {
+  final dio = createApiClient(
+    baseUrl: ref.watch(apiBaseUrlProvider),
+    authInterceptor: AuthInterceptor(readToken: () => ref.read(authProvider).value?.token, onUnauthorized: () => ref.read(authProvider.notifier).signOut()),
+  );
+  ref.onDispose(dio.close);
+  return dio;
+});
+
+final authRepositoryProvider = Provider((ref) => AuthRepository(ref.watch(dioProvider)));
+final categoryRepositoryProvider = Provider((ref) => CategoryRepository(ref.watch(dioProvider)));
+final imageRepositoryProvider = Provider((ref) => ImageRepository(ref.watch(dioProvider)));
 
 final sessionStorageProvider = Provider((ref) => SessionStorage());
-
-final categoryProvider = StateNotifierProvider<CategoryStateNotifier, CategoryState>(
-  (ref) => CategoryStateNotifier(
-    ref.read(userProvider.notifier),
-    CategoryRepository(),
-    ImageRepository(),
-    List<CategoryViewModel>.empty(),
-  ),
-);
-
-final ttsProvider = Provider((ref) => TtsService());
+final ttsServiceProvider = Provider((ref) => TtsService());

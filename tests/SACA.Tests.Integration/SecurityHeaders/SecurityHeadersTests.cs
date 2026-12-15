@@ -26,7 +26,14 @@ public class SecurityHeadersTests : IClassFixture<SecurityHeadersTests.Productio
         }
     }
 
-    private const string PublicHost = "saca.taciosc.com";
+    // Domínio público vindo da variável de ambiente APP_URL (definida no
+    // ci-cd.yml). Sem ela (ex.: rodando local), usa um domínio reservado:
+    // o teste só precisa de um host que não seja localhost, para o qual o
+    // ASP.NET Core nunca envia HSTS.
+    private static readonly string PublicHost =
+        Uri.TryCreate(Environment.GetEnvironmentVariable("APP_URL"), UriKind.Absolute, out var appUrl)
+            ? appUrl.Host
+            : "example.com";
 
     private readonly ProductionFactory _factory;
 

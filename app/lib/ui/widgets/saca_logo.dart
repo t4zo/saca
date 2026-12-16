@@ -7,7 +7,9 @@ class SacaLogo extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 24),
-      child: Image.asset('assets/images/logo.png', scale: 4, semanticLabel: 'Logo SACA'),
+      // O PNG é preto sobre transparente: pinta com a cor do texto para
+      // continuar visível no tema escuro.
+      child: Image.asset('assets/images/logo.png', scale: 4, semanticLabel: 'Logo SACA', color: Theme.of(context).colorScheme.onSurface),
     );
   }
 }

@@ -16,7 +16,7 @@ App Flutter de Comunicação Alternativa e Aumentativa: uma prancha de imagens q
    cp .env.example .env.production
    ```
 
-   e preencha `API_URL` em cada um. Os valores ficam dentro do app compilado: **não coloque segredos** nesses arquivos.
+   e preencha `API_URL` em cada um, com o prefixo de versão da API (ex.: `https://api.exemplo.com/v0`). Os valores ficam dentro do app compilado: **não coloque segredos** nesses arquivos.
 
 2. Rode passando o arquivo de ambiente:
 
@@ -37,7 +37,7 @@ Sem `API_URL`, o app para logo na abertura com uma mensagem explicando o que fal
 
 ### HTTP x HTTPS
 
-- **Desenvolvimento** (`flutter run`, build debug): a `API_URL` pode usar `http://`, por exemplo para uma API rodando na sua máquina (`http://192.168.0.10:5000`).
+- **Desenvolvimento** (`flutter run`, build debug): a `API_URL` pode usar `http://`, por exemplo para uma API rodando na sua máquina (`http://192.168.0.10:5000/v0`).
 - **Profile e release** (lojas): só `https://`. O app recusa uma `API_URL` em `http://` ao abrir, e o Android e o iOS bloqueiam HTTP nesses builds.
 
 A liberação de HTTP fica em `android/app/src/debug/AndroidManifest.xml` e em `ios/Runner/Info-Debug.plist` (usado só na configuração Debug). Se mudar o `ios/Runner/Info.plist`, faça a mesma mudança no `Info-Debug.plist`.
@@ -65,7 +65,7 @@ flutter test
 `test/app_flow_test.dart` percorre o fluxo principal (falar, entrar, remover imagem e sair) com a API simulada. O mesmo fluxo roda num aparelho ou emulador:
 
 ```bash
-flutter test integration_test --dart-define=API_URL=http://10.0.2.2:5000
+flutter test integration_test --dart-define=API_URL=http://10.0.2.2:5000/v0
 ```
 
 O código precisa estar formatado com `dart format lib test integration_test` (largura de 160, definida em `analysis_options.yaml`).

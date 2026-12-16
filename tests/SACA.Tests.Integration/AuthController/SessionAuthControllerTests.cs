@@ -113,6 +113,19 @@ public class SessionAuthControllerTests : IAsyncLifetime
         (await RefreshAsync(client, session.RefreshToken)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    [Fact]
+    public async Task Refresh_WhenIssuingTheNewSessionFails_KeepsTheOldTokenValid()
+    {
+        var session = await SignInAsync(_client);
+
+        // Validade 0: o access token não pode ser criado e a renovação falha no meio
+        await using var failing = WithSettings(("AppOptions:Token:Expiration", "0"));
+        (await RefreshAsync(failing.CreateClient(), session.RefreshToken)).StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+
+        // A revogação do token antigo foi desfeita: o cliente tenta de novo e a sessão segue
+        (await RefreshAsync(_client, session.RefreshToken)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
     [Theory]
     [InlineData("nao-existe", HttpStatusCode.Unauthorized)]
     [InlineData("", HttpStatusCode.BadRequest)]

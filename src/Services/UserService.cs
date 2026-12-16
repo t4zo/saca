@@ -90,6 +90,12 @@ namespace SACA.Services
                 throw new UnauthorizedException(InvalidSession);
             }
 
+            // Revogar o token antigo e gravar o novo numa transação só: se a emissão
+            // falhar no meio, o token antigo continua valendo e o cliente pode tentar
+            // de novo (antes a sessão caía). O UPDATE trava a linha até o commit, então
+            // uma renovação simultânea com o mesmo token espera e depois é recusada
+            await using var transaction = await _uow.BeginTransactionAsync();
+
             // Outra requisição trocou este token agora mesmo: dentro da tolerância
             if (!await _refreshTokenRepository.TryRevokeAsync(stored.Id, now))
             {
@@ -99,7 +105,9 @@ namespace SACA.Services
             var user = await _userManager.FindByIdAsync(stored.UserId.ToString())
                 ?? throw new UnauthorizedException(InvalidSession);
 
-            return await IssueSessionAsync(user, stored.Remember, stored.FamilyId);
+            var session = await IssueSessionAsync(user, stored.Remember, stored.FamilyId);
+            await transaction.CommitAsync();
+            return session;
         }
 
         // Sem erro para token desconhecido: sair duas vezes não é falha, e a

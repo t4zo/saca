@@ -93,7 +93,7 @@ anônimas.
 | --- | --- |
 | `POST /signin` (anônima) | `{ email, password, remember }`. Devolve o usuário, `token` (acesso) e `refreshToken`, com as datas de expiração. Aceita e-mail ou nome de usuário. |
 | `POST /signup` (anônima) | `{ userName, email, password, confirmPassword }`. Cria o usuário (role `User`) e já devolve a sessão. |
-| `POST /refresh` (anônima) | `{ refreshToken }`. Troca por um novo par de tokens. Cada refresh token vale uma vez. Reapresentar um já usado (passada a tolerância de 30 s) revoga a sessão inteira. |
+| `POST /refresh` (anônima) | `{ refreshToken }`. Troca por um novo par de tokens. Cada refresh token vale uma vez. Reapresentar um já usado (passada a tolerância de 30 s) revoga a sessão inteira. A troca é atômica: se a emissão do par novo falhar, o token antigo continua valendo. |
 | `POST /signout` (anônima) | `{ refreshToken }`. Encerra a sessão (204). |
 | `DELETE /user` | Remove a própria conta, com as imagens. |
 | `DELETE /user/{id}` | Remove outro usuário (Superuser). |
@@ -104,12 +104,12 @@ O token de acesso deixa de valer na hora quando o usuário é removido.
 
 | Rota | Descrição |
 | --- | --- |
-| `GET /v0/categories` (anônima) | Visitante: categorias comuns com as imagens compartilhadas. Logado: as categorias do usuário com as imagens dele e as compartilhadas. |
+| `GET /v0/categories` (anônima) | Visitante: categorias comuns com as imagens compartilhadas. Logado: as categorias do usuário com as imagens dele e as compartilhadas. Com um token que não vale (vencido, revogado), responde 401 em vez de tratar como visitante, para o cliente renovar a sessão. |
 | `GET /v0/categories/{id}` | Uma categoria do usuário. |
 | `GET /v0/images` | Imagens do usuário. Aceita paginação. |
 | `GET /v0/images/{id}` | Uma imagem do usuário. |
-| `POST /v0/images` | Envia uma imagem (`multipart/form-data`): `file`, `categoryId` e, opcionais, `resizeWidth`, `resizeHeight` e `compress`. |
-| `PUT /v0/images/{id}` | Substitui o arquivo de uma imagem do usuário. Mesmo formulário. |
+| `POST /v0/images` | Envia uma imagem (`multipart/form-data`): `file`, `categoryId` e, opcionais, `name` (sem ele, vale o nome do arquivo), `resizeWidth`, `resizeHeight` e `compress`. |
+| `PUT /v0/images/{id}` | Atualiza uma imagem do usuário. Mesmo formulário, com `file` opcional: só com `name`, a imagem é renomeada sem reenviar o arquivo. |
 | `DELETE /v0/images/{id}` | Remove uma imagem do usuário. |
 | `POST /v0/images/superuser` | Envia uma imagem compartilhada (Superuser). |
 | `DELETE /v0/images/superuser/{id}` | Remove qualquer imagem (Superuser). |

@@ -57,7 +57,7 @@ namespace SACA.Services
             {
                 UserId = userId,
                 CategoryId = category.Id,
-                Name = ImageName(file),
+                Name = ImageName(upload, file),
                 StorageKey = await _s3Service.UploadUserFileAsync(processed.Content, userId.ToString(), processed.Format, file.FileName),
             };
 
@@ -80,7 +80,7 @@ namespace SACA.Services
             var image = new Image
             {
                 CategoryId = category.Id,
-                Name = ImageName(file),
+                Name = ImageName(upload, file),
                 StorageKey = await _s3Service.UploadCommonFileAsync(processed.Content, processed.Format, file.FileName),
             };
 
@@ -94,10 +94,19 @@ namespace SACA.Services
         {
             // Busca pelo dono: uma imagem de outro usuário ou compartilhada é 404
             var image = await _imageRepository.GetAsync(userId, imageId) ?? throw ImageNotFound();
+
+            // Só o nome: não reenvia nem recomprime o arquivo
+            if (upload.File is null)
+            {
+                image.Name = RequestedName(upload) ?? throw new BadRequestException("Envie um arquivo de imagem ou um novo nome");
+                await _uow.SaveChangesAsync();
+                return ImageResponse.From(image).WithResolvedUrl(_urlResolver);
+            }
+
             var (file, processed) = await PrepareAsync(upload);
 
             var oldStorageKey = image.StorageKey;
-            image.Name = ImageName(file);
+            image.Name = ImageName(upload, file);
             image.StorageKey = await _s3Service.UploadUserFileAsync(processed.Content, userId.ToString(), processed.Format, file.FileName);
 
             await SaveOrDiscardUploadAsync(image.StorageKey);
@@ -166,11 +175,19 @@ namespace SACA.Services
             }
         }
 
-        private static string ImageName(IFormFile file)
+        // O campo "name" tem preferência; sem ele, vale o nome do arquivo
+        private static string ImageName(ImageUploadRequest upload, IFormFile file)
         {
-            var name = Path.GetFileNameWithoutExtension(file.FileName);
-            return name.Length > 50 ? name[..50] : name;
+            return RequestedName(upload) ?? LimitName(Path.GetFileNameWithoutExtension(file.FileName));
         }
+
+        private static string? RequestedName(ImageUploadRequest upload)
+        {
+            return string.IsNullOrWhiteSpace(upload.Name) ? null : LimitName(upload.Name.Trim());
+        }
+
+        // Mesmo limite da coluna no banco
+        private static string LimitName(string name) => name.Length > 50 ? name[..50] : name;
 
         private static NotFoundException ImageNotFound() => new("Imagem não encontrada");
     }

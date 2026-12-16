@@ -73,14 +73,18 @@ cat enderecos.txt   # conferir: no ensaio, foram 3 (dois IPs e um host da AWS)
 ```
 
 ```bash
-# 1c) Reescreve o histórico para app/ e troca cada endereço da lista por
-#     ***REMOVED***. O caminho ../enderecos.txt é relativo a saca-ft-import.
+# 1c) Reescreve o histórico para app/, troca cada endereço da lista por
+#     ***REMOVED*** e tira do histórico as animações Lottie sem uso (seção 5).
+#     O caminho ../enderecos.txt é relativo a saca-ft-import. O --path usa o
+#     caminho já com app/, porque o filtro de caminhos vem depois da mudança de pasta.
 #     O filter-repo remove o remote origin da cópia, então nada é enviado ao saca-ft.
-git -C saca-ft-import filter-repo --to-subdirectory-filter app --replace-text ../enderecos.txt
+git -C saca-ft-import filter-repo --to-subdirectory-filter app --replace-text ../enderecos.txt \
+  --invert-paths --path app/assets/animations/
 
 # 1d) Confere: todas as contagens devem ser 0
 while read -r a; do git -C saca-ft-import log -p --all | grep -cF "$a"; done < enderecos.txt
 git -C saca-ft-import grep -l 'REMOVED' main -- . | wc -l
+git -C saca-ft-import log --all --format= --name-only | grep -c 'assets/animations'
 ```
 
 A segunda contagem confere que nenhum arquivo atual do app mudou: os endereços só aparecem em versões antigas.
@@ -412,12 +416,11 @@ Serve para uma sessão do Claude ver os dois lados e as regras do contrato.
 **Arquivos de terceiros no app:**
 
 - **Fonte Quicksand (licença OFL 1.1):** a OFL exige que a licença acompanhe a fonte. Os arquivos `.ttf` do app trazem o copyright, mas o campo da licença está vazio. Por isso entra o `app/assets/fonts/OFL.txt`. Ele está pronto no branch `claude/busy-carson-6gzm77` (passo 5 da seção 1). É uma cópia exata do `OFL.txt` do repositório oficial da fonte (`andrew-paglinawan/QuicksandFamily`), idêntico ao do Google Fonts. A linha de copyright dele é a mesma gravada nos `.ttf`.
-- **Animações Lottie** (`assets/animations/loader.json` e `progress-bar.json`): falta confirmar de onde vieram e sob qual licença.
+- **Animações Lottie** (`assets/animations/loader.json` e `progress-bar.json`): vieram do site da LottieFiles. **Nunca foram usadas.** Nenhum código as referencia, o `pubspec.yaml` não declara `assets/animations/` (então não vão no APK), e o app não depende do pacote `lottie`. Elas entraram no segundo commit do app e ficaram sem uso desde então. Por isso saem do histórico na própria reescrita (passo 1c), sem precisar baixar nada novo. Se um dia o app precisar de uma animação, baixe-a da LottieFiles e registre a licença junto, como no `OFL.txt`.
 
 **Pendente:**
 
 - [ ] **Licença do projeto:** nenhum dos dois repositórios tem `LICENSE`. Público e sem licença, o código fica visível, mas ninguém tem permissão de reutilizá-lo. Dá para começar assim e decidir depois.
-- [ ] **Origem das animações Lottie** (acima).
 
 ## 6. Depois do merge
 
@@ -446,6 +449,7 @@ Serve para uma sessão do Claude ver os dois lados e as regras do contrato.
   - Depois do passo 1c, nenhum endereço restou no histórico. As 12 ocorrências viraram `***REMOVED***`, e nenhum arquivo atual mudou.
   - O caminho relativo `../enderecos.txt` com `git -C` funciona.
 - `OFL.txt`: as cópias do repositório da Quicksand e do Google Fonts são idênticas. O copyright confere com os metadados dos 4 arquivos `.ttf` do app (Quicksand 3.000), e o campo de licença desses arquivos está vazio.
+- Animações Lottie: o passo 1c, com `--invert-paths --path app/assets/animations/`, tira as duas do histórico inteiro. Os 54 commits do `main` do app continuam lá, e os arquivos atuais passam de 117 para 115. Com `--path assets/animations/`, sem o `app/`, nada é removido.
 
 **Não verificado:**
 

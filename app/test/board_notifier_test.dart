@@ -102,6 +102,17 @@ void main() {
     subscription.close();
   });
 
+  test('renomear não reenvia o arquivo e atualiza a lista', () async {
+    final subscription = container.listen(boardProvider, (_, _) {});
+    final image = (await container.read(boardProvider.future)).images().single;
+
+    await container.read(boardProvider.notifier).updateImage(image, name: 'suco');
+
+    expect(fakes.images.calls, ['update:1:suco:sem-arquivo']);
+    expect((await container.read(boardProvider.future)).images().single.name, 'suco');
+    subscription.close();
+  });
+
   test('remover com "Desfazer": some na hora e só apaga na API ao confirmar', () async {
     final subscription = container.listen(boardProvider, (_, _) {});
     final image = (await container.read(boardProvider.future)).images().single;

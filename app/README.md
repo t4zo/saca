@@ -85,7 +85,7 @@ lib/
   main.dart               ponto de entrada
   providers.dart          injeção de dependências (Riverpod)
   config/                 variáveis de ambiente (API_URL, SENTRY_DSN, PRIVACY_POLICY_URL)
-  core/                   cliente HTTP único (token, 401 → logout) e erros (AppException)
+  core/                   cliente HTTP único (token; 401 → renova a sessão e repete) e erros (AppException)
   data/models/            modelos imutáveis (User, Category, ImageItem)
   data/repositories/      acesso à API
   services/               sessão e PIN (armazenamento seguro), ajustes, cópia offline da prancha e das imagens, fala (TTS)

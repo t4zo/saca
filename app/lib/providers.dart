@@ -21,12 +21,15 @@ export 'package:saca/state/settings_notifier.dart' show settingsProvider;
 
 final apiBaseUrlProvider = Provider<String>((ref) => Environment.apiUrl);
 
-/// O único cliente HTTP do app. O token vem da sessão atual, e um 401 numa
-/// requisição autenticada encerra a sessão.
+/// O único cliente HTTP do app. O token vem da sessão atual; um 401 numa
+/// requisição autenticada renova a sessão e repete a requisição.
 final dioProvider = Provider<Dio>((ref) {
   final dio = createApiClient(
     baseUrl: ref.watch(apiBaseUrlProvider),
-    authInterceptor: AuthInterceptor(readToken: () => ref.read(authProvider).value?.token, onUnauthorized: () => ref.read(authProvider.notifier).signOut()),
+    authInterceptor: AuthInterceptor(
+      readToken: () => ref.read(authProvider).value?.token,
+      onUnauthorized: (rejectedToken) => ref.read(authProvider.notifier).recoverFromUnauthorized(rejectedToken),
+    ),
   );
   ref.onDispose(dio.close);
   return dio;

@@ -323,4 +323,48 @@ void main() {
     expect(find.text('água'), findsOneWidget);
     expect(fakes.images.calls, isEmpty);
   });
+
+  group('editar imagem pessoal', () {
+    Future<Fakes> openEditForm(WidgetTester tester) async {
+      final fakes = Fakes()..storeSession();
+      await pumpPage(tester, const BoardPage(), fakes);
+      await tester.longPress(find.text('água'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Editar'));
+      await tester.pumpAndSettle();
+      return fakes;
+    }
+
+    testWidgets('mostra a imagem atual e renomeia sem reenviar o arquivo', (tester) async {
+      final fakes = await openEditForm(tester);
+      expect(find.bySemanticsLabel('Trocar imagem'), findsOneWidget);
+
+      await tester.enterText(find.widgetWithText(TextFormField, 'Nome da Imagem'), 'suco');
+      await tester.tap(find.text('Atualizar'));
+      await tester.pumpAndSettle();
+
+      expect(fakes.images.calls, ['update:1:suco:sem-arquivo']);
+      expect(find.text('suco'), findsOneWidget);
+    });
+
+    testWidgets('sem mudanças, fecha sem chamar a API', (tester) async {
+      final fakes = await openEditForm(tester);
+
+      await tester.tap(find.text('Atualizar'));
+      await tester.pumpAndSettle();
+
+      expect(fakes.images.calls, isEmpty);
+      expect(find.text('Atualizar'), findsNothing);
+    });
+
+    testWidgets('o nome fica no limite da API', (tester) async {
+      await openEditForm(tester);
+
+      await tester.enterText(find.widgetWithText(TextFormField, 'Nome da Imagem'), 'a' * 80);
+      await tester.pump();
+
+      final field = tester.widget<TextField>(find.descendant(of: find.widgetWithText(TextFormField, 'Nome da Imagem'), matching: find.byType(TextField)));
+      expect(field.controller!.text.length, 50);
+    });
+  });
 }

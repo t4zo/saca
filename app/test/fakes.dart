@@ -55,9 +55,6 @@ class FakeImageCacheService implements ImageCacheService {
   ImageProvider imageFor(String url) => NetworkImage(url);
 
   @override
-  Future<File> fileFor(String url) async => File('imagem.png');
-
-  @override
   Future<void> clearAsync() async => clears++;
 }
 
@@ -76,14 +73,56 @@ class FakeCaregiverPinStorage implements CaregiverPinStorage {
 
 class FakeAuthRepository extends AuthRepository {
   String token;
+
+  /// `null`: sessão como a de uma API anterior ao refresh token.
+  String? refreshToken;
+  DateTime? refreshTokenExpiresAt;
+
+  /// Token de acesso devolvido pelo refresh.
+  String renewedToken = 'token-renovado';
+  AppException? refreshError;
+
   bool failRemoval = false;
+  bool failSignOut = false;
   int signInCalls = 0;
   int signUpCalls = 0;
   int removeCalls = 0;
+  final List<String> refreshCalls = [];
+  final List<String> signOutTokens = [];
 
   FakeAuthRepository({this.token = 'token-sem-exp'}) : super(Dio());
 
-  User get user => User(id: 1, username: 'ana', email: 'ana@exemplo.com', roles: const ['User'], token: token);
+  User get user => User(
+    id: 1,
+    username: 'ana',
+    email: 'ana@exemplo.com',
+    roles: const ['User'],
+    token: token,
+    refreshToken: refreshToken,
+    refreshTokenExpiresAt: refreshTokenExpiresAt,
+  );
+
+  @override
+  Future<User> refresh(String refreshToken) async {
+    refreshCalls.add(refreshToken);
+    final error = refreshError;
+    if (error != null) throw error;
+    return User(
+      id: 1,
+      username: 'ana',
+      email: 'ana@exemplo.com',
+      roles: const ['User'],
+      token: renewedToken,
+      refreshToken: 'renovado-${refreshCalls.length}',
+      refreshTokenExpiresAt: DateTime.now().add(const Duration(hours: 12)),
+    );
+  }
+
+  @override
+  Future<void> signOut(String refreshToken) async {
+    signOutTokens.add(refreshToken);
+    if (failSignOut) throw const AppException('Sem conexão com o servidor.');
+  }
 
   @override
   Future<User> signIn({required String email, required String password}) async {
@@ -93,8 +132,9 @@ class FakeAuthRepository extends AuthRepository {
   }
 
   @override
-  Future<void> signUp({required String username, required String email, required String password, required String confirmPassword}) async {
+  Future<User> signUp({required String username, required String email, required String password, required String confirmPassword}) async {
     signUpCalls++;
+    return user;
   }
 
   @override
@@ -135,6 +175,27 @@ class FakeImageRepository extends ImageRepository {
   Future<ImageItem> create({required int categoryId, required String name, required File file}) async {
     calls.add('create:$categoryId:$name');
     return ImageItem(id: 2, categoryId: categoryId, userId: 1, name: name, url: 'https://imagens.teste/2.png');
+  }
+
+  @override
+  Future<ImageItem> update({required int id, required String name, File? file}) async {
+    calls.add('update:$id:$name:${file == null ? 'sem-arquivo' : 'com-arquivo'}');
+    // Como a API: o novo nome aparece na próxima busca de categorias.
+    final repository = categories;
+    if (repository != null) {
+      repository.categories = [
+        for (final category in repository.categories)
+          Category(
+            id: category.id,
+            name: category.name,
+            images: [
+              for (final image in category.images)
+                image.id == id ? ImageItem(id: id, categoryId: image.categoryId, userId: image.userId, name: name, url: image.url) : image,
+            ],
+          ),
+      ];
+    }
+    return ImageItem(id: id, categoryId: ImageItem.personalCategoryId, userId: 1, name: name, url: 'https://imagens.teste/$id.png');
   }
 
   @override
@@ -179,7 +240,7 @@ class Fakes {
   late final images = FakeImageRepository(categories);
   final tts = FakeTtsService();
   final boardCache = FakeBoardCache();
-  final imageCache = FakeImageCacheService();
+  FakeImageCacheService imageCache = FakeImageCacheService();
   final pinStorage = FakeCaregiverPinStorage();
   final settingsStorage = SettingsStorage.memory();
 

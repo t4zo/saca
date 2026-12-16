@@ -67,7 +67,8 @@ class BoardNotifier extends AsyncNotifier<Board> {
     await _reloadAfterChange();
   }
 
-  Future<void> updateImage(ImageItem image, {required String name, required File file}) async {
+  /// Sem [file], só renomeia.
+  Future<void> updateImage(ImageItem image, {required String name, File? file}) async {
     await ref.read(imageRepositoryProvider).update(id: image.id, name: name, file: file);
     await _reloadAfterChange();
   }

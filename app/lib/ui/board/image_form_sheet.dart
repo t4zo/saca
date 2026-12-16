@@ -1,11 +1,14 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saca/core/app_exception.dart';
 import 'package:saca/data/models/image_item.dart';
+import 'package:saca/data/repositories/image_repository.dart';
 import 'package:saca/providers.dart';
+import 'package:saca/ui/board/board_image.dart';
 import 'package:saca/ui/widgets/button_progress.dart';
 
 /// Abre o formulário para adicionar uma imagem ou, com [image], editá-la.
@@ -28,8 +31,13 @@ class ImageFormSheet extends ConsumerStatefulWidget {
 }
 
 class _ImageFormSheetState extends ConsumerState<ImageFormSheet> {
+  static const _previewSize = 100.0;
+
   final _form = GlobalKey<FormState>();
   final _nameController = TextEditingController();
+
+  /// Arquivo escolhido agora. Na edição, `null` mantém a imagem atual: ela
+  /// não é baixada nem reenviada.
   File? _file;
   bool _saving = false;
   String? _error;
@@ -39,11 +47,7 @@ class _ImageFormSheetState extends ConsumerState<ImageFormSheet> {
   @override
   void initState() {
     super.initState();
-    final image = widget.image;
-    if (image != null) {
-      _nameController.text = image.name;
-      _downloadCurrentImageAsync(image);
-    }
+    _nameController.text = widget.image?.name ?? '';
   }
 
   @override
@@ -55,6 +59,7 @@ class _ImageFormSheetState extends ConsumerState<ImageFormSheet> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final hint = _isUpdate ? 'Aperte na imagem para trocá-la' : 'Aperte no quadrado para capturar a imagem';
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -65,23 +70,26 @@ class _ImageFormSheetState extends ConsumerState<ImageFormSheet> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                _error ?? 'Aperte no quadrado para capturar a imagem',
+                _error ?? hint,
                 textAlign: TextAlign.center,
                 style: TextStyle(color: _error != null ? colors.error : null, fontWeight: _error != null ? FontWeight.w700 : null),
               ),
               const SizedBox(height: 16),
               Row(
                 children: [
-                  InkWell(
-                    onTap: _saving ? null : _pickImageAsync,
-                    child: Container(
-                      height: 100,
-                      width: 100,
-                      decoration: BoxDecoration(border: Border.all(color: colors.primary)),
-                      alignment: Alignment.center,
-                      child: _file == null
-                          ? Icon(Icons.camera_alt, color: colors.primary, semanticLabel: 'Escolher imagem')
-                          : Image.file(_file!, fit: BoxFit.cover, width: 100, height: 100),
+                  Semantics(
+                    button: true,
+                    label: _isUpdate ? 'Trocar imagem' : 'Escolher imagem',
+                    excludeSemantics: true,
+                    child: InkWell(
+                      onTap: _saving ? null : _pickImageAsync,
+                      child: Container(
+                        height: _previewSize,
+                        width: _previewSize,
+                        decoration: BoxDecoration(border: Border.all(color: colors.primary)),
+                        alignment: Alignment.center,
+                        child: _preview(colors),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -92,6 +100,8 @@ class _ImageFormSheetState extends ConsumerState<ImageFormSheet> {
                         controller: _nameController,
                         textInputAction: TextInputAction.done,
                         autocorrect: false,
+                        // Mesmo limite da API, que cortaria o excesso
+                        inputFormatters: [LengthLimitingTextInputFormatter(ImageRepository.maxNameLength)],
                         decoration: const InputDecoration(labelText: 'Nome da Imagem', border: OutlineInputBorder()),
                         validator: (value) => (value == null || value.trim().isEmpty) ? 'Informe um nome' : null,
                         onFieldSubmitted: (_) => _saveAsync(),
@@ -113,15 +123,20 @@ class _ImageFormSheetState extends ConsumerState<ImageFormSheet> {
     );
   }
 
-  /// Pega a imagem atual (do cache ou baixando) para reenviá-la se o
-  /// usuário só mudar o nome.
-  Future<void> _downloadCurrentImageAsync(ImageItem image) async {
-    try {
-      final file = await ref.read(imageCacheServiceProvider).fileFor(image.url);
-      if (mounted) setState(() => _file = file);
-    } catch (_) {
-      if (mounted) setState(() => _error = 'Não foi possível baixar a imagem atual. Escolha uma nova.');
+  Widget _preview(ColorScheme colors) {
+    final file = _file;
+    if (file != null) return Image.file(file, fit: BoxFit.cover, width: _previewSize, height: _previewSize);
+
+    // Edição: a imagem atual, do cache do aparelho (funciona sem internet)
+    final image = widget.image;
+    if (image != null) {
+      return SizedBox.square(
+        dimension: _previewSize,
+        child: BoardImage(url: image.url, fit: BoxFit.cover),
+      );
     }
+
+    return Icon(Icons.camera_alt, color: colors.primary);
   }
 
   Future<void> _pickImageAsync() async {
@@ -158,9 +173,18 @@ class _ImageFormSheetState extends ConsumerState<ImageFormSheet> {
   Future<void> _saveAsync() async {
     if (!_form.currentState!.validate()) return;
 
+    final image = widget.image;
     final file = _file;
-    if (file == null) {
+    final name = _nameController.text.trim();
+
+    if (image == null && file == null) {
       setState(() => _error = 'Escolha uma imagem antes de salvar.');
+      return;
+    }
+
+    // Nada mudou: não há o que enviar
+    if (image != null && file == null && name == image.name) {
+      Navigator.of(context).pop();
       return;
     }
 
@@ -169,15 +193,13 @@ class _ImageFormSheetState extends ConsumerState<ImageFormSheet> {
       _error = null;
     });
 
-    final name = _nameController.text.trim();
     final board = ref.read(boardProvider.notifier);
 
     try {
-      final image = widget.image;
       if (image != null) {
         await board.updateImage(image, name: name, file: file);
       } else {
-        await board.addImage(name: name, file: file);
+        await board.addImage(name: name, file: file!);
       }
       if (mounted) Navigator.of(context).pop();
     } catch (error) {

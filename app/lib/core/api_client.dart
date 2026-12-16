@@ -17,7 +17,7 @@ Dio createApiClient({required String baseUrl, required AuthInterceptor authInter
     ),
   );
 
-  dio.interceptors.add(authInterceptor);
+  dio.interceptors.add(authInterceptor.._dio = dio);
 
   if (kDebugMode) {
     // Sem cabeçalhos e sem corpo, para não registrar token nem senha.
@@ -27,29 +27,65 @@ Dio createApiClient({required String baseUrl, required AuthInterceptor authInter
   return dio;
 }
 
-/// Injeta o token nas requisições e avisa quando a API recusa a sessão (401).
+/// Injeta o token nas requisições. Quando a API recusa o token enviado (401),
+/// pede um novo ao [onUnauthorized] (que renova a sessão) e repete a
+/// requisição uma vez com ele.
 class AuthInterceptor extends Interceptor {
+  /// Em `Options.extra`: a requisição vai sem token e um 401 nela não renova
+  /// a sessão (login, refresh, signout).
+  static const anonymous = 'anonymous';
+  static const _retried = 'authRetried';
+
   final String? Function() readToken;
-  final void Function() onUnauthorized;
+
+  /// Recebe o token recusado e devolve um token válido para repetir a
+  /// requisição, ou `null` se a sessão não puder ser renovada.
+  final Future<String?> Function(String rejectedToken) onUnauthorized;
+
+  late Dio _dio;
 
   AuthInterceptor({required this.readToken, required this.onUnauthorized});
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     final token = readToken();
-    if (token != null && token.isNotEmpty) {
+    // Na repetição, o token novo já está no cabeçalho
+    final isRetry = options.extra[_retried] == true;
+    if (options.extra[anonymous] != true && !isRetry && token != null && token.isNotEmpty) {
       options.headers[HttpHeaders.authorizationHeader] = 'Bearer $token';
     }
     handler.next(options);
   }
 
   @override
-  void onError(DioException err, ErrorInterceptorHandler handler) {
-    // Só conta como sessão expirada se a requisição foi feita com token
+  Future<void> onError(DioException err, ErrorInterceptorHandler handler) async {
+    final options = err.requestOptions;
+    // Só conta como sessão recusada se a requisição foi feita com token
     // (um 401 no login significa só "senha errada").
-    final sentToken = err.requestOptions.headers.containsKey(HttpHeaders.authorizationHeader);
-    if (err.response?.statusCode == 401 && sentToken) onUnauthorized();
-    handler.next(err);
+    final header = options.headers[HttpHeaders.authorizationHeader];
+    if (err.response?.statusCode != 401 || header is! String || !header.startsWith('Bearer ') || options.extra[_retried] == true) {
+      handler.next(err);
+      return;
+    }
+
+    final token = await onUnauthorized(header.substring('Bearer '.length));
+    if (token == null) {
+      handler.next(err);
+      return;
+    }
+
+    try {
+      final data = options.data;
+      final retry = options.copyWith(
+        // Um FormData já enviado não pode ser reenviado: vai uma cópia
+        data: data is FormData ? data.clone() : data,
+        headers: {...options.headers, HttpHeaders.authorizationHeader: 'Bearer $token'},
+        extra: {...options.extra, _retried: true},
+      );
+      handler.resolve(await _dio.fetch<dynamic>(retry));
+    } on DioException catch (retryError) {
+      handler.next(retryError);
+    }
   }
 }
 
@@ -63,8 +99,9 @@ Future<T> sendRequest<T>(Future<Response<dynamic>> Function() request, T Functio
     throw AppException.fromDio(error, fallback: fallback);
   }
 
-  if (response.statusCode != 200) {
-    throw AppException('Resposta inesperada do servidor (código ${response.statusCode}).');
+  final status = response.statusCode ?? 0;
+  if (status < 200 || status >= 300) {
+    throw AppException('Resposta inesperada do servidor (código $status).', statusCode: status);
   }
 
   try {

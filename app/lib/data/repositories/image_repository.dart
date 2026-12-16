@@ -9,12 +9,15 @@ class ImageRepository {
   /// Tamanho em que o servidor guarda as imagens.
   static const _resize = {'resizeWidth': 110, 'resizeHeight': 150, 'compress': false};
 
+  /// Mesmo limite da API.
+  static const maxNameLength = 50;
+
   final Dio _dio;
 
   ImageRepository(this._dio);
 
   Future<ImageItem> create({required int categoryId, required String name, required File file}) async {
-    final formData = FormData.fromMap({'file': await _toMultipartFile(name, file), 'categoryId': categoryId, ..._resize});
+    final formData = FormData.fromMap({'file': await _toMultipartFile(name, file), 'name': name, 'categoryId': categoryId, ..._resize});
 
     return sendRequest(
       () => _dio.post('/images', data: formData),
@@ -23,8 +26,13 @@ class ImageRepository {
     );
   }
 
-  Future<ImageItem> update({required int id, required String name, required File file}) async {
-    final formData = FormData.fromMap({'file': await _toMultipartFile(name, file), ..._resize});
+  /// Atualiza o nome e, se houver [file], a imagem. Sem [file], só renomeia:
+  /// o arquivo atual não é reenviado nem recomprimido.
+  Future<ImageItem> update({required int id, required String name, File? file}) async {
+    final formData = FormData.fromMap({
+      'name': name,
+      if (file != null) ...{'file': await _toMultipartFile(name, file), ..._resize},
+    });
 
     return sendRequest(
       () => _dio.put('/images/$id', data: formData),

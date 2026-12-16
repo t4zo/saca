@@ -85,6 +85,7 @@ class FakeAuthRepository extends AuthRepository {
   bool failRemoval = false;
   bool failSignOut = false;
   int signInCalls = 0;
+  final List<bool> signInRemember = [];
   int signUpCalls = 0;
   int removeCalls = 0;
   final List<String> refreshCalls = [];
@@ -125,8 +126,9 @@ class FakeAuthRepository extends AuthRepository {
   }
 
   @override
-  Future<User> signIn({required String email, required String password}) async {
+  Future<User> signIn({required String email, required String password, bool remember = false}) async {
     signInCalls++;
+    signInRemember.add(remember);
     if (password != correctPassword) throw const AppException('Senha incorreta');
     return user;
   }

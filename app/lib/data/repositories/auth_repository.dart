@@ -10,9 +10,10 @@ class AuthRepository {
 
   AuthRepository(this._dio);
 
-  Future<User> signIn({required String email, required String password}) {
+  /// Com [remember] a sessão dura 30 dias; sem ele, 12 horas.
+  Future<User> signIn({required String email, required String password, bool remember = false}) {
     return sendRequest(
-      () => _dio.post('/auth/signin', data: {'email': email, 'password': password, 'remember': false}, options: _anonymous),
+      () => _dio.post('/auth/signin', data: {'email': email, 'password': password, 'remember': remember}, options: _anonymous),
       (data) => User.fromJson(data as Map<String, dynamic>),
       fallback: 'Não foi possível entrar. Confira email e senha.',
     );

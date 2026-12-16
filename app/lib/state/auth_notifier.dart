@@ -49,8 +49,9 @@ class AuthNotifier extends AsyncNotifier<User?> {
     return _restoreSessionAsync();
   }
 
-  Future<void> signIn({required String email, required String password}) async {
-    final user = await _repository.signIn(email: email, password: password);
+  /// Com [remember] a sessão dura 30 dias; sem ele, 12 horas.
+  Future<void> signIn({required String email, required String password, bool remember = false}) async {
+    final user = await _repository.signIn(email: email, password: password, remember: remember);
     await _startSessionAsync(user);
   }
 

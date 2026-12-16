@@ -69,6 +69,37 @@ void main() {
     expect(shell.selectedIndex, 0);
   });
 
+  group('"Lembrar de mim" no login', () {
+    Future<void> signIn(WidgetTester tester) async {
+      await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'ana@exemplo.com');
+      await tester.enterText(find.widgetWithText(TextFormField, 'Senha'), correctPassword);
+      await tester.tap(find.widgetWithText(FilledButton, 'Entrar'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('vem marcado e pede a sessão de 30 dias', (tester) async {
+      final fakes = Fakes();
+      await pumpPage(tester, const AccountPage(), fakes);
+
+      expect(tester.widget<CheckboxListTile>(find.widgetWithText(CheckboxListTile, 'Lembrar de mim')).value, isTrue);
+      await signIn(tester);
+
+      expect(fakes.auth.signInRemember, [true]);
+    });
+
+    testWidgets('desmarcado pede a sessão curta', (tester) async {
+      final fakes = Fakes();
+      await pumpPage(tester, const AccountPage(), fakes);
+
+      await tester.tap(find.text('Lembrar de mim'));
+      await tester.pump();
+      expect(tester.widget<CheckboxListTile>(find.widgetWithText(CheckboxListTile, 'Lembrar de mim')).value, isFalse);
+      await signIn(tester);
+
+      expect(fakes.auth.signInRemember, [false]);
+    });
+  });
+
   testWidgets('senha errada mostra a mensagem e continua deslogado', (tester) async {
     final fakes = Fakes();
     final container = await pumpPage(tester, const AccountPage(), fakes);

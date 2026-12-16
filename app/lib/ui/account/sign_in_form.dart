@@ -18,6 +18,7 @@ class _SignInFormState extends ConsumerState<SignInForm> {
   final _passwordController = TextEditingController();
   final _passwordFocusNode = FocusNode();
   bool _busy = false;
+  bool _remember = true;
 
   @override
   void dispose() {
@@ -33,7 +34,7 @@ class _SignInFormState extends ConsumerState<SignInForm> {
     setState(() => _busy = true);
     try {
       // A senha vai exatamente como foi digitada (sem trim).
-      await ref.read(authProvider.notifier).signIn(email: _emailController.text.trim(), password: _passwordController.text);
+      await ref.read(authProvider.notifier).signIn(email: _emailController.text.trim(), password: _passwordController.text, remember: _remember);
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppException.messageOf(error, fallback: 'Não foi possível entrar.'))));
@@ -65,7 +66,15 @@ class _SignInFormState extends ConsumerState<SignInForm> {
             onFieldSubmitted: (_) => _submitAsync(),
             validator: (value) => (value == null || value.isEmpty) ? 'Por favor, informe sua senha' : null,
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 8),
+          CheckboxListTile(
+            value: _remember,
+            onChanged: _busy ? null : (value) => setState(() => _remember = value ?? true),
+            title: const Text('Lembrar de mim'),
+            controlAffinity: ListTileControlAffinity.leading,
+            contentPadding: EdgeInsets.zero,
+          ),
+          const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
             child: FilledButton(onPressed: _busy ? null : _submitAsync, child: _busy ? const ButtonProgress() : const Text('Entrar')),

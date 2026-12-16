@@ -13,6 +13,7 @@
 | Histórico | Preservado dos dois lados. A API muda de pasta com `git mv`, sem reescrever o `main` público. O app tem o histórico reescrito para `app/` numa cópia descartável e entra com um merge. |
 | CI | Um workflow para cada pasta (`api.yml` e `app.yml`), cada um disparado só por mudanças na própria pasta. |
 | Visibilidade | **Público** (decidido em 16/12/2026). O histórico do app entra sem os endereços de servidores antigos, e a fonte Quicksand ganha o texto da licença OFL (seção 5). |
+| Licença | **Apache-2.0** (decidida em 16/12/2026) para a API e o app, num `LICENSE` na raiz. A fonte Quicksand continua com a OFL (seção 5). |
 | O `t4zo/saca-ft` | Arquivado e privado, com um aviso no README apontando para o monorepo. |
 
 ## Estrutura final
@@ -33,6 +34,7 @@ saca/
 │   ├── assets/fonts/OFL.txt  # novo: licença da fonte Quicksand
 │   └── pubspec.yaml  .gitignore  .env.example  .vscode/  README.md  CHANGELOG.md
 ├── CLAUDE.md
+├── LICENSE                   # Apache-2.0
 └── README.md
 ```
 
@@ -115,10 +117,10 @@ git rm app/.github/dependabot.yml
 ```
 
 ```bash
-# 5) Licença da fonte Quicksand e este plano, que estão prontos no branch
-#    claude/busy-carson-6gzm77 (seção 5)
-git checkout origin/claude/busy-carson-6gzm77 -- app/assets/fonts/OFL.txt docs/PLANO_MONOREPO.md
-git commit -m "Licença OFL da fonte Quicksand e plano do monorepo"
+# 5) Licença do projeto (Apache-2.0), licença da fonte Quicksand e este plano,
+#    que estão prontos no branch claude/busy-carson-6gzm77 (seção 5)
+git checkout origin/claude/busy-carson-6gzm77 -- LICENSE app/assets/fonts/OFL.txt docs/PLANO_MONOREPO.md
+git commit -m "Licença Apache-2.0, licença OFL da fonte Quicksand e plano do monorepo"
 ```
 
 Depois, aplicar as mudanças das seções 2, 3 e 4, cada grupo num commit. Só então fazer o push do branch e abrir o PR.
@@ -363,6 +365,10 @@ Prancha de Comunicação Alternativa e Aumentativa (CAA): o app mostra uma grade
 | `app/` | App Android e iOS | Flutter 3.50 | [app/README.md](app/README.md) |
 
 O CI tem um workflow por pasta: `.github/workflows/api.yml` (testes, imagem e deploy) e `.github/workflows/app.yml` (análise, testes e builds). Cada um só roda com mudanças na própria pasta.
+
+## Licença
+
+[Apache-2.0](LICENSE). A licença não autoriza o uso do nome "SACA" nem do logo. A fonte Quicksand é distribuída sob a [SIL Open Font License 1.1](app/assets/fonts/OFL.txt).
 ```
 
 ### `CLAUDE.md` (novo, na raiz)
@@ -418,9 +424,16 @@ Serve para uma sessão do Claude ver os dois lados e as regras do contrato.
 - **Fonte Quicksand (licença OFL 1.1):** a OFL exige que a licença acompanhe a fonte. Os arquivos `.ttf` do app trazem o copyright, mas o campo da licença está vazio. Por isso entra o `app/assets/fonts/OFL.txt`. Ele está pronto no branch `claude/busy-carson-6gzm77` (passo 5 da seção 1). É uma cópia exata do `OFL.txt` do repositório oficial da fonte (`andrew-paglinawan/QuicksandFamily`), idêntico ao do Google Fonts. A linha de copyright dele é a mesma gravada nos `.ttf`.
 - **Animações Lottie** (`assets/animations/loader.json` e `progress-bar.json`): vieram do site da LottieFiles. **Nunca foram usadas.** Nenhum código as referencia, o `pubspec.yaml` não declara `assets/animations/` (então não vão no APK), e o app não depende do pacote `lottie`. Elas entraram no segundo commit do app e ficaram sem uso desde então. Por isso saem do histórico na própria reescrita (passo 1c), sem precisar baixar nada novo. Se um dia o app precisar de uma animação, baixe-a da LottieFiles e registre a licença junto, como no `OFL.txt`.
 
-**Pendente:**
+**Licença do projeto: Apache-2.0** (decidida em 16/12/2026).
 
-- [ ] **Licença do projeto:** nenhum dos dois repositórios tem `LICENSE`. Público e sem licença, o código fica visível, mas ninguém tem permissão de reutilizá-lo. Dá para começar assim e decidir depois.
+- **Onde fica:** um `LICENSE` na raiz, que vale para `api/` e `app/`. Ele está pronto no branch `claude/busy-carson-6gzm77` (passo 5 da seção 1). É uma cópia exata de `https://www.apache.org/licenses/LICENSE-2.0.txt` (SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`).
+- **Por quê:**
+  - Ela não autoriza o uso de marcas (seção 6 da própria licença, "Trademarks"): uma cópia não pode usar o nome "SACA" nem o logo.
+  - Não entra em conflito com os termos da App Store, inclusive com contribuições de outras pessoas.
+  - Combina com as licenças MIT, BSD e Apache, comuns entre as dependências do Flutter e do NuGet.
+- **O que fica liberado:** qualquer pessoa pode fazer uma versão fechada, inclusive paga, desde que não use o nome nem o logo.
+- **Na migração (opcional):** conferir a licença de cada dependência (`pubspec.lock` e `Directory.Packages.props`) antes de abrir o PR.
+- **Versões anteriores:** o histórico de antes da migração fica público sem licença. A Apache-2.0 vale a partir do commit que adiciona o `LICENSE`.
 
 ## 6. Depois do merge
 

@@ -12,7 +12,7 @@
 | Estrutura | `api/` e `app/`, cada pasta com o próprio `.gitignore`, `.vscode`, README e ferramentas. |
 | Histórico | Preservado dos dois lados. A API muda de pasta com `git mv`, sem reescrever o `main` público. O app tem o histórico reescrito para `app/` numa cópia descartável e entra com um merge. |
 | CI | Um workflow para cada pasta (`api.yml` e `app.yml`), cada um disparado só por mudanças na própria pasta. |
-| Visibilidade | **Pendente.** A recomendação é deixar público (seção 5). |
+| Visibilidade | **Público** (decidido em 16/12/2026). O histórico do app entra sem os endereços de servidores antigos, e a fonte Quicksand ganha o texto da licença OFL (seção 5). |
 | O `t4zo/saca-ft` | Arquivado e privado, com um aviso no README apontando para o monorepo. |
 
 ## Estrutura final
@@ -30,6 +30,7 @@ saca/
 │   └── .editorconfig  .gitignore  .dockerignore  .env.example  .vscode/  README.md
 ├── app/                      # tudo o que hoje está no saca-ft
 │   ├── lib/  test/  integration_test/  android/  ios/  assets/  docs/
+│   ├── assets/fonts/OFL.txt  # novo: licença da fonte Quicksand
 │   └── pubspec.yaml  .gitignore  .env.example  .vscode/  README.md  CHANGELOG.md
 ├── CLAUDE.md
 └── README.md
@@ -51,18 +52,38 @@ Nenhum arquivo dentro de `api/` precisa mudar. O `Dockerfile`, o `docker-compose
   - **#2** (TTS e migração do iOS) e **#4** (`DioError` e `MaterialStateProperty`) foram superados pelo #5: ele já configura o TTS em pt-BR, regenerou o iOS e não usa mais nenhuma das duas APIs obsoletas.
   - **#3** (suporte a macOS): o #5 não tem a pasta `macos/`. Se ainda fizer sentido, refazer depois no monorepo com `flutter create --platforms=macos .` dentro de `app/`.
 - [ ] Não abrir PRs novos em nenhum dos dois repositórios até o fim da migração.
-- [ ] Decidir a visibilidade (seção 5).
 
 ## 1. Migração
+
+> **O histórico do app fica público no primeiro push do branch `chore/monorepo`, não no merge.** O `saca` é público, e qualquer branch enviado a ele também é. Por isso a remoção dos endereços (passo 1) precisa estar conferida antes do push.
 
 Requer o `git-filter-repo` (`pip install git-filter-repo`). Rodar numa pasta de trabalho vazia:
 
 ```bash
-# 1) Cópia descartável do app, com o histórico reescrito para app/.
-#    O filter-repo remove o remote origin da cópia, então nada é enviado ao saca-ft.
+# 1a) Cópia descartável do app
 git clone https://github.com/t4zo/saca-ft saca-ft-import
-git -C saca-ft-import filter-repo --to-subdirectory-filter app
+
+# 1b) Lista os endereços de servidores antigos (IPs públicos e hosts da AWS)
+#     que aparecem no histórico. Ficam fora do repositório, em enderecos.txt.
+git -C saca-ft-import log -p --all \
+  | grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}|ec2-[0-9-]+\.compute-1\.amazonaws\.com' \
+  | grep -vE '^(0\.|10\.|127\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)' \
+  | sort -u > enderecos.txt
+cat enderecos.txt   # conferir: no ensaio, foram 3 (dois IPs e um host da AWS)
 ```
+
+```bash
+# 1c) Reescreve o histórico para app/ e troca cada endereço da lista por
+#     ***REMOVED***. O caminho ../enderecos.txt é relativo a saca-ft-import.
+#     O filter-repo remove o remote origin da cópia, então nada é enviado ao saca-ft.
+git -C saca-ft-import filter-repo --to-subdirectory-filter app --replace-text ../enderecos.txt
+
+# 1d) Confere: todas as contagens devem ser 0
+while read -r a; do git -C saca-ft-import log -p --all | grep -cF "$a"; done < enderecos.txt
+git -C saca-ft-import grep -l 'REMOVED' main -- . | wc -l
+```
+
+A segunda contagem confere que nenhum arquivo atual do app mudou: os endereços só aparecem em versões antigas.
 
 ```bash
 # 2) Branch da migração no saca, com a API movida para api/
@@ -89,11 +110,18 @@ git mv app/.github/workflows/ci.yml .github/workflows/app.yml
 git rm app/.github/dependabot.yml
 ```
 
-Depois, aplicar as mudanças das seções 2, 3 e 4, cada grupo num commit, e abrir o PR.
+```bash
+# 5) Licença da fonte Quicksand e este plano, que estão prontos no branch
+#    claude/busy-carson-6gzm77 (seção 5)
+git checkout origin/claude/busy-carson-6gzm77 -- app/assets/fonts/OFL.txt docs/PLANO_MONOREPO.md
+git commit -m "Licença OFL da fonte Quicksand e plano do monorepo"
+```
+
+Depois, aplicar as mudanças das seções 2, 3 e 4, cada grupo num commit. Só então fazer o push do branch e abrir o PR.
 
 > **Ao fazer o merge do PR, use "Create a merge commit".** Com "Squash and merge", o histórico do app vira um commit só. Com "Rebase and merge", os commits do app são reescritos. As duas opções estão habilitadas no repositório hoje.
 
-No ensaio, o PR ficou com 299 arquivos e 69 commits. O histórico foi preservado: `git log --follow` mostra 21 commits em `app/lib/main.dart` e 39 em `api/src/Program.cs`, e o `git blame` acompanha a mudança de pasta.
+No ensaio, o PR ficou com cerca de 300 arquivos e 70 commits. O histórico foi preservado: `git log --follow` mostra 21 commits em `app/lib/main.dart` e 39 em `api/src/Program.cs`, e o `git blame` acompanha a mudança de pasta.
 
 ## 2. CI
 
@@ -253,7 +281,7 @@ Os dois workflows foram ajustados no ensaio e passaram no `actionlint` 1.7.12.
 
 ### Limites do filtro de pastas
 
-- **Até 3.000 arquivos:** o GitHub avalia os `paths` só nos primeiros 3.000 arquivos do diff, e um push com mais de 1.000 commits sempre dispara o workflow. O PR da migração (299 arquivos e 69 commits) roda os dois workflows. Depois do merge, a API passa por um novo deploy, com o mesmo código: isso testa o pipeline novo de ponta a ponta.
+- **Até 3.000 arquivos:** o GitHub avalia os `paths` só nos primeiros 3.000 arquivos do diff, e um push com mais de 1.000 commits sempre dispara o workflow. O PR da migração (cerca de 300 arquivos e 70 commits) roda os dois workflows. Depois do merge, a API passa por um novo deploy, com o mesmo código: isso testa o pipeline novo de ponta a ponta.
 - **Checks obrigatórios:** hoje o `main` não tem proteção de branch. Se um dia tiver, não marque como obrigatórios os checks desses workflows. Um workflow que o filtro pula deixa o check "Pending", e o PR fica bloqueado. Se precisar de um check obrigatório, use um job agregador que sempre roda.
 - **Dokploy:** nada muda. O nome da imagem, o webhook e o environment continuam os mesmos.
 
@@ -366,24 +394,30 @@ Serve para uma sessão do Claude ver os dois lados e as regras do contrato.
 
 ## 5. Visibilidade
 
-Hoje o `saca` é público e o `saca-ft` é privado. O monorepo precisa ter uma visibilidade só.
+**Decisão (16/12/2026): público.** O `saca` já é público, então nada muda nas configurações do repositório. O que muda é que o código e o histórico do app passam a ficar visíveis.
 
-| | Público (recomendado) | Privado |
-|---|---|---|
-| GitHub Actions | Runners padrão gratuitos, inclusive o macOS do build iOS | Minutos contam na cota do plano. O macOS consome a cota com multiplicador. |
-| Código do app | Fica visível | Continua fechado |
-| API | Continua como hoje | Passa a consumir minutos. Confira se o Dokploy continua conseguindo puxar a imagem do GHCR. |
+**Por quê:**
 
-Conferido no histórico do app em 16/12/2026, para o caso público:
+- **O que importa proteger já está público.** A API, com autenticação, tokens, S3 e deploy, é pública. O app é um cliente dela, e o binário dele já está nas lojas.
+- **O CI sai de graça.** Em repositório público, os runners padrão do GitHub Actions são gratuitos, inclusive o macOS do build iOS. Num repositório privado, os minutos contariam na cota do plano, e o macOS com multiplicador.
+- **O deploy continua como hoje.**
+- **Num app de CAA, o código aberto permite conferir como os dados são tratados.**
+
+**Conferido no histórico do app em 16/12/2026:**
 
 - **Segredos:** não há chaves, keystore, `key.properties`, `.env` real, `google-services.json` nem senhas reais. Só aparecem dados de teste e o `.env.example`. A assinatura e o `SENTRY_DSN` ficam fora do git.
-- **Servidores antigos:** o histórico tem endereços de servidores antigos (IPs públicos e um host da AWS) que não aparecem no histórico da API. Confirme que estão desativados. Para listar:
-
-  ```bash
-  git -C saca-ft-import log -p | grep -oE 'https?://[0-9.]+(:[0-9]+)?|ec2-[a-z0-9.-]+' | sort -u
-  ```
+- **Servidores antigos:** o histórico tem 3 endereços de servidores antigos (dois IPs públicos e um host da AWS) que não aparecem no histórico da API. Eles saem na própria reescrita do histórico (passo 1 da seção 1), trocados por `***REMOVED***`.
 - **E-mails dos commits:** são os mesmos que já estão no histórico público da API, mais um com erro de digitação.
-- **Licença:** nenhum dos dois repositórios tem `LICENSE`. Público e sem licença, o código fica visível, mas ninguém tem permissão de reutilizá-lo. Decida se quer adicionar uma.
+
+**Arquivos de terceiros no app:**
+
+- **Fonte Quicksand (licença OFL 1.1):** a OFL exige que a licença acompanhe a fonte. Os arquivos `.ttf` do app trazem o copyright, mas o campo da licença está vazio. Por isso entra o `app/assets/fonts/OFL.txt`. Ele está pronto no branch `claude/busy-carson-6gzm77` (passo 5 da seção 1). É uma cópia exata do `OFL.txt` do repositório oficial da fonte (`andrew-paglinawan/QuicksandFamily`), idêntico ao do Google Fonts. A linha de copyright dele é a mesma gravada nos `.ttf`.
+- **Animações Lottie** (`assets/animations/loader.json` e `progress-bar.json`): falta confirmar de onde vieram e sob qual licença.
+
+**Pendente:**
+
+- [ ] **Licença do projeto:** nenhum dos dois repositórios tem `LICENSE`. Público e sem licença, o código fica visível, mas ninguém tem permissão de reutilizá-lo. Dá para começar assim e decidir depois.
+- [ ] **Origem das animações Lottie** (acima).
 
 ## 6. Depois do merge
 
@@ -406,7 +440,12 @@ Conferido no histórico do app em 16/12/2026, para o caso público:
 - `git mv` da API para `api/`, com `git log --follow` e `git blame` funcionando nas duas pastas.
 - O `.gitignore` da API, se ficasse na raiz, ignoraria `app/android/app/src/debug/AndroidManifest.xml`. Em `api/`, não ignora.
 - `api.yml` e `app.yml` passam no `actionlint`. O `dependabot.yml` é um YAML válido.
-- Tamanho do PR da migração (299 arquivos e 69 commits), abaixo dos limites do filtro de pastas.
+- Tamanho do PR da migração (cerca de 300 arquivos e 70 commits), abaixo dos limites do filtro de pastas.
+- Remoção dos endereços:
+  - O comando do passo 1b encontrou exatamente os 3 endereços, e nenhum deles está nos arquivos atuais do app.
+  - Depois do passo 1c, nenhum endereço restou no histórico. As 12 ocorrências viraram `***REMOVED***`, e nenhum arquivo atual mudou.
+  - O caminho relativo `../enderecos.txt` com `git -C` funciona.
+- `OFL.txt`: as cópias do repositório da Quicksand e do Google Fonts são idênticas. O copyright confere com os metadados dos 4 arquivos `.ttf` do app (Quicksand 3.000), e o campo de licença desses arquivos está vazio.
 
 **Não verificado:**
 

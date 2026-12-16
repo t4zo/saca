@@ -39,6 +39,7 @@ public class IntegrationTestFactory : WebApplicationFactory<Program>, IAsyncLife
     // S3 local (adobe/s3mock): os uploads são gravados de verdade, em vez de irem
     // para a AWS com credenciais falsas e o erro ser engolido
     public const string S3Bucket = "saca-tests";
+    public const string TestSigningKey = "integration-tests-only-dummy-signing-key-0123456789";
 
     private readonly IContainer _s3Container = new ContainerBuilder("adobe/s3mock:5.2.3")
         .WithPortBinding(9090, true)
@@ -59,6 +60,8 @@ public class IntegrationTestFactory : WebApplicationFactory<Program>, IAsyncLife
                 ["RateLimiting:Refresh:PermitLimit"] = "10000",
                 // O banco de teste é preparado aqui mesmo, em ConfigureTestServices
                 ["Database:SeedOnStartup"] = "false",
+                // Chave fictícia: os testes não dependem de user secrets nem de variáveis de ambiente
+                ["AppOptions:Token:SecurityKey"] = TestSigningKey,
                 ["AWSOptions:AwsAccessKeyId"] = "test",
                 ["AWSOptions:AwsSecretAccessKey"] = "test",
                 ["AWSOptions:S3:BucketRegion"] = "us-east-1",

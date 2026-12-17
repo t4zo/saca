@@ -1,18 +1,24 @@
-name: CI
+name: App
 
 on:
   pull_request:
+    paths: ['app/**', '.github/workflows/app.yml']
   push:
     branches: [main]
+    paths: ['app/**', '.github/workflows/app.yml']
   workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   # Num PR, um commit novo cancela o anterior. No main, cada commit roda até o fim.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    working-directory: app
 
 env:
   FLUTTER_VERSION: 3.50.3
@@ -60,10 +66,10 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: saca-debug-apk
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          path: app/build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 7
 
-  # Só no main ou manualmente (Actions → CI → Run workflow): as máquinas macOS
+  # Só no main ou manualmente (Actions → App → Run workflow): as máquinas macOS
   # do GitHub às vezes ficam sem vaga, e isso não deve travar os PRs.
   ios:
     name: Build iOS (sem assinatura)

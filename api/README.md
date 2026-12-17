@@ -1,4 +1,6 @@
-# SACA
+# SACA: API
+
+> Esta é a pasta `api/` do monorepo SACA (veja o [README da raiz](../README.md)). Os comandos abaixo rodam a partir de `api/`.
 
 API REST de um álbum de imagens por categorias: cada usuário tem as próprias
 imagens, e há também imagens compartilhadas, visíveis para todos (inclusive
@@ -135,7 +137,7 @@ S3).
 
 ## Deploy
 
-A cada push na `main`, o workflow `.github/workflows/ci-cd.yml`:
+A cada push na `main`, o workflow `.github/workflows/api.yml` (só quando há mudanças em `api/`):
 
 1. roda os testes;
 2. publica a imagem no GHCR, com o commit em `APP_VERSION`;

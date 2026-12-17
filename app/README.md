@@ -1,4 +1,6 @@
-# SACA
+# SACA: app
+
+> Esta é a pasta `app/` do monorepo SACA (veja o [README da raiz](../README.md)). Os comandos abaixo rodam a partir de `app/`.
 
 App Flutter de Comunicação Alternativa e Aumentativa: uma prancha de imagens que fala o nome de cada imagem ao toque.
 
@@ -72,10 +74,10 @@ O código precisa estar formatado com `dart format lib test integration_test` (l
 
 ## CI e manutenção
 
-- **CI** (`.github/workflows/ci.yml`):
+- **CI** (`.github/workflows/app.yml`, na raiz do monorepo; só roda quando há mudanças em `app/`):
   - Em cada PR roda formatação, `flutter analyze`, `flutter test` e o build Android (APK debug, disponível como artefato).
-  - O build iOS (sem assinatura) roda só nos commits do `main` ou manualmente, em Actions → CI → "Run workflow", escolhendo o branch. As máquinas macOS do GitHub às vezes ficam sem vaga.
-- **Dependabot** (`.github/dependabot.yml`): abre PRs de atualização do pub, do Gradle e das Actions.
+  - O build iOS (sem assinatura) roda só nos commits do `main` ou manualmente, em Actions → App → "Run workflow", escolhendo o branch. As máquinas macOS do GitHub às vezes ficam sem vaga.
+- **Dependabot** (`.github/dependabot.yml`, na raiz do monorepo): abre PRs de atualização do pub, do Gradle e das Actions (e também da API).
 - **Mudanças**: registre em [CHANGELOG.md](CHANGELOG.md), na seção "Não publicado".
 
 ## Estrutura

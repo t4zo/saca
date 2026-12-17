@@ -268,16 +268,16 @@ Ordenado pelo impacto para quem usa uma prancha de CAA.
 
 ---
 
-## 7. Backend / API (fora deste repositório)
+## 7. Backend / API (em `api/`, no mesmo monorepo)
 
 Para conferir ou ajustar no servidor:
 
-- [ ] Ignorar `roles` vindo do cadastro (S4).
+- [x] Ignorar `roles` vindo do cadastro (S4). Feito no saca#16: o `SignUpRequest` não tem mais `Roles`, e todo cadastro recebe só a role User. O app ainda envia o campo, que pode sair.
 - [ ] Usar um certificado TLS válido, para o app não precisar desligar a verificação (S1).
-- [ ] Devolver a validade do token (`expiresIn`) e, de preferência, um refresh token (B2).
+- [x] Devolver a validade do token (`expiresIn`) e, de preferência, um refresh token (B2). Feito no saca#16: `tokenExpiresAt`, `refreshToken` e `POST /v0/auth/refresh`, já usados pelo app.
 - [ ] Devolver `canEdit` por imagem ou categoria, em vez de o app fixar a categoria `1` (4.7).
 - [ ] Ter um endpoint de recuperação de senha (B16).
-- [ ] Manter um formato de erro padronizado. Já é usado `detail` (ProblemDetails, RFC 7807): manter isso em todos os endpoints.
+- [x] Manter um formato de erro padronizado (feito no saca#16). Já é usado `detail` (ProblemDetails, RFC 7807): manter isso em todos os endpoints.
 - [ ] Responder com `ETag` ou `Last-Modified` para o cache e o modo offline (seção 6, item 1).
 
 ---

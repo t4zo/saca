@@ -1,0 +1,401 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:saca/data/models/app_settings.dart';
+import 'package:saca/data/models/category.dart';
+import 'package:saca/data/models/image_item.dart';
+import 'package:saca/providers.dart';
+import 'package:saca/ui/account/account_page.dart';
+import 'package:saca/ui/board/board_page.dart';
+import 'package:saca/ui/home_shell.dart';
+import 'package:saca/ui/settings/settings_page.dart';
+
+import 'fakes.dart';
+
+Future<ProviderContainer> pumpPage(WidgetTester tester, Widget page, Fakes fakes) async {
+  final container = ProviderContainer.test(overrides: fakes.overrides, retry: (_, _) => null);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(home: page),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return container;
+}
+
+void main() {
+  group('aba Conta em telas pequenas e na horizontal', () {
+    for (final size in [const Size(320, 480), const Size(640, 360)]) {
+      testWidgets('${size.width.toInt()}x${size.height.toInt()}', (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        await pumpPage(tester, const AccountPage(), Fakes());
+        expect(tester.takeException(), isNull);
+
+        await tester.tap(find.text('Criar conta').first);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('Confirmar Senha'), findsOneWidget);
+      });
+
+      testWidgets('logado em ${size.width.toInt()}x${size.height.toInt()}', (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        await pumpPage(tester, const AccountPage(), Fakes()..storeSession());
+        expect(tester.takeException(), isNull);
+        expect(find.text('Remover conta'), findsOneWidget);
+      });
+    }
+  });
+
+  testWidgets('entrar pela aba Conta volta para a prancha', (tester) async {
+    final fakes = Fakes();
+    final container = await pumpPage(tester, const HomeShell(), fakes);
+
+    await tester.tap(find.text('Conta'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'ana@exemplo.com');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Senha'), correctPassword);
+    await tester.tap(find.widgetWithText(FilledButton, 'Entrar'));
+    await tester.pumpAndSettle();
+
+    expect(container.read(authProvider).value, isNotNull);
+    final shell = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(shell.selectedIndex, 0);
+  });
+
+  group('"Lembrar de mim" no login', () {
+    Future<void> signIn(WidgetTester tester) async {
+      await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'ana@exemplo.com');
+      await tester.enterText(find.widgetWithText(TextFormField, 'Senha'), correctPassword);
+      await tester.tap(find.widgetWithText(FilledButton, 'Entrar'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('vem marcado e pede a sessão de 30 dias', (tester) async {
+      final fakes = Fakes();
+      await pumpPage(tester, const AccountPage(), fakes);
+
+      expect(tester.widget<CheckboxListTile>(find.widgetWithText(CheckboxListTile, 'Lembrar de mim')).value, isTrue);
+      await signIn(tester);
+
+      expect(fakes.auth.signInRemember, [true]);
+    });
+
+    testWidgets('desmarcado pede a sessão curta', (tester) async {
+      final fakes = Fakes();
+      await pumpPage(tester, const AccountPage(), fakes);
+
+      await tester.tap(find.text('Lembrar de mim'));
+      await tester.pump();
+      expect(tester.widget<CheckboxListTile>(find.widgetWithText(CheckboxListTile, 'Lembrar de mim')).value, isFalse);
+      await signIn(tester);
+
+      expect(fakes.auth.signInRemember, [false]);
+    });
+  });
+
+  testWidgets('senha errada mostra a mensagem e continua deslogado', (tester) async {
+    final fakes = Fakes();
+    final container = await pumpPage(tester, const AccountPage(), fakes);
+
+    await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'ana@exemplo.com');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Senha'), 'errada');
+    await tester.tap(find.widgetWithText(FilledButton, 'Entrar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Senha incorreta'), findsOneWidget);
+    expect(container.read(authProvider).value, isNull);
+  });
+
+  testWidgets('logado, a aba Conta mostra o usuário, "Sair" e "Remover conta"', (tester) async {
+    final fakes = Fakes()..storeSession();
+    await pumpPage(tester, const AccountPage(), fakes);
+
+    expect(find.text('Olá, ana'), findsOneWidget);
+    expect(find.text('ana@exemplo.com'), findsOneWidget);
+    expect(find.text('Sair'), findsOneWidget);
+    expect(find.text('Remover conta'), findsOneWidget);
+  });
+
+  testWidgets('prancha: erro com "Tentar novamente" e sem buscar de novo a cada rebuild', (tester) async {
+    final fakes = Fakes();
+    fakes.categories.fail = true;
+    await pumpPage(tester, const BoardPage(), fakes);
+
+    expect(find.text('Sem conexão com o servidor.'), findsOneWidget);
+    expect(fakes.categories.calls, 1);
+
+    tester.view.physicalSize = const Size(1200, 800);
+    addTearDown(tester.view.reset);
+    await tester.pumpAndSettle();
+    expect(fakes.categories.calls, 1);
+
+    fakes.categories.fail = false;
+    await tester.tap(find.text('Tentar novamente'));
+    await tester.pumpAndSettle();
+
+    expect(fakes.categories.calls, 2);
+    expect(find.text('água'), findsOneWidget);
+  });
+
+  testWidgets('"Editar prancha" aparece ao entrar; no modo edição surge "Adicionar imagem"', (tester) async {
+    final fakes = Fakes();
+    final container = await pumpPage(tester, const BoardPage(), fakes);
+    expect(find.byTooltip('Editar prancha'), findsNothing);
+
+    await container.read(authProvider.notifier).signIn(email: 'ana@exemplo.com', password: correctPassword);
+    await tester.pumpAndSettle();
+    expect(fakes.categories.calls, 2, reason: 'recarrega as imagens ao entrar');
+    expect(find.text('Adicionar imagem'), findsNothing);
+
+    await tester.tap(find.byTooltip('Editar prancha'));
+    await tester.pumpAndSettle();
+    expect(find.text('Adicionar imagem'), findsOneWidget);
+
+    // No modo edição, tocar numa imagem pessoal abre o menu em vez de falar.
+    await tester.tap(find.text('água'));
+    await tester.pumpAndSettle();
+    expect(fakes.tts.spoken, isEmpty);
+    expect(find.text('Editar'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Editar'))).pop();
+    await tester.pumpAndSettle();
+
+    await container.read(authProvider.notifier).signOut();
+    await tester.pumpAndSettle();
+    expect(find.text('Adicionar imagem'), findsNothing);
+    expect(container.read(editModeProvider), isFalse);
+  });
+
+  testWidgets('com PIN, o modo edição só abre com o número certo', (tester) async {
+    final fakes = Fakes()..storeSession();
+    fakes.pinStorage.pin = '1234';
+    final container = await pumpPage(tester, const BoardPage(), fakes);
+
+    await tester.tap(find.byTooltip('Editar prancha'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'PIN'), '9999');
+    await tester.tap(find.widgetWithText(FilledButton, 'Entrar'));
+    await tester.pumpAndSettle();
+    expect(find.text('PIN incorreto'), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextField, 'PIN'), '1234');
+    await tester.tap(find.widgetWithText(FilledButton, 'Entrar'));
+    await tester.pumpAndSettle();
+    expect(container.read(editModeProvider), isTrue);
+
+    await tester.tap(find.text('Concluir'));
+    await tester.pumpAndSettle();
+    expect(container.read(caregiverUnlockedProvider), isFalse, reason: 'sair do modo edição bloqueia de novo');
+  });
+
+  testWidgets('com PIN, as abas Ajustes e Conta pedem o número', (tester) async {
+    final fakes = Fakes();
+    fakes.pinStorage.pin = '1234';
+    await pumpPage(tester, const HomeShell(), fakes);
+
+    await tester.tap(find.text('Ajustes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Área do cuidador'), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 0);
+
+    await tester.tap(find.text('Ajustes'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'PIN'), '1234');
+    await tester.tap(find.widgetWithText(FilledButton, 'Entrar'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 1);
+
+    // Entre Ajustes e Conta não pede de novo.
+    await tester.tap(find.text('Conta'));
+    await tester.pumpAndSettle();
+    expect(find.text('Área do cuidador'), findsNothing);
+    expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 2);
+  });
+
+  testWidgets('faixa de frase: monta, fala a frase inteira e apaga', (tester) async {
+    final fakes = Fakes();
+    fakes.categories.categories = [
+      const Category(
+        id: 2,
+        name: 'Frases',
+        images: [
+          ImageItem(id: 5, categoryId: 2, userId: null, name: 'eu', url: 'https://imagens.teste/eu.png'),
+          ImageItem(id: 6, categoryId: 2, userId: null, name: 'quero', url: 'https://imagens.teste/quero.png'),
+        ],
+      ),
+    ];
+    await fakes.settingsStorage.writeAsync(const AppSettings(phraseBar: true));
+    await pumpPage(tester, const BoardPage(), fakes);
+
+    await tester.tap(find.text('eu'));
+    await tester.tap(find.text('quero'));
+    await tester.pumpAndSettle();
+    expect(fakes.tts.spoken, ['eu', 'quero']);
+
+    await tester.tap(find.byTooltip('Falar a frase'));
+    await tester.pumpAndSettle();
+    expect(fakes.tts.spoken.last, 'eu quero');
+
+    await tester.tap(find.byTooltip('Apagar a última'));
+    await tester.tap(find.byTooltip('Falar a frase'));
+    await tester.pumpAndSettle();
+    expect(fakes.tts.spoken.last, 'eu');
+  });
+
+  testWidgets('filtro por categoria mostra só as imagens dela', (tester) async {
+    final fakes = Fakes();
+    fakes.categories.categories = [
+      ...fakes.categories.categories,
+      const Category(
+        id: 2,
+        name: 'Comida',
+        images: [ImageItem(id: 9, categoryId: 2, userId: null, name: 'pão', url: 'https://imagens.teste/pao.png')],
+      ),
+    ];
+    await pumpPage(tester, const BoardPage(), fakes);
+    expect(find.text('água'), findsOneWidget);
+    expect(find.text('pão'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Comida'));
+    await tester.pumpAndSettle();
+    expect(find.text('água'), findsNothing);
+    expect(find.text('pão'), findsOneWidget);
+  });
+
+  testWidgets('sem internet mostra as imagens salvas com o aviso', (tester) async {
+    final fakes = Fakes();
+    fakes.boardCache.saved[null] = fakes.categories.categories;
+    fakes.categories.fail = true;
+    await pumpPage(tester, const BoardPage(), fakes);
+
+    expect(find.text('água'), findsOneWidget);
+    expect(find.text('Sem conexão: mostrando as imagens salvas no aparelho.'), findsOneWidget);
+  });
+
+  testWidgets('cada imagem é um botão com o nome para leitores de tela', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpPage(tester, const BoardPage(), Fakes());
+
+    expect(
+      tester.getSemantics(find.ancestor(of: find.text('água'), matching: find.byType(Semantics)).first),
+      matchesSemantics(label: 'água', isButton: true, hasTapAction: true, hasEnabledState: true, isEnabled: true, onTapHint: 'falar'),
+    );
+    handle.dispose();
+  });
+
+  testWidgets('Ajustes: o tamanho das imagens fica salvo', (tester) async {
+    final fakes = Fakes();
+    final container = await pumpPage(tester, const SettingsPage(), fakes);
+
+    await tester.tap(find.text('Grande'));
+    await tester.pumpAndSettle();
+    expect(container.read(settingsProvider).tileSize, TileSize.large);
+    expect(fakes.settingsStorage.read().tileSize, TileSize.large);
+  });
+
+  testWidgets('Ajustes: criar PIN', (tester) async {
+    final fakes = Fakes();
+    await pumpPage(tester, const SettingsPage(), fakes);
+
+    await tester.scrollUntilVisible(find.text('Proteger com PIN'), 200);
+    await tester.tap(find.text('Proteger com PIN'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Novo PIN'), '4321');
+    await tester.enterText(find.widgetWithText(TextField, 'Repita o PIN'), '4321');
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+    expect(fakes.pinStorage.pin, '4321');
+  });
+
+  testWidgets('email em formato inválido não é enviado', (tester) async {
+    final fakes = Fakes();
+    await pumpPage(tester, const AccountPage(), fakes);
+
+    await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'ana-sem-arroba');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Senha'), correctPassword);
+    await tester.tap(find.widgetWithText(FilledButton, 'Entrar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Email inválido'), findsOneWidget);
+    expect(fakes.auth.signInCalls, 0);
+  });
+
+  testWidgets('toque longo numa imagem pessoal abre editar/remover', (tester) async {
+    final fakes = Fakes()..storeSession();
+    await pumpPage(tester, const BoardPage(), fakes);
+
+    await tester.longPress(find.text('água'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Editar'), findsOneWidget);
+    expect(find.text('Remover'), findsOneWidget);
+  });
+
+  testWidgets('remover e desfazer: a imagem volta e a API não é chamada', (tester) async {
+    final fakes = Fakes()..storeSession();
+    await pumpPage(tester, const BoardPage(), fakes);
+
+    await tester.longPress(find.text('água'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remover'));
+    await tester.pumpAndSettle();
+    expect(find.text('água removida.'), findsOneWidget);
+    expect(find.text('água'), findsNothing);
+
+    await tester.tap(find.text('Desfazer'));
+    await tester.pumpAndSettle();
+    expect(find.text('água'), findsOneWidget);
+    expect(fakes.images.calls, isEmpty);
+  });
+
+  group('editar imagem pessoal', () {
+    Future<Fakes> openEditForm(WidgetTester tester) async {
+      final fakes = Fakes()..storeSession();
+      await pumpPage(tester, const BoardPage(), fakes);
+      await tester.longPress(find.text('água'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Editar'));
+      await tester.pumpAndSettle();
+      return fakes;
+    }
+
+    testWidgets('mostra a imagem atual e renomeia sem reenviar o arquivo', (tester) async {
+      final fakes = await openEditForm(tester);
+      expect(find.bySemanticsLabel('Trocar imagem'), findsOneWidget);
+
+      await tester.enterText(find.widgetWithText(TextFormField, 'Nome da Imagem'), 'suco');
+      await tester.tap(find.text('Atualizar'));
+      await tester.pumpAndSettle();
+
+      expect(fakes.images.calls, ['update:1:suco:sem-arquivo']);
+      expect(find.text('suco'), findsOneWidget);
+    });
+
+    testWidgets('sem mudanças, fecha sem chamar a API', (tester) async {
+      final fakes = await openEditForm(tester);
+
+      await tester.tap(find.text('Atualizar'));
+      await tester.pumpAndSettle();
+
+      expect(fakes.images.calls, isEmpty);
+      expect(find.text('Atualizar'), findsNothing);
+    });
+
+    testWidgets('o nome fica no limite da API', (tester) async {
+      await openEditForm(tester);
+
+      await tester.enterText(find.widgetWithText(TextFormField, 'Nome da Imagem'), 'a' * 80);
+      await tester.pump();
+
+      final field = tester.widget<TextField>(find.descendant(of: find.widgetWithText(TextFormField, 'Nome da Imagem'), matching: find.byType(TextField)));
+      expect(field.controller!.text.length, 50);
+    });
+  });
+}

@@ -1,0 +1,146 @@
+# SACA
+
+API REST de um álbum de imagens por categorias: cada usuário tem as próprias
+imagens, e há também imagens compartilhadas, visíveis para todos (inclusive
+visitantes sem login).
+
+- **Stack:** ASP.NET Core (.NET 10 LTS), PostgreSQL 18 com EF Core 10, Amazon
+  S3 para os arquivos, autenticação JWT com ASP.NET Core Identity.
+- **Imagens:** validadas pelo conteúdo (JPEG, PNG, GIF, WebP, até 10 MB) e
+  reprocessadas com SkiaSharp. O processamento aplica a orientação EXIF,
+  remove os metadados (inclusive GPS) e pode redimensionar e comprimir.
+- **Deploy:** imagem Docker publicada no GHCR pelo GitHub Actions e implantada
+  no Dokploy.
+
+## Rodando localmente
+
+Precisa só de Docker. O compose sobe a API, o PostgreSQL e um S3 local
+([s3mock](https://github.com/adobe/S3Mock)).
+
+```bash
+cp .env.example .env
+```
+
+Preencha o `.env`. A chave JWT precisa de pelo menos 32 caracteres, e a senha
+do usuário inicial precisa de pelo menos 6 caracteres, com letra minúscula e
+número.
+
+```bash
+docker compose up --build
+```
+
+- API: http://localhost:8080 (`GET /` responde com a versão)
+- Swagger (só em Development): http://localhost:8080/swagger
+- Imagens: http://localhost:9090/saca-local/...
+
+Na primeira subida a API aplica as migrations, cria as roles e o usuário
+inicial e semeia as categorias e as imagens de exemplo. Se algum desses passos
+falhar, a aplicação não sobe e o log diz o motivo.
+
+Para rodar fora do Docker, use `dotnet run --project src`, com um PostgreSQL
+acessível e as mesmas variáveis do `.env` exportadas.
+
+## Testes
+
+```bash
+dotnet test SACA.sln
+```
+
+- `tests/SACA.Tests.Unit`: processamento de imagens, validação, montagem de
+  URLs e o serviço do S3 (com dublês).
+- `tests/SACA.Tests.Integration`: a API inteira contra um PostgreSQL e um S3
+  reais, em containers ([Testcontainers](https://dotnet.testcontainers.org/)).
+  Precisa de Docker.
+
+A CI roda os dois projetos a cada push e pull request.
+
+## Configuração
+
+Tudo pode vir de variáveis de ambiente. O `__` separa os níveis, por exemplo
+`AppOptions__Token__SecurityKey`.
+
+| Variável | Para quê |
+| --- | --- |
+| `ConnectionStrings__DefaultConnection` | Conexão com o PostgreSQL. |
+| `AppOptions__Token__SecurityKey` | Chave de assinatura dos JWT. Mínimo de 32 caracteres, senão a API não sobe. |
+| `AppOptions__Token__Expiration` | Validade do token de acesso, em horas (padrão do appsettings: 7). |
+| `AppOptions__Token__RefreshExpirationDays` | Sessão com "lembrar de mim", em dias (padrão 30). |
+| `AppOptions__Token__SessionRefreshExpirationHours` | Sessão sem "lembrar de mim", em horas (padrão 12). |
+| `AppOptions__Users__0__Email`, `__UserName`, `__Password`, `__Roles__0` | Usuário inicial, criado só se ainda não existir. |
+| `AWSOptions__AwsAccessKeyId`, `AWSOptions__AwsSecretAccessKey` | Credenciais do S3. |
+| `AWSOptions__S3__BucketName`, `AWSOptions__S3__BucketRegion` | Bucket e região. |
+| `AWSOptions__S3__ServiceUrl` | Endpoint de um S3 compatível (MinIO, s3mock). Vazio: AWS. |
+| `AWSOptions__S3__PublicUrl` | Endereço público das imagens, por exemplo uma CDN na frente do bucket. |
+| `AWSOptions__S3__PresignedUrlMinutes` | Maior que 0: entrega URLs pré-assinadas com essa validade (máximo 10080), e o bucket pode ser privado. |
+| `AllowedOrigins__0`, `AllowedOrigins__1`... | Origens liberadas no CORS (o front-end). |
+| `RateLimiting__Auth__PermitLimit` / `__WindowSeconds` | Limite de login e cadastro por IP (padrão: 10 por minuto). |
+| `RateLimiting__Refresh__PermitLimit` / `__WindowSeconds` | Limite de refresh e logout por IP (padrão: 30 por minuto). |
+| `Database__SeedOnStartup` | `false` desliga migrations e seed na subida (padrão `true`). |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | Liga o OpenTelemetry (traces, métricas e logs via OTLP). Sem ela, nada é instalado. |
+| `OTEL_SERVICE_NAME`, `OTEL_EXPORTER_OTLP_PROTOCOL`, `OTEL_EXPORTER_OTLP_HEADERS` | Ajustes padrão do OpenTelemetry (nome do serviço, protocolo, autenticação no coletor). |
+
+Fora de `ASPNETCORE_ENVIRONMENT=Production`, os arquivos ficam sob o prefixo
+`dev/` do bucket.
+
+## API
+
+Todas as rotas exigem `Authorization: Bearer <token>`, exceto as marcadas como
+anônimas.
+
+### Autenticação (`/v0/auth`)
+
+| Rota | Descrição |
+| --- | --- |
+| `POST /signin` (anônima) | `{ email, password, remember }`. Devolve o usuário, `token` (acesso) e `refreshToken`, com as datas de expiração. Aceita e-mail ou nome de usuário. |
+| `POST /signup` (anônima) | `{ userName, email, password, confirmPassword }`. Cria o usuário (role `User`) e já devolve a sessão. |
+| `POST /refresh` (anônima) | `{ refreshToken }`. Troca por um novo par de tokens. Cada refresh token vale uma vez. Reapresentar um já usado (passada a tolerância de 30 s) revoga a sessão inteira. A troca é atômica: se a emissão do par novo falhar, o token antigo continua valendo. |
+| `POST /signout` (anônima) | `{ refreshToken }`. Encerra a sessão (204). |
+| `DELETE /user` | Remove a própria conta, com as imagens. |
+| `DELETE /user/{id}` | Remove outro usuário (Superuser). |
+
+O token de acesso deixa de valer na hora quando o usuário é removido.
+
+### Categorias, imagens e usuários
+
+| Rota | Descrição |
+| --- | --- |
+| `GET /v0/categories` (anônima) | Visitante: categorias comuns com as imagens compartilhadas. Logado: as categorias do usuário com as imagens dele e as compartilhadas. Com um token que não vale (vencido, revogado), responde 401 em vez de tratar como visitante, para o cliente renovar a sessão. |
+| `GET /v0/categories/{id}` | Uma categoria do usuário. |
+| `GET /v0/images` | Imagens do usuário. Aceita paginação. |
+| `GET /v0/images/{id}` | Uma imagem do usuário. |
+| `POST /v0/images` | Envia uma imagem (`multipart/form-data`): `file`, `categoryId` e, opcionais, `name` (sem ele, vale o nome do arquivo), `resizeWidth`, `resizeHeight` e `compress`. |
+| `PUT /v0/images/{id}` | Atualiza uma imagem do usuário. Mesmo formulário, com `file` opcional: só com `name`, a imagem é renomeada sem reenviar o arquivo. |
+| `DELETE /v0/images/{id}` | Remove uma imagem do usuário. |
+| `POST /v0/images/superuser` | Envia uma imagem compartilhada (Superuser). |
+| `DELETE /v0/images/superuser/{id}` | Remove qualquer imagem (Superuser). |
+| `GET /v0/users` | Lista os usuários com as roles (Superuser). Aceita paginação. |
+| `GET /v0/users/{id}` | Um usuário (o próprio, ou qualquer um para o Superuser). |
+
+**Paginação:** `?page=1&pageSize=20` (`pageSize` até 100). Sem esses
+parâmetros a lista vem inteira. O total sai sempre no cabeçalho
+`X-Total-Count`.
+
+**Erros:** respostas no formato
+[ProblemDetails](https://www.rfc-editor.org/rfc/rfc9457): 400 (validação ou
+regra de negócio), 401, 403, 404, 429 (limite de requisições) e 502 (falha no
+S3).
+
+### Saúde
+
+| Rota | Descrição |
+| --- | --- |
+| `GET /health` | Banco e versão da imagem. O deploy confere o commit aqui. |
+| `GET /health/live` | Só o processo. Usada pelo `HEALTHCHECK` do container. |
+| `GET /health/ready` | Pronta para atender (banco acessível). |
+
+## Deploy
+
+A cada push na `main`, o workflow `.github/workflows/ci-cd.yml`:
+
+1. roda os testes;
+2. publica a imagem no GHCR, com o commit em `APP_VERSION`;
+3. dispara o deploy no Dokploy e espera o `/health` responder com o novo
+   commit.
+
+As migrations são aplicadas pela própria API ao subir. As variáveis de
+produção ficam no Dokploy, não no repositório.

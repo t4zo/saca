@@ -25,15 +25,11 @@ public class SignInAuthControllerTests : IAsyncLifetime
     
     public async Task<UserResponse> Should_SignInUser_WhenUserExist(int id)
     {
-        // Arrange
-        var getUserAuthControllerTests = new GetUserAuthControllerTests(_integrationTestFactory);
-
         // Act
-        var user = await getUserAuthControllerTests.Should_ReturnUser_WhenUserExist(id);
         var response = await _client.PostAsJsonAsync($"v0/auth/signin", new SignInRequest
         {
-            Email = user.Email,
-            Password = "123qwe",
+            Email = TestUsers.EmailOf(id),
+            Password = TestUsers.Password,
             Remember = false,
         });
         
@@ -41,7 +37,7 @@ public class SignInAuthControllerTests : IAsyncLifetime
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        userResponse.Id.Should().Be(user.Id);
+        userResponse.Id.Should().Be(id);
 
         return userResponse;
     }

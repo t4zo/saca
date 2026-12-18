@@ -237,3 +237,5 @@ _Pvt_Extensions
 dbscripts
 dev.Dockerfile
 env.docker.list
+# Variáveis locais do docker compose
+.env

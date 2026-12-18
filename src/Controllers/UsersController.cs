@@ -1,66 +1,38 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SACA.Constants;
+using SACA.Entities.Requests;
 using SACA.Entities.Responses;
-using SACA.Extensions;
 using SACA.Interfaces;
-using SACA.Repositories.Interfaces;
 
 namespace SACA.Controllers
 {
     public class UsersController : BaseApiController
     {
-        private readonly MapperlyMapper _mapper;
-        private readonly IUserRepository _userRepository;
         private readonly IUserService _userService;
 
-        public UsersController(
-            IUserService userService,
-            MapperlyMapper mapper,
-            IUserRepository userRepository
-        )
+        public UsersController(IUserService userService)
         {
             _userService = userService;
-            _mapper = mapper;
-            _userRepository = userRepository;
         }
-        
+
         [Authorize(Roles = AuthorizationConstants.Roles.Superuser)]
         [HttpGet]
-        public async Task<ActionResult<List<UserResponse>>> GetAll()
+        public async Task<ActionResult<List<UserResponse>>> GetAll([FromQuery] PageRequest paging)
         {
-            var users = await _userRepository.GetUsersAsync();
-
-            foreach (var user in users)
-            {
-                var applicationUser = _mapper.MapToApplicationUser(user);
-                user.Roles = await _userService.GetRolesAsync(applicationUser);
-            }
-
-            return users;
+            return WithTotalCount(await _userService.GetUsersAsync(paging));
         }
 
-        [AllowAnonymous]
+        // Só o próprio usuário ou um Superuser (era anônimo e expunha e-mail e roles)
         [HttpGet("{id}")]
         public async Task<ActionResult<UserResponse>> Get(int id)
         {
-            try
+            if (CurrentUserId != id && !User.IsInRole(AuthorizationConstants.Roles.Superuser))
             {
-                var applicationUser = await _userRepository.GetUserAsync(id);
-                if (applicationUser is null)
-                {
-                    return BadRequest();
-                }
-                
-                var userResponse = _mapper.MapToUserResponse(applicationUser);
-                userResponse.Roles = await _userService.GetRolesAsync(applicationUser);
+                return Forbid();
+            }
 
-                return userResponse;
-            }
-            catch (ArgumentException argumentException)
-            {
-                return BadRequest(new ProblemDetails { Title = nameof(BadRequest), Detail = argumentException.Message });
-            }
+            return await _userService.GetUserAsync(id);
         }
     }
 }

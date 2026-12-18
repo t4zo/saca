@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 
 namespace SACA.i18n
 {
@@ -33,7 +33,7 @@ namespace SACA.i18n
             return new IdentityError { Code = nameof(LoginAlreadyAssociated), Description = "Já existe um usuário com este login." };
         }
 
-        public override IdentityError InvalidUserName(string userName)
+        public override IdentityError InvalidUserName(string? userName)
         {
             return new IdentityError
             {
@@ -42,7 +42,7 @@ namespace SACA.i18n
             };
         }
 
-        public override IdentityError InvalidEmail(string email)
+        public override IdentityError InvalidEmail(string? email)
         {
             return new IdentityError { Code = nameof(InvalidEmail), Description = $"Email '{email}' é inválido." };
         }
@@ -57,7 +57,7 @@ namespace SACA.i18n
             return new IdentityError { Code = nameof(DuplicateEmail), Description = $"Email '{email}' já está sendo utilizado." };
         }
 
-        public override IdentityError InvalidRoleName(string role)
+        public override IdentityError InvalidRoleName(string? role)
         {
             return new IdentityError { Code = nameof(InvalidRoleName), Description = $"A permissão '{role}' é inválida." };
         }

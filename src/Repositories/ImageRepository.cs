@@ -1,7 +1,9 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using SACA.Data;
 using SACA.Entities;
+using SACA.Entities.Requests;
 using SACA.Entities.Responses;
+using SACA.Extensions;
 using SACA.Repositories.Interfaces;
 
 namespace SACA.Repositories
@@ -9,28 +11,37 @@ namespace SACA.Repositories
     public class ImageRepository : IImageRepository
     {
         private readonly ApplicationDbContext _context;
-        private readonly MapperlyMapper _mapper;
 
-        public ImageRepository(ApplicationDbContext context, MapperlyMapper mapper)
+        public ImageRepository(ApplicationDbContext context)
         {
             _context = context;
-            _mapper = mapper;
         }
 
-        public async Task<Image> GetAsync(int imageId)
+        public async Task<Image?> GetAsync(int imageId)
         {
             return await _context.Images.FirstOrDefaultAsync(i => i.Id == imageId);
         }
-        
-        public async Task<Image> GetAsync(int userId, int imageId)
-        {
-            var image = await _context.Images
-                .Include(x => x.User)
-                .AsNoTracking()
-                .Where(x => x.UserId == userId && x.Id == imageId)
-                .FirstOrDefaultAsync();
 
-            return image;
+        public async Task<Image?> GetAsync(int userId, int imageId)
+        {
+            return await _context.Images.FirstOrDefaultAsync(i => i.UserId == userId && i.Id == imageId);
+        }
+
+        public Task<PagedList<ImageResponse>> GetUserImagesAsync(int userId, PageRequest? page = null)
+        {
+            return _context.Images
+                .Where(i => i.UserId == userId)
+                .OrderBy(i => i.Id)
+                .Select(i => new ImageResponse(i.Id, i.CategoryId, i.UserId, i.Name, i.StorageKey))
+                .ToPagedListAsync(page);
+        }
+
+        public async Task<ImageResponse?> GetUserImageAsync(int userId, int imageId)
+        {
+            return await _context.Images
+                .Where(i => i.UserId == userId && i.Id == imageId)
+                .Select(i => new ImageResponse(i.Id, i.CategoryId, i.UserId, i.Name, i.StorageKey))
+                .FirstOrDefaultAsync();
         }
 
         public async Task AddAsync(Image image)
@@ -41,28 +52,6 @@ namespace SACA.Repositories
         public void Remove(Image image)
         {
             _context.Images.Remove(image);
-        }
-
-        public async Task<ImageResponse> GetUserImageAsync(int userId)
-        {
-            var image = await _context.Images
-                .AsNoTracking()
-                .Include(x => x.User)
-                .Where(x => x.UserId == userId)
-                .FirstOrDefaultAsync();
-
-            return _mapper.MapToImageResponse(image);
-        }
-
-        public async Task<ImageResponse> GetUserImageAsync(int userId, int imageId)
-        {
-            var image = await _context.Images
-                .Include(x => x.User)
-                .AsNoTracking()
-                .Where(x => x.UserId == userId && x.Id == imageId)
-                .FirstOrDefaultAsync();
-
-            return _mapper.MapToImageResponse(image);
         }
     }
 }

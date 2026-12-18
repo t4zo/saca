@@ -33,7 +33,8 @@ namespace SACA.Data.Configuration
                 .HasMaxLength(50)
                 .IsRequired();
 
-            builder.Property(x => x.Url)
+            builder.Property(x => x.StorageKey)
+                .HasColumnName("url")
                 .HasMaxLength(150)
                 .IsRequired();
         }

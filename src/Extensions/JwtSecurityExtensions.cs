@@ -1,6 +1,9 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using SACA.Data;
 using SACA.Options;
 
 namespace SACA.Extensions
@@ -9,38 +12,73 @@ namespace SACA.Extensions
     {
         public static IServiceCollection AddJwtSecurity(this IServiceCollection services)
         {
-            var serviceProvider = services.BuildServiceProvider();
-            var appOptions = serviceProvider.GetRequiredService<IOptionsSnapshot<AppOptions>>().Value;
+            services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
 
-            services.AddAuthentication(options =>
+            // Configurado na resolução das opções, e não com BuildServiceProvider()
+            // no registro (que criava um segundo container e congelava a configuração)
+            services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+                .Configure<IOptions<AppOptions>, IOptions<IdentityOptions>>((options, appOptions, identityOptions) =>
                 {
-                    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-                    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-                })
-                .AddJwtBearer(options =>
-                {
-                    options.RequireHttpsMetadata = false;
-                    options.SaveToken = true;
+                    var token = appOptions.Value.Token;
+                    var securityStampClaimType = identityOptions.Value.ClaimsIdentity.SecurityStampClaimType;
+
+                    options.MapInboundClaims = true;
                     options.TokenValidationParameters = new TokenValidationParameters
                     {
-                        // The signing key must match!
                         ValidateIssuerSigningKey = true,
-                        IssuerSigningKey = appOptions.Token.Key,
+                        IssuerSigningKey = token.Key,
 
-                        // Validate the JWT Issuer (iss) claim
-                        ValidateIssuer = false,
-                        ValidIssuer = appOptions.Token.Issuer,
+                        ValidateIssuer = true,
+                        ValidIssuer = token.Issuer,
 
-                        // Validate the JWT Audience (aud) claim
-                        ValidateAudience = false,
-                        ValidAudience = appOptions.Token.Audience,
+                        ValidateAudience = true,
+                        ValidAudience = token.Audience,
 
-                        // Validate the token expiry
                         ValidateLifetime = true
+                    };
+
+                    options.Events = new JwtBearerEvents
+                    {
+                        OnTokenValidated = context => ValidateUserAsync(context, securityStampClaimType)
                     };
                 });
 
             return services;
+        }
+
+        // Um JWT válido não basta: o usuário precisa existir e o security stamp do
+        // token precisa ser o atual. Assim o token de um usuário removido, ou
+        // emitido antes de uma troca de senha, para de funcionar na hora.
+        // Tokens emitidos antes desta versão não têm o stamp: só a existência do
+        // usuário é conferida, e eles expiram no prazo normal
+        private static async Task ValidateUserAsync(TokenValidatedContext context, string securityStampClaimType)
+        {
+            var principal = context.Principal;
+            var userId = principal?.GetId();
+            if (principal is null || userId is null)
+            {
+                context.Fail("Token sem identificação do usuário");
+                return;
+            }
+
+            var dbContext = context.HttpContext.RequestServices.GetRequiredService<ApplicationDbContext>();
+            var user = await dbContext.Users
+                .AsNoTracking()
+                .Where(user => user.Id == userId)
+                .Select(user => new { user.SecurityStamp })
+                .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
+
+            if (user is null)
+            {
+                context.Fail("Usuário não existe mais");
+                return;
+            }
+
+            var tokenStamp = principal.FindFirst(securityStampClaimType)?.Value;
+            if (tokenStamp is not null && tokenStamp != user.SecurityStamp)
+            {
+                context.Fail("Token revogado");
+            }
         }
     }
 }

@@ -1,37 +1,18 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Text.Json;
 
 namespace SACA.Controllers
 {
-    public class HomeController
+    [ApiController]
+    public class HomeController : ControllerBase
     {
-        private readonly IHttpContextAccessor _contextAccessor;
-
-        public HomeController(IHttpContextAccessor contextAccessor)
-        {
-            _contextAccessor = contextAccessor;
-        }
-        
+        // Versão da imagem em execução (commit), no lugar do "v0.3.0" fixo. O
+        // antigo /env expunha o nome do ambiente sem autenticação e foi removido
         [AllowAnonymous]
         [HttpGet("/")]
         public ActionResult<string> Index()
         {
-            return "SACA v0.3.0";
-        }
-
-        [AllowAnonymous]
-        [HttpGet("/env")]
-        public ActionResult<dynamic> Env()
-        {
-            var hostEnvironment = _contextAccessor.HttpContext?.RequestServices.GetRequiredService<IWebHostEnvironment>();
-            var env = new
-            {
-                ApplicationName = hostEnvironment?.ApplicationName,
-                Environment = hostEnvironment?.EnvironmentName,
-            };
-
-            return env;
+            return $"SACA {Environment.GetEnvironmentVariable("APP_VERSION") ?? "dev"}";
         }
     }
 }

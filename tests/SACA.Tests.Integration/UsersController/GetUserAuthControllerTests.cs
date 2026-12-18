@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using SACA.Entities.Identity;
 using SACA.Entities.Responses;
 using SACA.Tests.Integration.AuthController;
 using System.Collections.Generic;
@@ -28,7 +27,7 @@ public class GetUserAuthControllerTests : IAsyncLifetime
 
     [Theory]
     [InlineData(1)]
-    public async Task<List<UserResponse>> Should_ReturnUsers_WhenUserIsSuperuser(int id)
+    public async Task Should_ReturnUsers_WhenUserIsSuperuser(int id)
     {
         // Arrange
         var signInUserAuthControllerTests = new SignInAuthControllerTests(_integrationTestFactory);
@@ -43,8 +42,6 @@ public class GetUserAuthControllerTests : IAsyncLifetime
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-
-        return users;
     }
     
     [Theory]
@@ -67,15 +64,18 @@ public class GetUserAuthControllerTests : IAsyncLifetime
     
     [Theory]
     [InlineData(1)]
-    public async Task<ApplicationUser> Should_ReturnUser_WhenUserExist(int id)
+    public async Task Should_ReturnUser_WhenUserExist(int id)
     {
+        // Arrange
+        var signInUserAuthControllerTests = new SignInAuthControllerTests(_integrationTestFactory);
+        var signedIn = await signInUserAuthControllerTests.Should_SignInUser_WhenUserExist(id);
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(JwtBearerDefaults.AuthenticationScheme, signedIn.Token);
+
         // Act
-        var user = await _client.GetFromJsonAsync<ApplicationUser>($"v0/Users/{id}");
+        var user = await _client.GetFromJsonAsync<UserResponse>($"v0/Users/{id}");
 
         // Assert
         user.Id.Should().Be(id);
-
-        return user;
     }
     
     public Task InitializeAsync() => Task.CompletedTask;

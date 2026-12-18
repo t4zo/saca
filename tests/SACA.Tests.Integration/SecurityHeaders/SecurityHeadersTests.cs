@@ -13,7 +13,12 @@ public class SecurityHeadersTests : IClassFixture<SecurityHeadersTests.Productio
 {
     public class ProductionFactory : WebApplicationFactory<Program>
     {
-        protected override void ConfigureWebHost(IWebHostBuilder builder) => builder.UseEnvironment("Production");
+        // Sem banco: estes testes só olham os cabeçalhos
+        protected override void ConfigureWebHost(IWebHostBuilder builder) => builder
+            .UseEnvironment("Production")
+            .UseSetting("Database:SeedOnStartup", "false")
+            // Em Production não há user secrets: sem esta chave a API não sobe
+            .UseSetting("AppOptions:Token:SecurityKey", IntegrationTestFactory.TestSigningKey);
     }
 
     // Simula ForwardedHeaders__KnownNetworks=192.168.50.0/24 no ambiente

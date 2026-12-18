@@ -29,17 +29,17 @@ jobs:
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: 6.0.x
+          global-json-file: global.json
 
       - name: Cache NuGet
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Packages.props') }}
           restore-keys: nuget-${{ runner.os }}-
 
       - run: dotnet restore SACA.sln
-      - run: dotnet build SACA.sln --no-restore
+      - run: dotnet build SACA.sln --no-restore -c Release
       - name: dotnet test
         # Valores fictícios só para os testes: nenhum segredo real entra no CI
         env:
@@ -48,11 +48,7 @@ jobs:
           AWSOptions__AwsSecretAccessKey: ci-dummy
           AWSOptions__S3__BucketRegion: us-east-1
           AWSOptions__S3__BucketName: ci-dummy-bucket
-        # Só os projetos de teste: src/SACA.csproj referencia o xunit e o
-        # "dotnet test" na solução tentaria executá-lo como teste
-        run: |
-          dotnet test tests/SACA.Tests.Unit --no-build --verbosity normal
-          dotnet test tests/SACA.Tests.Integration --no-build --verbosity normal
+        run: dotnet test SACA.sln --no-build -c Release --verbosity normal
 
   image:
     name: Imagem (GHCR)

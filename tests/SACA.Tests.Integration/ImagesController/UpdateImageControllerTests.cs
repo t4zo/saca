@@ -32,7 +32,7 @@ public class UpdateImageControllerTests : IAsyncLifetime
 
     [Theory]
     [InlineData(1, 19)]
-    public async Task<ImageResponse> Should_UpdateUserImage_WhenUserExists(int userId, int imageId)
+    public async Task Should_UpdateUserImage_WhenUserExists(int userId, int imageId)
     {
         // Arrange
         var signInUserAuthControllerTests = new SignInAuthControllerTests(_integrationTestFactory);
@@ -41,13 +41,13 @@ public class UpdateImageControllerTests : IAsyncLifetime
         
         // Act
         var user = await signInUserAuthControllerTests.Should_SignInUser_WhenUserExist(userId);
-        var image = await getImagesControllerTests.Should_ReturnImage_WhenIsUserImage(userId, imageId);
+        var image = await getImagesControllerTests.ReturnUserImageAsync(userId, imageId);
 
         var filePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "gato.jpg");
         using var stream = new MemoryStream();
-        var bytes = Encoding.UTF8.GetBytes(filePath);
+        var bytes = await File.ReadAllBytesAsync(filePath);
         stream.Write(bytes);
-        using var content1 = new StreamContent(stream);
+        using var content1 = new ByteArrayContent(bytes);
         
         using var formData = new MultipartFormDataContent
         {
@@ -56,9 +56,6 @@ public class UpdateImageControllerTests : IAsyncLifetime
         
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(JwtBearerDefaults.AuthenticationScheme, user.Token);
         _client.DefaultRequestHeaders.TryAddWithoutValidation("categoryId", "1");
-        // _client.DefaultRequestHeaders.TryAddWithoutValidation("resizeWidth", "110");
-        // _client.DefaultRequestHeaders.TryAddWithoutValidation("resizeHeight", "150");
-        // _client.DefaultRequestHeaders.TryAddWithoutValidation("compress", "false");
         
         var response = await _client.PutAsync($"v0/Images/{imageId}", formData);
         var updatedImageResponse = await response.Content.ReadFromJsonAsync<ImageResponse>();
@@ -66,10 +63,79 @@ public class UpdateImageControllerTests : IAsyncLifetime
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         updatedImageResponse.Id.Should().Be(imageId);
-
-        return updatedImageResponse;
     }
-    
+
+    [Theory]
+    [InlineData(1, 19)]
+    public async Task Should_RenameUserImage_WithoutReuploadingTheFile(int userId, int imageId)
+    {
+        var image = await SignInAndGetImageAsync(userId, imageId);
+
+        using var formData = new MultipartFormDataContent
+        {
+            { new StringContent("Gato renomeado"), "name" },
+        };
+
+        var response = await _client.PutAsync($"v0/Images/{imageId}", formData);
+        var renamed = await response.Content.ReadFromJsonAsync<ImageResponse>();
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        renamed.Id.Should().Be(imageId);
+        renamed.Name.Should().Be("Gato renomeado");
+        // O arquivo não foi reenviado: a mesma chave no S3
+        renamed.Url.Should().Be(image.Url);
+
+        var stored = await new GetImagesControllerTests(_integrationTestFactory).ReturnUserImageAsync(userId, imageId);
+        stored.Name.Should().Be("Gato renomeado");
+    }
+
+    [Theory]
+    [InlineData(1, 19)]
+    public async Task Should_ReturnBadRequest_WhenUpdateHasNeitherFileNorName(int userId, int imageId)
+    {
+        var image = await SignInAndGetImageAsync(userId, imageId);
+
+        using var formData = new MultipartFormDataContent
+        {
+            { new StringContent("  "), "name" },
+        };
+
+        var response = await _client.PutAsync($"v0/Images/{imageId}", formData);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var stored = await new GetImagesControllerTests(_integrationTestFactory).ReturnUserImageAsync(userId, imageId);
+        stored.Name.Should().Be(image.Name);
+        stored.Url.Should().Be(image.Url);
+    }
+
+    [Theory]
+    [InlineData(1, 19)]
+    public async Task Should_UseNameField_WhenUpdatingWithFile(int userId, int imageId)
+    {
+        await SignInAndGetImageAsync(userId, imageId);
+
+        var bytes = await File.ReadAllBytesAsync(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "gato.jpg"));
+        using var formData = new MultipartFormDataContent
+        {
+            { new ByteArrayContent(bytes), "file", "arquivo-qualquer.jpg" },
+            { new StringContent("Maçã é ótima"), "name" },
+        };
+
+        var response = await _client.PutAsync($"v0/Images/{imageId}", formData);
+        var updated = await response.Content.ReadFromJsonAsync<ImageResponse>();
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        updated.Name.Should().Be("Maçã é ótima");
+    }
+
+    private async Task<ImageResponse> SignInAndGetImageAsync(int userId, int imageId)
+    {
+        var user = await new SignInAuthControllerTests(_integrationTestFactory).Should_SignInUser_WhenUserExist(userId);
+        var image = await new GetImagesControllerTests(_integrationTestFactory).ReturnUserImageAsync(userId, imageId);
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(JwtBearerDefaults.AuthenticationScheme, user.Token);
+        return image;
+    }
+
     public Task InitializeAsync() => Task.CompletedTask;
     
     public async Task DisposeAsync() => await _integrationTestFactory.ResetDatabaseAsync();

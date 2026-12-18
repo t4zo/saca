@@ -1,11 +1,27 @@
-﻿namespace SACA.Interfaces
+using SACA.Validators;
+
+namespace SACA.Interfaces
 {
     public interface IS3Service
     {
-        public Task<string> UploadCommonFileAsync(IFormFile file);
-        public Task<string> UploadCommonSeedFileAsync(string base64Url, string keyName, string Extension);
-        public Task<string> UploadUserFileAsync(IFormFile file, string keyName);
-        public Task RemoveFileAsync(string keyName);
-        public Task RemoveFolderAsync(string keyName);
+        // Os uploads devolvem a chave do objeto, que é o que vai para o banco; a
+        // URL é montada na leitura (IImageUrlResolver)
+
+        /// <summary>Envia uma imagem compartilhada. Falhas do S3 propagam como exceção.</summary>
+        Task<string> UploadCommonFileAsync(byte[] content, DetectedImageFormat format, string originalName);
+
+        /// <summary>Envia uma imagem do usuário. Falhas do S3 propagam como exceção.</summary>
+        Task<string> UploadUserFileAsync(byte[] content, string userId, DetectedImageFormat format, string originalName);
+
+        Task<string> UploadCommonSeedFileAsync(string base64Png, string keyName);
+
+        /// <summary>
+        /// Remove o arquivo pela chave (ou pela URL antiga, se for deste bucket).
+        /// Limpeza: falhas são registradas e não propagam.
+        /// </summary>
+        Task RemoveFileAsync(string storedValue);
+
+        /// <summary>Remove todos os arquivos do usuário. Limpeza: falhas são registradas e não propagam.</summary>
+        Task RemoveFolderAsync(string userId);
     }
 }

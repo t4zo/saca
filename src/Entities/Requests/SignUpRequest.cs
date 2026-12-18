@@ -1,11 +1,10 @@
-﻿namespace SACA.Entities.Requests
+namespace SACA.Entities.Requests
 {
-    public class SignUpRequest
+    public record SignUpRequest
     {
-        public string UserName { get; set; }
-        public string Email { get; set; }
-        public string Password { get; set; }
-        public string ConfirmPassword { get; set; }
-        public ICollection<string> Roles { get; set; }
+        public string UserName { get; init; } = string.Empty;
+        public string Email { get; init; } = string.Empty;
+        public string Password { get; init; } = string.Empty;
+        public string ConfirmPassword { get; init; } = string.Empty;
     }
 }

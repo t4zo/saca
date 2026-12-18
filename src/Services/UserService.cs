@@ -1,120 +1,200 @@
-﻿using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 using SACA.Constants;
 using SACA.Entities.Identity;
 using SACA.Entities.Requests;
 using SACA.Entities.Responses;
-using SACA.Extensions;
+using SACA.Exceptions;
 using SACA.Interfaces;
-using System.Security.Claims;
+using SACA.Options;
+using SACA.Repositories.Interfaces;
 
 namespace SACA.Services
 {
     public class UserService : IUserService
     {
-        private readonly MapperlyMapper _mapper;
-        private readonly SignInManager<ApplicationUser> _signInManager;
-        private readonly ITokenService _tokenService;
-        private readonly UserManager<ApplicationUser> _userManager;
+        private const string InvalidCredentials = "Usuário e/ou senha inválido(s)";
+        private const string InvalidSession = "Sessão inválida ou expirada";
 
-        public UserService(UserManager<ApplicationUser> userManager, SignInManager<ApplicationUser> signInManager, ITokenService tokenService, MapperlyMapper mapper)
+        private readonly SignInManager<ApplicationUser> _signInManager;
+        private readonly UserManager<ApplicationUser> _userManager;
+        private readonly ITokenService _tokenService;
+        private readonly IUserRepository _userRepository;
+        private readonly ICategoryRepository _categoryRepository;
+        private readonly IRefreshTokenRepository _refreshTokenRepository;
+        private readonly IS3Service _s3Service;
+        private readonly IUnitOfWork _uow;
+        private readonly TimeProvider _timeProvider;
+        private readonly TimeSpan _reuseGracePeriod;
+
+        public UserService(UserManager<ApplicationUser> userManager, SignInManager<ApplicationUser> signInManager, ITokenService tokenService,
+            IUserRepository userRepository, ICategoryRepository categoryRepository, IRefreshTokenRepository refreshTokenRepository,
+            IS3Service s3Service, IUnitOfWork uow, TimeProvider timeProvider, IOptionsSnapshot<AppOptions> appOptions)
         {
-            _tokenService = tokenService;
             _userManager = userManager;
             _signInManager = signInManager;
-            _mapper = mapper;
+            _tokenService = tokenService;
+            _userRepository = userRepository;
+            _categoryRepository = categoryRepository;
+            _refreshTokenRepository = refreshTokenRepository;
+            _s3Service = s3Service;
+            _uow = uow;
+            _timeProvider = timeProvider;
+            _reuseGracePeriod = TimeSpan.FromSeconds(appOptions.Value.Token.RefreshReuseGraceSeconds);
         }
 
-        public async Task<ApplicationUser> SignUpAsync(SignUpRequest signUpRequest)
+        public async Task<UserResponse> LogInAsync(string usernameOrEmail, string password, bool remember = false)
         {
-            var user = new ApplicationUser
-            {
-                UserName = signUpRequest.UserName,
-                Email = signUpRequest.Email
-            };
+            var user = await _userManager.FindByNameAsync(usernameOrEmail) ?? await _userManager.FindByEmailAsync(usernameOrEmail)
+                ?? throw new BadRequestException(InvalidCredentials);
 
-            var result = await _userManager.CreateAsync(user, signUpRequest.Password);
-            if (!result.Succeeded)
+            // CheckPasswordSignInAsync: confere a senha e conta as falhas para o
+            // bloqueio (lockout), sem emitir o cookie do Identity, inútil numa API JWT
+            var result = await _signInManager.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true);
+            if (result.IsLockedOut)
             {
-                throw new ArgumentException(result.Errors.First().Description);
+                throw new BadRequestException("Conta bloqueada temporariamente por excesso de tentativas. Tente novamente mais tarde.");
             }
 
-            return user;
+            if (!result.Succeeded)
+            {
+                throw new BadRequestException(InvalidCredentials);
+            }
+
+            return await IssueSessionAsync(user, remember);
         }
 
-        public async Task<ApplicationUser> AssignRolesAsync(ApplicationUser user, ICollection<string> roles)
+        // Rotação: cada refresh token vale uma vez só. Reapresentar um token já
+        // trocado indica que ele vazou, e então a sessão inteira (a família) cai.
+        // Logo depois da troca há uma tolerância (RefreshReuseGraceSeconds): a
+        // requisição recusada não ganha token nenhum, mas a sessão continua, para
+        // que renovações simultâneas do mesmo cliente não o desloguem
+        public async Task<UserResponse> RefreshAsync(string refreshToken)
         {
-            var allRoles = typeof(AuthorizationConstants.Roles).GetAllPublicConstantValues<string>();
+            var now = _timeProvider.GetUtcNow();
+            var stored = await _refreshTokenRepository.GetByHashAsync(_tokenService.HashRefreshToken(refreshToken))
+                ?? throw new UnauthorizedException(InvalidSession);
 
-            foreach (var role in roles)
+            if (stored.RevokedAt is { } revokedAt)
             {
-                if (allRoles.Contains(role))
+                if (now - revokedAt > _reuseGracePeriod)
                 {
-                    await _userManager.AddToRoleAsync(user, role);
+                    await _refreshTokenRepository.RevokeFamilyAsync(stored.FamilyId, now);
                 }
+
+                throw new UnauthorizedException(InvalidSession);
             }
 
-            await _userManager.AddToRoleAsync(user, AuthorizationConstants.Roles.User);
+            if (stored.ExpiresAt <= now)
+            {
+                throw new UnauthorizedException(InvalidSession);
+            }
 
-            return user;
+            // Revogar o token antigo e gravar o novo numa transação só: se a emissão
+            // falhar no meio, o token antigo continua valendo e o cliente pode tentar
+            // de novo (antes a sessão caía). O UPDATE trava a linha até o commit, então
+            // uma renovação simultânea com o mesmo token espera e depois é recusada
+            await using var transaction = await _uow.BeginTransactionAsync();
+
+            // Outra requisição trocou este token agora mesmo: dentro da tolerância
+            if (!await _refreshTokenRepository.TryRevokeAsync(stored.Id, now))
+            {
+                throw new UnauthorizedException(InvalidSession);
+            }
+
+            var user = await _userManager.FindByIdAsync(stored.UserId.ToString())
+                ?? throw new UnauthorizedException(InvalidSession);
+
+            var session = await IssueSessionAsync(user, stored.Remember, stored.FamilyId);
+            await transaction.CommitAsync();
+            return session;
         }
 
-        public async Task<UserResponse> LogInAsync(string username, string password, bool remember)
+        // Sem erro para token desconhecido: sair duas vezes não é falha, e a
+        // resposta não revela se o token existia
+        public async Task SignOutAsync(string refreshToken)
         {
-            var user = await _userManager.FindByNameAsync(username) ?? await _userManager.FindByEmailAsync(username);
-            if (user is null)
-            { 
-                throw new ArgumentException("Usuário e/ou senha inválido(s)");
+            var stored = await _refreshTokenRepository.GetByHashAsync(_tokenService.HashRefreshToken(refreshToken));
+            if (stored is not null)
+            {
+                await _refreshTokenRepository.RevokeFamilyAsync(stored.FamilyId, _timeProvider.GetUtcNow());
+            }
+        }
+
+        public async Task<UserResponse> SignUpAsync(SignUpRequest signUpRequest)
+        {
+            // Uma transação só: uma falha no meio não deixa o usuário criado sem a
+            // role ou sem as categorias. Todo cadastro recebe só a role User (roles
+            // vindas da requisição permitiam virar Superuser)
+            await using (var transaction = await _uow.BeginTransactionAsync())
+            {
+                var user = new ApplicationUser { UserName = signUpRequest.UserName, Email = signUpRequest.Email };
+
+                EnsureSucceeded(await _userManager.CreateAsync(user, signUpRequest.Password));
+                EnsureSucceeded(await _userManager.AddToRoleAsync(user, AuthorizationConstants.Roles.User));
+
+                user.Categories = await _categoryRepository.GetCommonCategoriesAsync();
+                await _uow.SaveChangesAsync();
+
+                await transaction.CommitAsync();
             }
 
-            var result = await _signInManager.PasswordSignInAsync(user.UserName, password, remember, false);
+            return await LogInAsync(signUpRequest.Email, signUpRequest.Password);
+        }
+
+        public async Task<UserResponse> GetUserAsync(int userId)
+        {
+            var user = await _userRepository.GetUserAsync(userId) ?? throw UserNotFound();
+            return await ToResponseAsync(user);
+        }
+
+        public Task<PagedList<UserResponse>> GetUsersAsync(PageRequest? page = null)
+        {
+            return _userRepository.GetUsersAsync(page);
+        }
+
+        // Banco primeiro (as imagens saem em cascata), arquivos do S3 depois: se o
+        // S3 falhar sobram arquivos órfãos, nunca um usuário sem as imagens dele
+        public async Task<UserResponse> RemoveAsync(int userId)
+        {
+            var user = await _userRepository.GetUserAsync(userId) ?? throw UserNotFound();
+            var response = await ToResponseAsync(user);
+
+            EnsureSucceeded(await _userManager.DeleteAsync(user));
+            await _s3Service.RemoveFolderAsync(user.Id.ToString());
+
+            return response;
+        }
+
+        private async Task<UserResponse> IssueSessionAsync(ApplicationUser user, bool remember, Guid? familyId = null)
+        {
+            var roles = (await _userManager.GetRolesAsync(user)).ToList();
+            var securityStamp = await _userManager.GetSecurityStampAsync(user);
+
+            var accessToken = _tokenService.CreateAccessToken(user, roles, securityStamp);
+            var refreshToken = _tokenService.CreateRefreshToken(user.Id, remember, familyId);
+
+            await _refreshTokenRepository.RemoveExpiredAsync(user.Id, _timeProvider.GetUtcNow());
+            _refreshTokenRepository.Add(refreshToken.Entity);
+            await _uow.SaveChangesAsync();
+
+            return new UserResponse(user.Id, user.UserName, user.Email, roles,
+                accessToken.Value, accessToken.ExpiresAt, refreshToken.Value, refreshToken.Entity.ExpiresAt);
+        }
+
+        private async Task<UserResponse> ToResponseAsync(ApplicationUser user)
+        {
+            return new UserResponse(user.Id, user.UserName, user.Email, (await _userManager.GetRolesAsync(user)).ToList());
+        }
+
+        private static void EnsureSucceeded(IdentityResult result)
+        {
             if (!result.Succeeded)
             {
-                throw new ArgumentException("Usuário e/ou senha inválido(s)");
+                throw new BadRequestException(result.Errors.First().Description);
             }
-
-            //var userClaims = await _userManager.GetClaimsAsync(user);
-            var roles = await _userManager.GetRolesAsync(user);
-
-            var claimsIdentity = new ClaimsIdentity(new[]
-            {
-                new Claim(ClaimTypes.Name, user.UserName),
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(AuthorizationConstants.Remember, remember.ToString().ToLower())
-            });
-
-            claimsIdentity.AddClaims(roles.Select(role => new Claim(ClaimTypes.Role, role)));
-
-            var token = _tokenService.GenerateJWTToken(claimsIdentity);
-
-            var userResponse = _mapper.MapToUserResponse(user);
-
-            userResponse.Roles = roles;
-            userResponse.Token = token;
-
-            return userResponse;
         }
 
-        public async Task<string> GetUserNameAsync(int userId)
-        {
-            var user = await _userManager.Users.FirstOrDefaultAsync(x => x.Id == userId);
-            return user.UserName;
-        }
-
-        public async Task<IdentityResult> DeleteAsync(int userId)
-        {
-            var user = await _userManager.Users.FirstOrDefaultAsync(x => x.Id == userId);
-            return await _userManager.DeleteAsync(user);
-        }
-
-        public async Task<IdentityResult> DeleteAsync(ApplicationUser user)
-        {
-            return await _userManager.DeleteAsync(user);
-        }
-
-        public async Task<ICollection<string>> GetRolesAsync(ApplicationUser user)
-        {
-            return await _userManager.GetRolesAsync(user);
-        }
+        private static NotFoundException UserNotFound() => new("Usuário não encontrado");
     }
 }

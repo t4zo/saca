@@ -22,8 +22,7 @@ public class SignUpAuthControllerTests : IAsyncLifetime
         .RuleFor(x => x.UserName, faker => faker.Person.UserName)
         .RuleFor(x => x.Email, faker => faker.Person.Email)
         .RuleFor(x => x.Password, _ => "123qwe")
-        .RuleFor(x => x.ConfirmPassword, _ => "123qwe")
-        .RuleFor(x => x.Roles, _ => new List<string> { "User" });
+        .RuleFor(x => x.ConfirmPassword, _ => "123qwe");
 
 
     public SignUpAuthControllerTests(IntegrationTestFactory integrationTestFactory)
@@ -41,7 +40,7 @@ public class SignUpAuthControllerTests : IAsyncLifetime
         
         // Act
         var createdUser = await Should_SignUpUser_WhenUserDoesNotExist();
-        var deletedUser = await deleteUserAuthControllerTests.Should_DeleteUser_WhenUserExist(createdUser.Id);
+        var deletedUser = await deleteUserAuthControllerTests.Should_DeleteUser_WhenUserExist(createdUser);
 
         // Assert
         deletedUser.Id.Should().Be(createdUser.Id);

@@ -47,7 +47,12 @@ public class GetImagesControllerTests : IAsyncLifetime
     
     [Theory]
     [InlineData(1, 19)]
-    public async Task<ImageResponse> Should_ReturnImage_WhenIsUserImage(int userId, int imageId)
+    public async Task Should_ReturnImage_WhenIsUserImage(int userId, int imageId)
+    {
+        await ReturnUserImageAsync(userId, imageId);
+    }
+
+    public async Task<ImageResponse> ReturnUserImageAsync(int userId, int imageId)
     {
         // Arrange
         var signInUserAuthControllerTests = new SignInAuthControllerTests(_integrationTestFactory);

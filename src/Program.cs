@@ -1,21 +1,17 @@
 using FluentValidation;
-using FluentValidation.AspNetCore;
-using HealthChecks.UI.Client;
-using Hellang.Middleware.ProblemDetails;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using SACA;
-using SACA.Authorization;
 using SACA.Data;
+using SACA.Exceptions;
 using SACA.Extensions;
 using SACA.Interfaces;
-using SACA.Middlewares;
 using SACA.Options;
 using SACA.Repositories;
 using SACA.Repositories.Interfaces;
 using SACA.Services;
+using SACA.Validators;
 using System.Reflection;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -29,56 +25,66 @@ builder.Services.AddDbContext<ApplicationDbContext>(options => options
     .UseNpgsql(connectionString)
     .UseSnakeCaseNamingConvention());
 
-builder.Services.AddScoped<MapperlyMapper>();
-
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<IImageRepository, ImageRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
-builder.Services.AddScoped<IUnityOfWork, UnityOfWork>();
+builder.Services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 builder.Services.AddScoped<IUserService, UserService>();
-builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IImageService, ImageService>();
+builder.Services.AddScoped<ICategoryService, CategoryService>();
+builder.Services.AddScoped<ITokenService, TokenService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddS3();
 builder.Services.AddScoped<IS3Service, S3Service>();
-
-builder.Services.AddTransient<ExceptionHandlerMiddleware>();
 
 builder.Services.AddIdentityCoreConfiguration();
 builder.Services.AddDataProtection();
 
-builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
-builder.Services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
-
 builder.Services.AddCustomCors();
 
-builder.Services.AddOptions<AppOptions>().Bind(builder.Configuration.GetSection(nameof(AppOptions)));
-builder.Services.AddOptions<AWSOptions>().Bind(builder.Configuration.GetSection(nameof(AWSOptions)));
-builder.Services.AddOptions<CloudinaryOptions>().Bind(builder.Configuration.GetSection(nameof(CloudinaryOptions)));
+// Chave HS256 com menos de 256 bits é recusada pelo Microsoft.IdentityModel atual:
+// falha já na inicialização, em vez de quebrar o login depois do deploy
+builder.Services.AddOptions<AppOptions>().Bind(builder.Configuration.GetSection(nameof(AppOptions)))
+    .Validate(options => options.Token.SecurityKey is { Length: >= 32 },
+        "AppOptions:Token:SecurityKey precisa ter ao menos 32 caracteres (256 bits) para assinar tokens HS256")
+    .ValidateOnStart();
+// Assinatura SigV4: uma URL pré-assinada vale no máximo 7 dias
+builder.Services.AddOptions<AWSOptions>().Bind(builder.Configuration.GetSection(nameof(AWSOptions)))
+    .Validate(options => options.S3.PresignedUrlMinutes is >= 0 and <= 7 * 24 * 60,
+        "AWSOptions:S3:PresignedUrlMinutes precisa estar entre 0 e 10080 (7 dias)")
+    .ValidateOnStart();
 
 builder.Services.AddJwtSecurity();
 
-builder.Services.AddProblemDetails(configure => { configure.IncludeExceptionDetails = (_, _) => true; });
+// ProblemDetails nativo: erros inesperados viram 500 genérico, sem o detalhe da
+// exceção; erros de regra de negócio viram 400/401/404 com a mensagem
+// (AppExceptionHandler) e falhas do S3 viram 502 (StorageExceptionHandler)
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<AppExceptionHandler>();
+builder.Services.AddExceptionHandler<StorageExceptionHandler>();
 
 builder.Services.AddHealthChecks()
-    .AddNpgSql(connectionString)
+    .AddDbContextCheck<ApplicationDbContext>("database", tags: ["ready"])
     .AddCheck("version", () => HealthCheckResult.Healthy(Environment.GetEnvironmentVariable("APP_VERSION") ?? "dev"));
+
+builder.Services.AddAuthRateLimiting();
 
 builder.Services.AddSwagger();
 
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
 
-builder.Services.AddDatabaseDeveloperPageExceptionFilter();
-
-builder.Services.AddHttpContextAccessor();
-
 ValidatorOptions.Global.LanguageManager.Enabled = true;
-builder.Services.AddFluentValidationAutoValidation();
-builder.Services.AddFluentValidationClientsideAdapters();
 builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 
-builder.Services.AddControllers();
+// Validação dos corpos de requisição com FluentValidation, no lugar da
+// auto-validação do FluentValidation.AspNetCore (descontinuada pelo autor)
+builder.Services.AddControllers(options => options.Filters.Add<FluentValidationFilter>());
 
 builder.Services.AddSecurityHeaders();
+
+builder.AddObservability();
 
 var app = builder.Build();
 
@@ -86,44 +92,49 @@ var app = builder.Build();
 // o esquema/IP originais vêm em X-Forwarded-Proto/-For (só de proxies confiáveis)
 app.UseForwardedHeaders();
 
+// Em todos os ambientes, para que os handlers de exceção valham também em
+// desenvolvimento e nos testes
+app.UseExceptionHandler();
 if (!app.Environment.IsDevelopment())
 {
     app.UseHsts();
 }
 
+app.UseStatusCodePages();
+
 app.UseSecurityHeaders(strict: !app.Environment.IsDevelopment());
 
-#if !DEBUG
-app.SeedDatabaseAsync().GetAwaiter().GetResult();
-#endif
+// Migrations e dados iniciais; se falharem, a aplicação não sobe. Os testes
+// desligam (Database:SeedOnStartup=false) e preparam o banco por conta própria
+if (app.Configuration.GetValue("Database:SeedOnStartup", true))
+{
+    await app.SeedDatabaseAsync();
+}
 
 if (app.Environment.IsDevelopment())
 {
     app.UseCustomSwagger();
-
-    app.UseDeveloperExceptionPage();
-    app.UseMigrationsEndPoint();
 }
 
-app.UseProblemDetails();
-
-app.UseRouting();
-
-app.UseMiddleware<ExceptionHandlerMiddleware>();
 app.UseCors();
 
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapHealthChecks("/health", new HealthCheckOptions
+app.UseRateLimiter();
+
+// /health: banco + versão da imagem (o deploy confere o commit aqui);
+// /health/live: só o processo, para o HEALTHCHECK do container não derrubá-lo
+// quando o banco oscila; /health/ready: pronto para atender (banco acessível)
+app.MapHealthChecks("/health", new HealthCheckOptions { ResponseWriter = HealthCheckResponseWriter.WriteAsync });
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
 {
-    ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse
+    Predicate = check => check.Tags.Contains("ready"),
+    ResponseWriter = HealthCheckResponseWriter.WriteAsync,
 });
 
-app.UseEndpoints(endpoints =>
-{
-    endpoints.MapControllers().RequireAuthorization();
-});
+app.MapControllers().RequireAuthorization();
 
 app.Run();
 

@@ -9,7 +9,9 @@ namespace SACA.Extensions
     {
         public static IServiceCollection AddIdentityCoreConfiguration(this IServiceCollection services)
         {
-            var identityBuilder = services.AddDefaultIdentity<ApplicationUser>(options =>
+            // AddIdentityCore: só o necessário para uma API JWT. O AddDefaultIdentity
+            // trazia autenticação por cookie e as telas Razor do Identity.UI
+            var identityBuilder = services.AddIdentityCore<ApplicationUser>(options =>
             {
                 options.Password.RequireDigit = true;
                 options.Password.RequireLowercase = true;
@@ -20,7 +22,7 @@ namespace SACA.Extensions
 
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
                 options.Lockout.MaxFailedAccessAttempts = 10;
-                options.Lockout.AllowedForNewUsers = false;
+                options.Lockout.AllowedForNewUsers = true;
 
                 options.User.AllowedUserNameCharacters =
                     "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._@+";

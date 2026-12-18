@@ -1,9 +1,9 @@
-﻿namespace SACA.Options
+namespace SACA.Options
 {
     public class AWSOptions
     {
-        public string AwsAccessKeyId { get; set; }
-        public string AwsSecretAccessKey { get; set; }
-        public S3Options S3 { get; set; }
+        public string AwsAccessKeyId { get; set; } = string.Empty;
+        public string AwsSecretAccessKey { get; set; } = string.Empty;
+        public S3Options S3 { get; set; } = new();
     }
 }

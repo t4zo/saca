@@ -22,6 +22,8 @@ concurrency:
 env:
   IMAGE: ghcr.io/${{ github.repository }}
   APP_URL: https://saca.taciosc.com
+  # Mesma versão e digest em imagem-semanal.yml
+  TRIVY: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
 
 jobs:
   test:
@@ -59,6 +61,15 @@ jobs:
           AWSOptions__S3__BucketName: ci-dummy-bucket
         run: dotnet test SACA.sln --no-build -c Release --verbosity normal
 
+      # Diretos e transitivos, pelos advisories do GitHub que o NuGet consulta
+      - name: Pacotes NuGet vulneráveis
+        run: |
+          dotnet list SACA.sln package --vulnerable --include-transitive | tee vulnerable.txt
+          if grep -q "has the following vulnerable packages" vulnerable.txt; then
+            echo "::error::Há pacotes NuGet com vulnerabilidade conhecida. Atualize-os em Directory.Packages.props."
+            exit 1
+          fi
+
   image:
     name: Imagem (GHCR)
     needs: test
@@ -89,6 +100,29 @@ jobs:
           tags: |
             type=sha
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+
+      # Primeiro só carrega a imagem no runner para o Trivy olhar; nada é publicado
+      # se ele achar algo. O build de baixo reaproveita o cache e só faz o push.
+      - name: Build para a verificação
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: api
+          file: api/Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: saca:ci
+          build-args: APP_VERSION=${{ github.sha }}
+          cache-from: type=gha
+          provenance: false
+
+      # Falha com vulnerabilidade HIGH ou CRITICAL que já tem correção (pacotes do
+      # sistema e do .NET). Para aceitar um risco, ponha o ID num .trivyignore na raiz,
+      # com um comentário dizendo por quê.
+      - name: Vulnerabilidades na imagem (Trivy)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/repo:ro" -w /repo \
+            "$TRIVY" image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
+            --exit-code 1 --no-progress saca:ci
 
       - name: Build${{ github.ref == 'refs/heads/main' && ' e push' || '' }}
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0

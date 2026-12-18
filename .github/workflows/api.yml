@@ -22,7 +22,6 @@ concurrency:
 env:
   IMAGE: ghcr.io/${{ github.repository }}
   APP_URL: https://saca.taciosc.com
-  DOKPLOY_URL: https://dashboard.taciosc.com
 
 jobs:
   test:
@@ -120,37 +119,17 @@ jobs:
       group: deploy-production
       cancel-in-progress: false
     steps:
-      # Fixa no Dokploy a imagem deste commit (sha-xxxxxxx) em vez de :latest:
-      # o painel mostra a versão no ar, e o rollback é rodar de novo o job
-      # "Deploy" de uma execução antiga (Actions → execução → Re-run job)
       - name: Disparar deploy no Dokploy
         id: trigger
         env:
-          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
-          DOKPLOY_APPLICATION_ID: ${{ vars.DOKPLOY_APPLICATION_ID }}
           DOKPLOY_WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL }}
         run: |
-          if [ -n "$DOKPLOY_API_KEY" ] && [ -n "$DOKPLOY_APPLICATION_ID" ]; then
-            image="$IMAGE:sha-${GITHUB_SHA::7}"
-            api() {
-              # A resposta é descartada: pode trazer dados da aplicação
-              curl -fsS --max-time 30 -o /dev/null -X POST "$DOKPLOY_URL/api/$1" \
-                -H "x-api-key: $DOKPLOY_API_KEY" -H 'Content-Type: application/json' -d "$2"
-            }
-            api application.saveDockerProvider "$(jq -nc --arg id "$DOKPLOY_APPLICATION_ID" --arg img "$image" \
-              '{applicationId: $id, dockerImage: $img, username: null, password: null, registryUrl: "ghcr.io"}')"
-            api application.deploy "$(jq -nc --arg id "$DOKPLOY_APPLICATION_ID" '{applicationId: $id}')"
-            echo "Deploy de $image disparado."
-          elif [ -n "$DOKPLOY_WEBHOOK_URL" ]; then
-            # Sem a chave de API, cai no webhook: ele implanta a imagem que
-            # estiver configurada no Dokploy (só serve enquanto ela for :latest)
-            echo "::warning::DOKPLOY_API_KEY ou DOKPLOY_APPLICATION_ID não configurados; usando o webhook (imagem :latest)."
-            curl -fsS --max-time 30 -X POST "$DOKPLOY_WEBHOOK_URL" -o /dev/null
-          else
-            echo "::warning::Nem DOKPLOY_API_KEY nem DOKPLOY_WEBHOOK_URL configurados; deploy não disparado."
+          if [ -z "$DOKPLOY_WEBHOOK_URL" ]; then
+            echo "::warning::Secret DOKPLOY_WEBHOOK_URL não configurado; deploy não disparado."
             echo "triggered=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          curl -fsS --max-time 30 -X POST "$DOKPLOY_WEBHOOK_URL" -o /dev/null
           echo "triggered=true" >> "$GITHUB_OUTPUT"
 
       - name: Aguardar a nova versão no ar

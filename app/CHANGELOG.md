@@ -1,0 +1,45 @@
+# Changelog
+
+Todas as mudanças relevantes do SACA ficam registradas aqui.
+O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
+
+## [Não publicado] — próxima versão: 0.4.0+42
+
+### Segurança
+- A sessão fica no armazenamento seguro do sistema (Keystore/Keychain), e não mais no `SharedPreferences`.
+- HTTP sem criptografia só é aceito em builds de desenvolvimento. Os builds de release exigem HTTPS.
+- A URL da API é definida em tempo de compilação (`--dart-define-from-file`), e os arquivos `.env` não vão mais dentro do app.
+- O token não aparece mais nos logs, e os logs de requisição só existem em debug.
+
+### Corrigido
+- Sessão expirada ou inválida: o app sai da conta sozinho, inclusive quando a API responde 401.
+- A primeira fala já sai em português do Brasil.
+- Travamentos ao cadastrar, ao remover a conta e com respostas inesperadas da API.
+- A tela de conta não estoura mais em telas pequenas ou na horizontal.
+
+### Alterado
+- Flutter 3.50, Android com targetSdk 36 e iOS 15 com o ciclo de vida UIScene.
+- Navegação com as abas "Prancha", "Ajustes" e "Conta", tema Material 3 e modo escuro.
+- O botão "+" saiu da tela principal e foi para o modo edição.
+- Sair da conta apaga do aparelho a cópia offline das imagens pessoais.
+- Mensagens de erro claras (sem conexão, sessão expirada, servidor fora do ar), com "Tentar novamente".
+- Nova arquitetura: um único cliente HTTP, repositórios e estado com Riverpod 3.
+
+### Adicionado
+- **Prancha offline:** abre na hora com a última versão salva no aparelho (dados e imagens) e atualiza da internet em segundo plano. Sem conexão, mostra um aviso.
+- **Modo edição** com botão próprio ("Editar prancha"): adicionar, editar e remover ficam visíveis. Remover tem "Desfazer".
+- **PIN do cuidador** (opcional): o modo edição, os Ajustes e a Conta só abrem com o PIN. Quem tem conta troca o PIN esquecido usando a senha.
+- **Faixa de frase** (opcional): tocar em várias imagens monta uma frase ("eu quero água"), que pode ser falada inteira.
+- **Filtro por categoria** acima da grade.
+- **Aba Ajustes:** tamanho das imagens (pequeno, médio, grande), velocidade, tom e voz da fala, com "Testar voz".
+- **Acessibilidade:** cada imagem é um botão com o nome para TalkBack e VoiceOver, o rótulo fica fora da imagem e usa o contraste do tema, há vibração ao tocar e a grade se ajusta à largura da tela (tablets e modo paisagem).
+- Estados de tela: esqueleto enquanto carrega e mensagens específicas para a prancha vazia.
+- Conta: validação do formato do e-mail e botão para mostrar ou ocultar a senha.
+- Link para a política de privacidade nos Ajustes (quando `PRIVACY_POLICY_URL` é definido).
+- Testes automatizados, incluindo o fluxo principal do app, e CI no GitHub Actions (análise, formatação, testes e builds Android e iOS).
+- Dependabot para manter as dependências em dia.
+- Envio opcional de travamentos ao Sentry, sem dados pessoais (ligado só quando `SENTRY_DSN` é definido).
+
+## [0.3.0] — publicada nas lojas
+
+Última versão antes deste registro. O histórico anterior está no `git log`.

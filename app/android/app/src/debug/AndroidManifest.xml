@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Flutter needs it to communicate with the running application
+         to allow setting breakpoints, to provide hot reload, etc.
+    -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!-- Só no build de desenvolvimento (debug): permite uma API local em HTTP.
+         Os builds profile e release continuam aceitando apenas HTTPS. -->
+    <application android:usesCleartextTraffic="true" />
+</manifest>

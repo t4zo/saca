@@ -84,6 +84,8 @@ O código precisa estar formatado com `dart format lib test integration_test` (l
 
 O workflow `.github/workflows/app-release.yml` (na raiz do monorepo) envia uma versão para os testes das lojas: a trilha de **teste interno da Google Play** e o **TestFlight**. Ele usa o fastlane de `android/fastlane` e `ios/fastlane`. A ida para produção continua manual, em cada loja.
 
+O **envio para o TestFlight vem desligado**: o job do iOS aparece como "skipped" até você ligá-lo (veja [Ligar e desligar o TestFlight](#ligar-e-desligar-o-testflight)). O build iOS sem assinatura do CI continua rodando normalmente.
+
 ### Gerar uma versão
 
 1. No `pubspec.yaml`, suba o `version`. O número depois do `+` (build) precisa crescer a cada envio: as duas lojas recusam um build repetido. No [CHANGELOG.md](CHANGELOG.md), troque "Não publicado" pela versão nova.
@@ -105,7 +107,7 @@ O workflow `.github/workflows/app-release.yml` (na raiz do monorepo) envia uma v
    - se a API em produção já tem as mudanças de `api/` desse commit (pelo commit que o `/health` mostra);
    - `flutter analyze` e `flutter test`.
 
-   Depois, Android e iOS rodam em paralelo, e um não espera o outro.
+   Depois, Android e iOS (se ligado) rodam em paralelo, e um não espera o outro.
 5. Teste a versão no aparelho e promova:
    - **Google Play:** Play Console → Teste interno → promover a versão para Produção.
    - **App Store:** App Store Connect → nova versão → escolher o build do TestFlight → enviar para revisão.
@@ -134,6 +136,7 @@ E os **secrets**:
 | `ANDROID_KEYSTORE_BASE64` | A keystore de upload (a do seu `android/key.properties`), em base64. |
 | `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Os mesmos valores de `storePassword`, `keyAlias` e `keyPassword` do `android/key.properties`. |
 | `PLAY_SERVICE_ACCOUNT_JSON` | O conteúdo do arquivo JSON da chave de uma conta de serviço do Google Cloud. Na Play Console, em "Usuários e permissões", convide o e-mail dessa conta com permissão para publicar versões do SACA. |
+| **Só com o TestFlight ligado:** | |
 | `APP_STORE_CONNECT_API_KEY_ID`, `APP_STORE_CONNECT_API_ISSUER_ID` | Os IDs de uma chave da API do App Store Connect (Users and Access → Integrations → App Store Connect API), com o papel App Manager. |
 | `APP_STORE_CONNECT_API_KEY_BASE64` | O arquivo `.p8` dessa chave, em base64. A Apple deixa baixar esse arquivo uma vez só. |
 | `IOS_DIST_CERTIFICATE_BASE64`, `IOS_DIST_CERTIFICATE_PASSWORD` | O certificado **Apple Distribution** exportado do Acesso às Chaves como `.p12`, em base64, e a senha escolhida na exportação. |
@@ -154,6 +157,24 @@ gh secret set PLAY_SERVICE_ACCOUNT_JSON --env lojas < caminho/da/chave.json
 As senhas do `key.properties` são lidas como arquivo de propriedades do Java: evite `\` nelas.
 
 O certificado de distribuição e o perfil vencem uma vez por ano. Quando renovar, atualize os dois secrets do iOS.
+
+### Ligar e desligar o TestFlight
+
+O job do iOS só roda quando a variável `IOS_RELEASE_ENABLED` vale `true`. Ela é uma variável **do repositório** (Settings → Secrets and variables → Actions → aba Variables → Repository variables), e não do environment `lojas`: o GitHub decide se o job roda antes de entrar no environment, e nessa hora só enxerga as variáveis do repositório.
+
+Para ligar, depois de cadastrar os secrets do iOS:
+
+```bash
+gh variable set IOS_RELEASE_ENABLED --body true
+```
+
+Para desligar, apague a variável (ou dê a ela qualquer valor diferente de `true`):
+
+```bash
+gh variable delete IOS_RELEASE_ENABLED
+```
+
+A mudança vale a partir da próxima tag. O primeiro job do workflow mostra no resumo se o TestFlight estava ligado ou não. Publicar na App Store exige uma conta paga no Apple Developer Program.
 
 ## Estrutura
 

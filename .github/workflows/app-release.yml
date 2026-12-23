@@ -6,6 +6,11 @@ name: App (lojas)
 # Para disparar: crie a tag app-vX.Y.Z num commit do main, com X.Y.Z igual à
 # versão do app/pubspec.yaml (ex.: version 0.4.0+42 → tag app-v0.4.0).
 # Secrets e variáveis: veja "Publicar nas lojas" no app/README.md.
+#
+# O TestFlight vem desligado. Para ligar, crie a variável de repositório
+# IOS_RELEASE_ENABLED com o valor true (Settings → Secrets and variables →
+# Actions → Variables). Ela fica no repositório, e não no environment "lojas",
+# porque o GitHub decide se o job roda antes de entrar no environment.
 
 on:
   push:
@@ -37,6 +42,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Lojas ligadas
+        working-directory: .
+        env:
+          IOS_RELEASE_ENABLED: ${{ vars.IOS_RELEASE_ENABLED }}
+        run: |
+          echo "Google Play (teste interno): ligado"
+          if [ "$IOS_RELEASE_ENABLED" = "true" ]; then
+            echo "TestFlight: ligado"
+          else
+            echo "::notice::TestFlight desligado. Para ligar, crie a variável de repositório IOS_RELEASE_ENABLED=true."
+          fi
+
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -155,6 +172,8 @@ jobs:
   ios:
     name: TestFlight
     needs: check
+    # Desligado enquanto a variável de repositório não valer "true".
+    if: vars.IOS_RELEASE_ENABLED == 'true'
     runs-on: macos-latest
     timeout-minutes: 60
     environment: lojas

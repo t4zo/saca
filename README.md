@@ -7,7 +7,7 @@ Prancha de Comunicação Alternativa e Aumentativa (CAA): o app mostra uma grade
 | `api/` | API REST | .NET 10, PostgreSQL e S3 | [api/README.md](api/README.md) |
 | `app/` | App Android e iOS | Flutter 3.50 | [app/README.md](app/README.md) |
 
-O CI tem um workflow por pasta: `.github/workflows/api.yml` (testes, imagem e deploy) e `.github/workflows/app.yml` (análise, testes e builds). Cada um só roda com mudanças na própria pasta.
+O CI tem um workflow por pasta: `.github/workflows/api.yml` (testes, imagem e deploy) e `.github/workflows/app.yml` (análise, testes e builds). Cada um só roda com mudanças na própria pasta. O envio do app para os testes das lojas é o `.github/workflows/app-release.yml`, disparado por uma tag `app-vX.Y.Z` (veja [app/README.md](app/README.md#publicar-nas-lojas)).
 
 ## Licença
 

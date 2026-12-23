@@ -1,0 +1,195 @@
+name: App (lojas)
+
+# Envia uma versão do app para os testes das lojas: trilha de teste interno da
+# Google Play e TestFlight. A ida para produção continua manual, em cada loja.
+#
+# Para disparar: crie a tag app-vX.Y.Z num commit do main, com X.Y.Z igual à
+# versão do app/pubspec.yaml (ex.: version 0.4.0+42 → tag app-v0.4.0).
+# Secrets e variáveis: veja "Publicar nas lojas" no app/README.md.
+
+on:
+  push:
+    tags: ['app-v*']
+
+concurrency:
+  group: app-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: app
+
+env:
+  FLUTTER_VERSION: 3.50.3
+  # API em produção (o mesmo endereço do api.yml).
+  APP_URL: https://saca.taciosc.com
+  BUNDLE_GEMFILE: ${{ github.workspace }}/app/Gemfile
+  FASTLANE_SKIP_UPDATE_CHECK: '1'
+  FASTLANE_HIDE_CHANGELOG: '1'
+  FASTLANE_OPT_OUT_USAGE: '1'
+
+jobs:
+  check:
+    name: Versão, main, API e testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Tag igual à versão do pubspec.yaml
+        run: |
+          version=$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml)
+          if [ "${GITHUB_REF_NAME#app-v}" != "${version%%+*}" ]; then
+            echo "::error::A tag $GITHUB_REF_NAME não bate com a versão do app/pubspec.yaml ($version). Para $version, a tag é app-v${version%%+*}."
+            exit 1
+          fi
+          echo "Versão $version"
+
+      - name: Commit do main
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::A tag $GITHUB_REF_NAME aponta para um commit que não está no main."
+            exit 1
+          fi
+
+      # O app novo não pode chegar às lojas antes da API que ele usa.
+      - name: API em produção com as mudanças deste commit
+        run: |
+          health=$(curl -fsS --max-time 15 "$APP_URL/health") || {
+            echo "::error::A API em produção não respondeu em $APP_URL/health."
+            exit 1
+          }
+          status=$(jq -r '.status' <<<"$health")
+          deployed=$(jq -r '.entries.version.description // empty' <<<"$health")
+          if [ "$status" != "Healthy" ]; then
+            echo "::error::A API em produção está $status."
+            exit 1
+          fi
+          if [ -z "$deployed" ] || ! git cat-file -e "$deployed^{commit}" 2>/dev/null; then
+            echo "::error::O /health não mostra um commit conhecido do repositório ($deployed)."
+            exit 1
+          fi
+          # Em produção está este commit ou um mais novo, ou um mais antigo sem
+          # diferença em api/ até este.
+          if git merge-base --is-ancestor "$GITHUB_SHA" "$deployed"; then
+            echo "A API em produção ($deployed) inclui este commit."
+          elif git merge-base --is-ancestor "$deployed" "$GITHUB_SHA" && git diff --quiet "$deployed" "$GITHUB_SHA" -- api/; then
+            echo "A API em produção ($deployed) tem o mesmo código de api/ deste commit."
+          else
+            echo "::error::A API em produção ($deployed) ainda não tem as mudanças de api/ deste commit. Espere o deploy do workflow API e rode este de novo."
+            exit 1
+          fi
+        working-directory: .
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  android:
+    name: Google Play (teste interno)
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: lojas
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+          working-directory: app
+
+      - name: Arquivo de ambiente (.env.production)
+        env:
+          API_URL: ${{ vars.API_URL }}
+          SENTRY_DSN: ${{ vars.SENTRY_DSN }}
+          PRIVACY_POLICY_URL: ${{ vars.PRIVACY_POLICY_URL }}
+        run: |
+          case "$API_URL" in
+            https://*) ;;
+            *) echo "::error::A variável API_URL precisa existir e começar com https://."; exit 1 ;;
+          esac
+          printf 'API_URL=%s\nSENTRY_DSN=%s\nPRIVACY_POLICY_URL=%s\n' "$API_URL" "$SENTRY_DSN" "$PRIVACY_POLICY_URL" > .env.production
+
+      - name: Chave de upload (android/key.properties)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "::error::Falta o secret $name."; exit 1; fi
+          done
+          # storeFile é relativo a android/app.
+          base64 --decode <<<"$ANDROID_KEYSTORE_BASE64" > android/app/upload-keystore.jks
+          printf 'storeFile=upload-keystore.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_ALIAS" "$ANDROID_KEY_PASSWORD" > android/key.properties
+
+      - name: Gerar o AAB e enviar
+        working-directory: app/android
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: bundle exec fastlane internal
+
+  ios:
+    name: TestFlight
+    needs: check
+    runs-on: macos-latest
+    timeout-minutes: 60
+    environment: lojas
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+          working-directory: app
+
+      - name: Arquivo de ambiente (.env.production)
+        env:
+          API_URL: ${{ vars.API_URL }}
+          SENTRY_DSN: ${{ vars.SENTRY_DSN }}
+          PRIVACY_POLICY_URL: ${{ vars.PRIVACY_POLICY_URL }}
+        run: |
+          case "$API_URL" in
+            https://*) ;;
+            *) echo "::error::A variável API_URL precisa existir e começar com https://."; exit 1 ;;
+          esac
+          printf 'API_URL=%s\nSENTRY_DSN=%s\nPRIVACY_POLICY_URL=%s\n' "$API_URL" "$SENTRY_DSN" "$PRIVACY_POLICY_URL" > .env.production
+
+      - name: Gerar o IPA e enviar
+        working-directory: app/ios
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          IOS_DIST_CERTIFICATE_BASE64: ${{ secrets.IOS_DIST_CERTIFICATE_BASE64 }}
+          IOS_DIST_CERTIFICATE_PASSWORD: ${{ secrets.IOS_DIST_CERTIFICATE_PASSWORD }}
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+        run: bundle exec fastlane beta

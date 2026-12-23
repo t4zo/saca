@@ -1,0 +1,37 @@
+name: Imagem em produção (semanal)
+
+# Vulnerabilidades novas aparecem depois do build: toda semana o Trivy olha de novo
+# a imagem que o Dokploy roda (ghcr.io/t4zo/saca:latest). Se achar HIGH ou CRITICAL
+# com correção, o job falha e o GitHub avisa por e-mail. Para corrigir, normalmente
+# basta um novo build (a imagem base atualizada vem junto): Actions → API → Run workflow
+# no main. Para aceitar um risco, ponha o ID num .trivyignore na raiz, com o motivo.
+on:
+  schedule:
+    # Fora da hora cheia: no início de cada hora o GitHub atrasa os agendamentos
+    - cron: '23 11 * * 1' # segundas, 11:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}:latest
+  # Mesma versão e digest em api.yml
+  TRIVY: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+
+jobs:
+  scan:
+    name: Trivy na imagem publicada
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Vulnerabilidades na imagem (Trivy)
+        run: |
+          docker pull -q "$IMAGE"
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/repo:ro" -w /repo \
+            "$TRIVY" image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
+            --exit-code 1 --no-progress "$IMAGE"

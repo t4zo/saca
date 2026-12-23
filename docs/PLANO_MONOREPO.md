@@ -1,6 +1,8 @@
 # Plano: unificar a API e o app num monorepo
 
-> **Quando executar:** depois do merge de t4zo/saca#16 (API) e de t4zo/saca-ft#5 (app). Mover os arquivos com esses PRs abertos só geraria conflito.
+> **Executado em 17/12/2026** no branch `chore/monorepo`, empilhado sobre os dois PRs ainda abertos: a API parte do head de t4zo/saca#16 (`d3853e3`), e o app foi importado do head de t4zo/saca-ft#5 (`ba349e6`). Para mergear, siga a seção "Ordem do merge" abaixo.
+>
+> **Plano original:** executar depois do merge dos dois PRs.
 >
 > **Ensaio:** os passos abaixo foram ensaiados em 16/12/2026, numa cópia local, sobre os heads dos dois PRs (`d3853e3` na API e `ba349e6` no app). O que foi e o que não foi verificado está no fim do documento.
 
@@ -15,6 +17,15 @@
 | Visibilidade | **Público** (decidido em 16/12/2026). O histórico do app entra sem os endereços de servidores antigos, e a fonte Quicksand ganha o texto da licença OFL (seção 5). |
 | Licença | **Apache-2.0** (decidida em 16/12/2026) para a API e o app, num `LICENSE` na raiz. A fonte Quicksand continua com a OFL (seção 5). |
 | O `t4zo/saca-ft` | Arquivado e privado, com um aviso no README apontando para o monorepo. |
+
+## Ordem do merge (execução de 17/12/2026)
+
+O `chore/monorepo` foi feito sobre os PRs ainda abertos. Por isso a ordem importa:
+
+1. **saca#16: merge com "Create a merge commit"**, nunca com squash. O `chore/monorepo` contém os commits originais do #16. Com um squash, o `main` ganharia arquivos novos na raiz (`global.json`, `Directory.Packages.props` etc.), e o branch da migração ganharia os mesmos arquivos em `api/`. Na simulação de 17/12/2026, o merge da migração depois de um squash do #16 deu 88 conflitos e deixou os arquivos da API duplicados na raiz. Com merge commit, o merge foi limpo, e a árvore final ficou igual à do `chore/monorepo`. Depois do merge, confira o deploy: o `/health` deve mostrar o SHA do merge.
+   - **Alternativa:** mergear direto o PR da migração, que já contém o #16. O GitHub marca o #16 como mergeado sozinho. A desvantagem é que as duas mudanças vão ao ar no mesmo deploy.
+2. **saca-ft#5: não adicionar commits.** O app foi importado do head `ba349e6`. Se o #5 mudar, refaça o branch a partir do passo 1 da seção 1. Como o app passa a viver no monorepo, o merge do #5 no `saca-ft` não muda nada aqui. Feche os PRs do `saca-ft` ao arquivá-lo (seção 6).
+3. **PR do `chore/monorepo` para o `main`: merge com "Create a merge commit"** (seção 1).
 
 ## Estrutura final
 
@@ -464,7 +475,19 @@ Serve para uma sessão do Claude ver os dois lados e as regras do contrato.
 - `OFL.txt`: as cópias do repositório da Quicksand e do Google Fonts são idênticas. O copyright confere com os metadados dos 4 arquivos `.ttf` do app (Quicksand 3.000), e o campo de licença desses arquivos está vazio.
 - Animações Lottie: o passo 1c, com `--invert-paths --path app/assets/animations/`, tira as duas do histórico inteiro. Os 54 commits do `main` do app continuam lá, e os arquivos atuais passam de 117 para 115. Com `--path assets/animations/`, sem o `app/`, nada é removido.
 
+**Verificado na execução de 17/12/2026 (branch `chore/monorepo`):**
+
+- **API, a partir de `api/`, com o .NET SDK 10.0.116:**
+  - `dotnet build SACA.sln -c Release`: 0 avisos e 0 erros.
+  - Testes unitários: 59/59. Testes de integração com Testcontainers: 78/78.
+  - Imagem Docker com `context: api` e `file: api/Dockerfile`, como no `api.yml`: compila e roda como usuário sem privilégios.
+  - No ambiente da execução, a imagem só compilou com o certificado do proxy local injetado num Dockerfile temporário. O `api/Dockerfile` não mudou.
+- **`app/` contra o head do saca-ft#5 (`ba349e6`):** os arquivos são idênticos, menos o que o plano prevê. Saíram `.github/` (foi para a raiz) e as animações. Entrou o `OFL.txt`. Mudaram o `README.md` e o `docs/PLANO_DE_MELHORIAS.md`.
+- **`api/` contra o head do saca#16 (`d3853e3`):** todos os arquivos só mudaram de pasta, menos o `README.md`.
+- **Histórico do branch:** nenhum dos 3 endereços e nenhuma animação aparece. O `git log --follow` mostra 21 commits em `app/lib/main.dart` e 39 em `api/src/Program.cs`.
+- **Simulação do merge:** os resultados estão na seção "Ordem do merge".
+
 **Não verificado:**
 
-- `dotnet build`, `flutter test` e o build da imagem Docker não rodaram no ensaio: não havia SDKs no ambiente. Os caminhos dentro de cada pasta não mudam, e o próprio PR da migração vai rodar os dois CIs.
+- O lado do app (`flutter analyze`, `flutter test` e os builds Android e iOS) não rodou: não havia Flutter no ambiente. O conteúdo de `app/` é o do saca-ft#5, que passou no CI dele, e o PR da migração vai rodar o `app.yml`.
 - Os workflows não rodaram no GitHub. Isso também acontece no PR da migração.

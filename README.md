@@ -1,0 +1,14 @@
+# SACA
+
+Prancha de Comunicação Alternativa e Aumentativa (CAA): o app mostra uma grade de imagens e fala o nome de cada uma.
+
+| Pasta | O que é | Tecnologia | Como rodar |
+|---|---|---|---|
+| `api/` | API REST | .NET 10, PostgreSQL e S3 | [api/README.md](api/README.md) |
+| `app/` | App Android e iOS | Flutter 3.50 | [app/README.md](app/README.md) |
+
+O CI tem um workflow por pasta: `.github/workflows/api.yml` (testes, imagem e deploy) e `.github/workflows/app.yml` (análise, testes e builds). Cada um só roda com mudanças na própria pasta.
+
+## Licença
+
+[Apache-2.0](LICENSE). A licença não autoriza o uso do nome "SACA" nem do logo. A fonte Quicksand é distribuída sob a [SIL Open Font License 1.1](app/assets/fonts/OFL.txt).

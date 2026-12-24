@@ -3,7 +3,14 @@
 Todas as mudanças relevantes do SACA ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [SemVer](https://semver.org/lang/pt-BR/).
 
-## [Não publicado] — próxima versão: 0.4.0+42
+## [Não publicado]
+
+### Alterado
+- Dependências atualizadas (`cached_network_image` 4.1.2 e `path_provider` 2.1.7), sem mudança visível no app.
+
+## [0.4.0] — 2026-12-24
+
+Build 42. Enviada para o teste interno da Google Play em 2026-12-24 (tag `app-v0.4.0`). Não foi enviada para a App Store.
 
 ### Segurança
 - A sessão fica no armazenamento seguro do sistema (Keystore/Keychain), e não mais no `SharedPreferences`.

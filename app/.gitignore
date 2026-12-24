@@ -50,3 +50,11 @@ app.*.map.json
 # Ambiente (veja .env.example)
 .env.development
 .env.production
+
+# fastlane e Bundler (gerados ao rodar)
+**/fastlane/README.md
+**/fastlane/report.xml
+**/fastlane/Preview.html
+**/fastlane/test_output
+.bundle/
+vendor/bundle/

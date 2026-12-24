@@ -50,3 +50,10 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 3
+
+  # fastlane (app/Gemfile), usado pelo app-release.yml
+  - package-ecosystem: bundler
+    directory: /app
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2

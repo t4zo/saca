@@ -1,0 +1,38 @@
+# Publica o app na trilha de teste interno da Google Play.
+#
+# No CI, roda pelo .github/workflows/app-release.yml. Na sua máquina, com
+# android/key.properties e .env.production no lugar, a partir de app/android:
+#   PLAY_SERVICE_ACCOUNT_JSON="$(cat caminho/da/chave.json)" bundle exec fastlane internal
+
+default_platform(:android)
+
+APP_DIR = File.expand_path("../..", __dir__)
+PACKAGE_NAME = "xyz.saca"
+
+platform :android do
+  desc "Gera o AAB assinado e envia para a trilha de teste interno da Google Play"
+  lane :internal do
+    # Sem key.properties o build de release sai assinado com a chave de debug.
+    unless File.exist?(File.join(APP_DIR, "android", "key.properties"))
+      UI.user_error!("Falta android/key.properties: sem ele o AAB sai com a chave de debug e a Play recusa.")
+    end
+    UI.user_error!("Falta o arquivo .env.production em app/.") unless File.exist?(File.join(APP_DIR, ".env.production"))
+    UI.user_error!("Falta a variável PLAY_SERVICE_ACCOUNT_JSON.") if ENV["PLAY_SERVICE_ACCOUNT_JSON"].to_s.strip.empty?
+
+    Dir.chdir(APP_DIR) do
+      sh("flutter", "build", "appbundle", "--release", "--dart-define-from-file=.env.production")
+    end
+
+    upload_to_play_store(
+      package_name: PACKAGE_NAME,
+      track: "internal",
+      aab: File.join(APP_DIR, "build/app/outputs/bundle/release/app-release.aab"),
+      json_key_data: ENV["PLAY_SERVICE_ACCOUNT_JSON"],
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+end

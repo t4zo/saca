@@ -1,0 +1,116 @@
+# Publica o app no TestFlight.
+#
+# Feito para o CI (.github/workflows/app-release.yml): cria um keychain
+# temporário, instala o certificado de distribuição e o perfil da App Store,
+# e troca a assinatura do target Runner para manual só na cópia do CI.
+# Na sua máquina, continue usando o Xcode (Product → Archive).
+
+require "tmpdir"
+
+default_platform(:ios)
+
+APP_DIR = File.expand_path("../..", __dir__)
+BUNDLE_ID = "xyz.saca"
+
+REQUIRED_ENV = %w[
+  APP_STORE_CONNECT_API_KEY_ID
+  APP_STORE_CONNECT_API_ISSUER_ID
+  APP_STORE_CONNECT_API_KEY_BASE64
+  IOS_DIST_CERTIFICATE_BASE64
+  IOS_DIST_CERTIFICATE_PASSWORD
+  IOS_PROVISIONING_PROFILE_BASE64
+].freeze
+
+# Base64 sem depender da gem base64 (fora da biblioteca padrão desde o Ruby 3.4).
+def decode_base64(value)
+  value.to_s.gsub(/\s/, "").unpack1("m0")
+end
+
+platform :ios do
+  desc "Gera o IPA assinado e envia para o TestFlight"
+  lane :beta do
+    missing = REQUIRED_ENV.select { |name| ENV[name].to_s.strip.empty? }
+    UI.user_error!("Faltam as variáveis: #{missing.join(', ')}") unless missing.empty?
+    UI.user_error!("Falta o arquivo .env.production em app/.") unless File.exist?(File.join(APP_DIR, ".env.production"))
+
+    setup_ci # Keychain temporário; só age no CI.
+
+    app_store_connect_api_key(
+      key_id: ENV["APP_STORE_CONNECT_API_KEY_ID"],
+      issuer_id: ENV["APP_STORE_CONNECT_API_ISSUER_ID"],
+      key_content: ENV["APP_STORE_CONNECT_API_KEY_BASE64"],
+      is_key_content_base64: true
+    )
+
+    work = Dir.mktmpdir("saca-ios")
+    certificate = File.join(work, "distribution.p12")
+    profile = File.join(work, "AppStore.mobileprovision")
+    File.binwrite(certificate, decode_base64(ENV["IOS_DIST_CERTIFICATE_BASE64"]))
+    File.binwrite(profile, decode_base64(ENV["IOS_PROVISIONING_PROFILE_BASE64"]))
+
+    import_certificate(
+      certificate_path: certificate,
+      certificate_password: ENV["IOS_DIST_CERTIFICATE_PASSWORD"],
+      keychain_name: ENV["MATCH_KEYCHAIN_NAME"], # definidos pelo setup_ci
+      keychain_password: ENV["MATCH_KEYCHAIN_PASSWORD"]
+    )
+    install_provisioning_profile(path: profile)
+
+    # Nome e time saem do próprio perfil: não precisam de variáveis à parte.
+    info = FastlaneCore::ProvisioningProfile.parse(profile)
+    profile_name = info["Name"]
+    team_id = Array(info["TeamIdentifier"]).first
+    unless Array(info.dig("Entitlements", "application-identifier")).first.to_s.end_with?(".#{BUNDLE_ID}")
+      UI.user_error!("O perfil \"#{profile_name}\" não é do app #{BUNDLE_ID}.")
+    end
+
+    update_code_signing_settings(
+      use_automatic_signing: false,
+      path: File.join(APP_DIR, "ios", "Runner.xcodeproj"),
+      targets: ["Runner"],
+      build_configurations: ["Release"],
+      sdk: "iphoneos*",
+      team_id: team_id,
+      code_sign_identity: "Apple Distribution",
+      profile_name: profile_name,
+      bundle_identifier: BUNDLE_ID
+    )
+
+    export_options = File.join(work, "ExportOptions.plist")
+    File.write(export_options, <<~PLIST)
+      <?xml version="1.0" encoding="UTF-8"?>
+      <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+      <plist version="1.0">
+      <dict>
+        <key>method</key>
+        <string>app-store-connect</string>
+        <key>teamID</key>
+        <string>#{team_id}</string>
+        <key>signingStyle</key>
+        <string>manual</string>
+        <key>signingCertificate</key>
+        <string>Apple Distribution</string>
+        <key>provisioningProfiles</key>
+        <dict>
+          <key>#{BUNDLE_ID}</key>
+          <string>#{profile_name.encode(xml: :text)}</string>
+        </dict>
+        <!-- Versão e build vêm do pubspec.yaml; o Xcode não deve mudá-los. -->
+        <key>manageAppVersionAndBuildNumber</key>
+        <false/>
+      </dict>
+      </plist>
+    PLIST
+
+    Dir.chdir(APP_DIR) do
+      sh("flutter", "build", "ipa", "--release", "--dart-define-from-file=.env.production", "--export-options-plist=#{export_options}")
+    end
+
+    ipa = Dir[File.join(APP_DIR, "build/ios/ipa/*.ipa")].first
+    UI.user_error!("O flutter build ipa não gerou nenhum .ipa.") unless ipa
+
+    # Não espera o processamento da Apple (pode levar meia hora): o build
+    # aparece no TestFlight para os testadores internos quando terminar.
+    upload_to_testflight(ipa: ipa, skip_waiting_for_build_processing: true)
+  end
+end

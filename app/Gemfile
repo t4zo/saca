@@ -1,0 +1,4 @@
+source "https://rubygems.org"
+
+# Publicação nas lojas (android/fastlane e ios/fastlane).
+gem "fastlane", "~> 2.243"

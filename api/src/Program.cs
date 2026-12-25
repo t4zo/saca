@@ -39,6 +39,12 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddS3();
 builder.Services.AddScoped<IS3Service, S3Service>();
 
+// A fila é uma só: quem enfileira e quem envia precisam ser a mesma instância
+builder.Services.AddSingleton<EmailQueue>();
+builder.Services.AddSingleton<IEmailQueue>(services => services.GetRequiredService<EmailQueue>());
+builder.Services.AddHostedService(services => services.GetRequiredService<EmailQueue>());
+builder.Services.AddHttpClient<IEmailSender, ResendEmailSender>(client => client.Timeout = TimeSpan.FromSeconds(15));
+
 builder.Services.AddIdentityCoreConfiguration();
 builder.Services.AddDataProtection();
 
@@ -55,6 +61,8 @@ builder.Services.AddOptions<AWSOptions>().Bind(builder.Configuration.GetSection(
     .Validate(options => options.S3.PresignedUrlMinutes is >= 0 and <= 7 * 24 * 60,
         "AWSOptions:S3:PresignedUrlMinutes precisa estar entre 0 e 10080 (7 dias)")
     .ValidateOnStart();
+
+builder.Services.AddOptions<EmailOptions>().Bind(builder.Configuration.GetSection(nameof(EmailOptions)));
 
 builder.Services.AddJwtSecurity();
 

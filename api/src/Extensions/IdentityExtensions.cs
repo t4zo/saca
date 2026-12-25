@@ -2,6 +2,7 @@
 using SACA.Data;
 using SACA.Entities.Identity;
 using SACA.i18n;
+using SACA.Services;
 
 namespace SACA.Extensions
 {
@@ -27,6 +28,8 @@ namespace SACA.Extensions
                 options.User.AllowedUserNameCharacters =
                     "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._@+";
                 options.User.RequireUniqueEmail = true;
+
+                options.Tokens.PasswordResetTokenProvider = PasswordResetCodeProvider.ProviderName;
             });
 
             identityBuilder
@@ -34,7 +37,8 @@ namespace SACA.Extensions
                 .AddRoles<ApplicationRole>()
                 .AddErrorDescriber<PortugueseIdentityErrorDescriber>()
                 .AddEntityFrameworkStores<ApplicationDbContext>()
-                .AddDefaultTokenProviders();
+                .AddDefaultTokenProviders()
+                .AddTokenProvider<PasswordResetCodeProvider>(PasswordResetCodeProvider.ProviderName);
 
             return services;
         }

@@ -87,9 +87,11 @@ Tudo pode vir de variáveis de ambiente. O `__` separa os níveis, por exemplo
 | `AWSOptions__S3__ServiceUrl` | Endpoint de um S3 compatível (MinIO, s3mock). Vazio: AWS. |
 | `AWSOptions__S3__PublicUrl` | Endereço público das imagens, por exemplo uma CDN na frente do bucket. |
 | `AWSOptions__S3__PresignedUrlMinutes` | Maior que 0: entrega URLs pré-assinadas com essa validade (máximo 10080), e o bucket pode ser privado. |
+| `EmailOptions__ResendApiKey`, `EmailOptions__From` | E-mail de recuperação de senha, pelo [Resend](https://resend.com). O remetente (ex.: `SACA <nao-responda@exemplo.com>`) precisa ser de um domínio verificado lá. Sem os dois, `POST /v0/auth/password/forgot` responde 503. |
 | `AllowedOrigins__0`, `AllowedOrigins__1`... | Origens liberadas no CORS (o front-end). |
 | `RateLimiting__Auth__PermitLimit` / `__WindowSeconds` | Limite de login e cadastro por IP (padrão: 10 por minuto). |
 | `RateLimiting__Refresh__PermitLimit` / `__WindowSeconds` | Limite de refresh e logout por IP (padrão: 30 por minuto). |
+| `RateLimiting__PasswordReset__PermitLimit` / `__WindowSeconds` | Limite de pedidos de código para recuperar a senha, por IP (padrão: 5 a cada 15 minutos). |
 | `Database__SeedOnStartup` | `false` desliga migrations e seed na subida (padrão `true`). |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Liga o OpenTelemetry (traces, métricas e logs via OTLP). Sem ela, nada é instalado. |
 | `OTEL_SERVICE_NAME`, `OTEL_EXPORTER_OTLP_PROTOCOL`, `OTEL_EXPORTER_OTLP_HEADERS` | Ajustes padrão do OpenTelemetry (nome do serviço, protocolo, autenticação no coletor). |
@@ -110,10 +112,14 @@ anônimas.
 | `POST /signup` (anônima) | `{ userName, email, password, confirmPassword }`. Cria o usuário (role `User`) e já devolve a sessão. |
 | `POST /refresh` (anônima) | `{ refreshToken }`. Troca por um novo par de tokens. Cada refresh token vale uma vez. Reapresentar um já usado (passada a tolerância de 30 s) revoga a sessão inteira. A troca é atômica: se a emissão do par novo falhar, o token antigo continua valendo. |
 | `POST /signout` (anônima) | `{ refreshToken }`. Encerra a sessão (204). |
+| `PUT /password` | `{ currentPassword, newPassword, refreshToken? }`. Troca a senha, encerra as sessões em todos os aparelhos e devolve uma sessão nova. Com o `refreshToken` da sessão atual, a nova mantém o "lembrar de mim". |
+| `POST /password/forgot` (anônima) | `{ email }`. Envia um código por e-mail. Responde 202 exista a conta ou não, e 503 se o envio de e-mails não estiver configurado. |
+| `POST /password/reset` (anônima) | `{ email, code, newPassword, remember }`. Cria uma senha nova com o código, encerra as outras sessões e já devolve a sessão. O código vale 30 minutos, uma vez, e deixa de valer depois de 5 erros. |
 | `DELETE /user` | Remove a própria conta, com as imagens. |
 | `DELETE /user/{id}` | Remove outro usuário (Superuser). |
 
-O token de acesso deixa de valer na hora quando o usuário é removido.
+O token de acesso deixa de valer na hora quando o usuário é removido ou troca a
+senha.
 
 ### Categorias, imagens e usuários
 
@@ -137,8 +143,8 @@ parâmetros a lista vem inteira. O total sai sempre no cabeçalho
 
 **Erros:** respostas no formato
 [ProblemDetails](https://www.rfc-editor.org/rfc/rfc9457): 400 (validação ou
-regra de negócio), 401, 403, 404, 429 (limite de requisições) e 502 (falha no
-S3).
+regra de negócio), 401, 403, 404, 429 (limite de requisições), 502 (falha no
+S3) e 503 (envio de e-mails não configurado).
 
 ### Saúde
 

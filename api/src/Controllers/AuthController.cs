@@ -52,6 +52,31 @@ namespace SACA.Controllers
             return NoContent();
         }
 
+        [EnableRateLimiting(RateLimitingExtensions.AuthPolicy)]
+        [HttpPut("password")]
+        public async Task<ActionResult<UserResponse>> ChangePassword(ChangePasswordRequest request)
+        {
+            return await _userService.ChangePasswordAsync(CurrentUserId, request);
+        }
+
+        // 202 sempre, exista a conta ou não: o código segue por e-mail em segundo plano
+        [AllowAnonymous]
+        [EnableRateLimiting(RateLimitingExtensions.PasswordResetPolicy)]
+        [HttpPost("password/forgot")]
+        public async Task<IActionResult> ForgotPassword(ForgotPasswordRequest request)
+        {
+            await _userService.RequestPasswordResetAsync(request.Email);
+            return Accepted();
+        }
+
+        [AllowAnonymous]
+        [EnableRateLimiting(RateLimitingExtensions.AuthPolicy)]
+        [HttpPost("password/reset")]
+        public async Task<ActionResult<UserResponse>> ResetPassword(ResetPasswordRequest request)
+        {
+            return await _userService.ResetPasswordAsync(request);
+        }
+
         [HttpDelete("user")]
         public async Task<ActionResult<UserResponse>> Remove()
         {

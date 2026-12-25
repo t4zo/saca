@@ -1,0 +1,39 @@
+name: Saúde da produção
+
+# Consulta o /health da API a cada 6 horas. Se o banco ou o S3 estiver com problema
+# (ex.: chave da AWS trocada ou vencida, que quebra só o envio de fotos), o job falha
+# e o GitHub avisa por e-mail. O motivo fica nos logs do saca no Dokploy.
+on:
+  schedule:
+    # Fora da hora cheia: no início de cada hora o GitHub atrasa os agendamentos
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  APP_URL: https://saca.taciosc.com
+
+jobs:
+  health:
+    name: /health
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Banco e S3
+        run: |
+          # Sem -f: com o banco fora a resposta é 503, e o corpo diz qual parte falhou.
+          # As novas tentativas cobrem uma oscilação ou um deploy em andamento.
+          for i in 1 2 3; do
+            body=$(curl -sS --max-time 15 "$APP_URL/health") || body=''
+            status=$(jq -r '.status // empty' <<<"$body" 2>/dev/null) || status=''
+            if [ "$status" = "Healthy" ]; then
+              echo "Tudo certo em $APP_URL"
+              exit 0
+            fi
+            echo "Tentativa $i: ${status:-sem resposta}"
+            sleep 40
+          done
+          jq -r '.entries | to_entries[] | "\(.key): \(.value.status) \(.value.description // "")"' <<<"$body" 2>/dev/null || true
+          echo "::error::A API em produção está ${status:-sem resposta} ($APP_URL/health)."
+          exit 1

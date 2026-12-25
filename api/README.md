@@ -131,9 +131,19 @@ S3).
 
 | Rota | Descrição |
 | --- | --- |
-| `GET /health` | Banco e versão da imagem. O deploy confere o commit aqui. |
+| `GET /health` | Banco, acesso ao S3 e versão da imagem. O deploy confere o commit aqui. Sem acesso ao S3 o status é `Degraded`, com resposta 200: a prancha funciona, mas o envio de fotos falha. O resultado do S3 vale por 5 minutos. |
 | `GET /health/live` | Só o processo. Usada pelo `HEALTHCHECK` do container. |
 | `GET /health/ready` | Pronta para atender (banco acessível). |
+
+O workflow `.github/workflows/saude.yml` consulta o `/health` a cada 6 horas. Se
+o status não for `Healthy`, ele falha e o GitHub avisa por e-mail.
+
+### Política de privacidade
+
+`GET /privacidade` (anônima) serve a página `src/Pages/privacidade.html`. É o
+endereço cadastrado nas lojas e mostrado nos Ajustes do app, então a rota não
+pode mudar. A seção `/privacidade#excluir-conta` é o link de exclusão de conta
+que a Google Play exige. Ao mudar o texto, atualize a data no topo.
 
 ## Deploy
 

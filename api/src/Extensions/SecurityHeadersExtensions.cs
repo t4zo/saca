@@ -72,7 +72,8 @@ namespace SACA.Extensions
 
                     if (strict)
                     {
-                        headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'";
+                        // A página da política de privacidade define a própria CSP
+                        headers.TryAdd("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
                         headers["X-Frame-Options"] = "DENY";
                     }
 

@@ -23,7 +23,7 @@ public class PlatformTests
 
     // O deploy procura o commit da imagem na description do check "version"
     [Fact]
-    public async Task Health_ShouldReportDatabaseAndVersion()
+    public async Task Health_ShouldReportDatabaseStorageAndVersion()
     {
         var response = await _client.GetAsync("/health");
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -32,6 +32,7 @@ public class PlatformTests
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         json.RootElement.GetProperty("status").GetString().Should().Be("Healthy");
         entries.GetProperty("database").GetProperty("status").GetString().Should().Be("Healthy");
+        entries.GetProperty("storage").GetProperty("status").GetString().Should().Be("Healthy");
         entries.GetProperty("version").GetProperty("description").GetString().Should().NotBeNullOrEmpty();
     }
 

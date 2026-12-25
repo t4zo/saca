@@ -6,6 +6,7 @@ using SACA;
 using SACA.Data;
 using SACA.Exceptions;
 using SACA.Extensions;
+using SACA.HealthChecks;
 using SACA.Interfaces;
 using SACA.Options;
 using SACA.Repositories;
@@ -65,8 +66,11 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<AppExceptionHandler>();
 builder.Services.AddExceptionHandler<StorageExceptionHandler>();
 
+// Singleton: guarda o último resultado entre as consultas
+builder.Services.AddSingleton<StorageHealthCheck>();
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<ApplicationDbContext>("database", tags: ["ready"])
+    .AddCheck<StorageHealthCheck>("storage")
     .AddCheck("version", () => HealthCheckResult.Healthy(Environment.GetEnvironmentVariable("APP_VERSION") ?? "dev"));
 
 builder.Services.AddAuthRateLimiting();
@@ -123,7 +127,7 @@ app.UseAuthorization();
 
 app.UseRateLimiter();
 
-// /health: banco + versão da imagem (o deploy confere o commit aqui);
+// /health: banco, S3 e versão da imagem (o deploy confere o commit aqui);
 // /health/live: só o processo, para o HEALTHCHECK do container não derrubá-lo
 // quando o banco oscila; /health/ready: pronto para atender (banco acessível)
 app.MapHealthChecks("/health", new HealthCheckOptions { ResponseWriter = HealthCheckResponseWriter.WriteAsync });

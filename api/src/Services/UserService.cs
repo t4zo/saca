@@ -135,7 +135,9 @@ namespace SACA.Services
             // vindas da requisição permitiam virar Superuser)
             await using (var transaction = await _uow.BeginTransactionAsync())
             {
-                var user = new ApplicationUser { UserName = signUpRequest.UserName, Email = signUpRequest.Email };
+                // Normalize: "é" digitado como "e" + acento separado vira uma letra só
+                var userName = signUpRequest.UserName.Trim().Normalize();
+                var user = new ApplicationUser { UserName = userName, Email = signUpRequest.Email };
 
                 EnsureSucceeded(await _userManager.CreateAsync(user, signUpRequest.Password));
                 EnsureSucceeded(await _userManager.AddToRoleAsync(user, AuthorizationConstants.Roles.User));
@@ -193,7 +195,7 @@ namespace SACA.Services
             }
 
             var code = await _userManager.GeneratePasswordResetTokenAsync(user);
-            _emailQueue.Enqueue(PasswordResetEmail.Create(user.Email, user.UserName, code));
+            _emailQueue.Enqueue(PasswordResetEmail.Create(user.Email, code));
         }
 
         public async Task<UserResponse> ResetPasswordAsync(ResetPasswordRequest request)

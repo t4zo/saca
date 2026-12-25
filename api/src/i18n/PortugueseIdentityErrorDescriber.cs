@@ -38,7 +38,7 @@ namespace SACA.i18n
             return new IdentityError
             {
                 Code = nameof(InvalidUserName),
-                Description = $"Nome '{userName}' é inválido, pode conter apenas letras ou dígitos."
+                Description = $"Nome '{userName}' é inválido. Use letras, números, espaços e os sinais - . _ @ + '."
             };
         }
 

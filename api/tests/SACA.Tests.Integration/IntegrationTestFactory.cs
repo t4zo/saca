@@ -58,6 +58,7 @@ public class IntegrationTestFactory : WebApplicationFactory<Program>, IAsyncLife
             {
                 ["RateLimiting:Auth:PermitLimit"] = "10000",
                 ["RateLimiting:Refresh:PermitLimit"] = "10000",
+                ["RateLimiting:PasswordReset:PermitLimit"] = "10000",
                 // O banco de teste é preparado aqui mesmo, em ConfigureTestServices
                 ["Database:SeedOnStartup"] = "false",
                 // Chave fictícia: os testes não dependem de user secrets nem de variáveis de ambiente

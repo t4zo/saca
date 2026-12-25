@@ -31,6 +31,16 @@ namespace SACA.Exceptions
         public override int StatusCode => StatusCodes.Status401Unauthorized;
     }
 
+    /// <summary>Recurso que depende de uma configuração ausente neste servidor.</summary>
+    public sealed class ServiceUnavailableException : AppException
+    {
+        public ServiceUnavailableException(string message) : base(message)
+        {
+        }
+
+        public override int StatusCode => StatusCodes.Status503ServiceUnavailable;
+    }
+
     public sealed class NotFoundException : AppException
     {
         public NotFoundException(string message) : base(message)

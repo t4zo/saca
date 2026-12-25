@@ -14,6 +14,10 @@ namespace SACA.Repositories.Interfaces
         Task<bool> TryRevokeAsync(int id, DateTimeOffset now);
 
         Task RevokeFamilyAsync(Guid familyId, DateTimeOffset now);
+
+        /// <summary>Encerra todas as sessões do usuário (troca de senha).</summary>
+        Task RevokeAllAsync(int userId, DateTimeOffset now);
+
         Task RemoveExpiredAsync(int userId, DateTimeOffset now);
     }
 }

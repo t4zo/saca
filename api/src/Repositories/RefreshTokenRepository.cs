@@ -40,6 +40,13 @@ namespace SACA.Repositories
                 .ExecuteUpdateAsync(setters => setters.SetProperty(token => token.RevokedAt, now));
         }
 
+        public Task RevokeAllAsync(int userId, DateTimeOffset now)
+        {
+            return _context.RefreshTokens
+                .Where(token => token.UserId == userId && token.RevokedAt == null)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(token => token.RevokedAt, now));
+        }
+
         public Task RemoveExpiredAsync(int userId, DateTimeOffset now)
         {
             return _context.RefreshTokens

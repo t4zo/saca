@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Npgsql;
 using SACA.Constants;
 using SACA.Entities.Identity;
 using SACA.Entities.Requests;
@@ -50,10 +52,11 @@ namespace SACA.Services
             _emailQueue = emailQueue;
         }
 
-        public async Task<UserResponse> LogInAsync(string usernameOrEmail, string password, bool remember = false)
+        public async Task<UserResponse> LogInAsync(string email, string password, bool remember = false)
         {
-            var user = await _userManager.FindByNameAsync(usernameOrEmail) ?? await _userManager.FindByEmailAsync(usernameOrEmail)
-                ?? throw new BadRequestException(InvalidCredentials);
+            // Só pelo e-mail: o nome é texto livre, e procurar por ele deixava uma
+            // conta com o e-mail de outra pessoa como nome tomar o login dela
+            var user = await _userManager.FindByEmailAsync(email) ?? throw new BadRequestException(InvalidCredentials);
 
             // CheckPasswordSignInAsync: confere a senha e conta as falhas para o
             // bloqueio (lockout), sem emitir o cookie do Identity, inútil numa API JWT
@@ -130,16 +133,30 @@ namespace SACA.Services
 
         public async Task<UserResponse> SignUpAsync(SignUpRequest signUpRequest)
         {
+            var name = PersonName.Normalize(signUpRequest.UserName);
+            if (PersonName.GetError(name) is { } nameError)
+            {
+                throw new BadRequestException(nameError);
+            }
+
             // Uma transação só: uma falha no meio não deixa o usuário criado sem a
             // role ou sem as categorias. Todo cadastro recebe só a role User (roles
             // vindas da requisição permitiam virar Superuser)
             await using (var transaction = await _uow.BeginTransactionAsync())
             {
-                // Normalize: "é" digitado como "e" + acento separado vira uma letra só
-                var userName = signUpRequest.UserName.Trim().Normalize();
-                var user = new ApplicationUser { UserName = userName, Email = signUpRequest.Email };
+                var user = new ApplicationUser { Name = name, UserName = signUpRequest.Email, Email = signUpRequest.Email };
 
-                EnsureSucceeded(await _userManager.CreateAsync(user, signUpRequest.Password));
+                try
+                {
+                    EnsureSucceeded(await _userManager.CreateAsync(user, signUpRequest.Password));
+                }
+                // Dois cadastros simultâneos com o mesmo e-mail passam juntos pela
+                // conferência do Identity; o índice único do UserName deixa entrar só um
+                catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+                {
+                    throw new BadRequestException(_userManager.ErrorDescriber.DuplicateEmail(signUpRequest.Email).Description);
+                }
+
                 EnsureSucceeded(await _userManager.AddToRoleAsync(user, AuthorizationConstants.Roles.User));
 
                 user.Categories = await _categoryRepository.GetCommonCategoriesAsync();
@@ -275,13 +292,13 @@ namespace SACA.Services
             _refreshTokenRepository.Add(refreshToken.Entity);
             await _uow.SaveChangesAsync();
 
-            return new UserResponse(user.Id, user.UserName, user.Email, roles,
+            return new UserResponse(user.Id, user.DisplayName, user.Email, roles,
                 accessToken.Value, accessToken.ExpiresAt, refreshToken.Value, refreshToken.Entity.ExpiresAt);
         }
 
         private async Task<UserResponse> ToResponseAsync(ApplicationUser user)
         {
-            return new UserResponse(user.Id, user.UserName, user.Email, (await _userManager.GetRolesAsync(user)).ToList());
+            return new UserResponse(user.Id, user.DisplayName, user.Email, (await _userManager.GetRolesAsync(user)).ToList());
         }
 
         private static void EnsureSucceeded(IdentityResult result)

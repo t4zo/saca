@@ -81,7 +81,7 @@ Tudo pode vir de variáveis de ambiente. O `__` separa os níveis, por exemplo
 | `AppOptions__Token__Expiration` | Validade do token de acesso, em horas (padrão do appsettings: 7). |
 | `AppOptions__Token__RefreshExpirationDays` | Sessão com "lembrar de mim", em dias (padrão 30). |
 | `AppOptions__Token__SessionRefreshExpirationHours` | Sessão sem "lembrar de mim", em horas (padrão 12). |
-| `AppOptions__Users__0__Email`, `__UserName`, `__Password`, `__Roles__0` | Usuário inicial, criado só se ainda não existir. |
+| `AppOptions__Users__0__Email`, `__UserName`, `__Password`, `__Roles__0` | Usuário inicial, criado só se ainda não existir. O `UserName` é o nome mostrado no app. |
 | `AWSOptions__AwsAccessKeyId`, `AWSOptions__AwsSecretAccessKey` | Credenciais do S3. |
 | `AWSOptions__S3__BucketName`, `AWSOptions__S3__BucketRegion` | Bucket e região. |
 | `AWSOptions__S3__ServiceUrl` | Endpoint de um S3 compatível (MinIO, s3mock). Vazio: AWS. |
@@ -108,8 +108,8 @@ anônimas.
 
 | Rota | Descrição |
 | --- | --- |
-| `POST /signin` (anônima) | `{ email, password, remember }`. Devolve o usuário, `token` (acesso) e `refreshToken`, com as datas de expiração. Aceita e-mail ou nome de usuário. |
-| `POST /signup` (anônima) | `{ userName, email, password, confirmPassword }`. Cria o usuário (role `User`) e já devolve a sessão. O `userName` é único e aceita letras (com acento), números, espaços e os sinais `- . _ @ + '`. |
+| `POST /signin` (anônima) | `{ email, password, remember }`. Devolve o usuário, `token` (acesso) e `refreshToken`, com as datas de expiração. A conta é procurada só pelo e-mail. |
+| `POST /signup` (anônima) | `{ userName, email, password, confirmPassword }`. Cria o usuário (role `User`) e já devolve a sessão. O `userName` é o nome da pessoa: pode se repetir e aceita letras (com acento), números, espaços e os sinais `- . _ @ + '`. O e-mail é único. |
 | `POST /refresh` (anônima) | `{ refreshToken }`. Troca por um novo par de tokens. Cada refresh token vale uma vez. Reapresentar um já usado (passada a tolerância de 30 s) revoga a sessão inteira. A troca é atômica: se a emissão do par novo falhar, o token antigo continua valendo. |
 | `POST /signout` (anônima) | `{ refreshToken }`. Encerra a sessão (204). |
 | `PUT /password` | `{ currentPassword, newPassword, refreshToken? }`. Troca a senha, encerra as sessões em todos os aparelhos e devolve uma sessão nova. Com o `refreshToken` da sessão atual, a nova mantém o "lembrar de mim". |

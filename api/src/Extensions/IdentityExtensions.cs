@@ -8,12 +8,6 @@ namespace SACA.Extensions
 {
     public static class IdentityExtensions
     {
-        // O app pede o "Nome" da pessoa: aceita espaço, apóstrofo (D'Ávila; o iPhone
-        // digita ’) e as letras acentuadas do alfabeto latino, até U+017F. Uma lista
-        // fechada, e não "qualquer caractere", deixa de fora quebras de linha e < >
-        private static readonly string AllowedUserNameCharacters =
-            string.Concat(Enumerable.Range(0, 0x180).Select(code => (char)code).Where(char.IsLetter)) + "0123456789-._@+ '’";
-
         public static IServiceCollection AddIdentityCoreConfiguration(this IServiceCollection services)
         {
             // AddIdentityCore: só o necessário para uma API JWT. O AddDefaultIdentity
@@ -31,7 +25,9 @@ namespace SACA.Extensions
                 options.Lockout.MaxFailedAccessAttempts = 10;
                 options.Lockout.AllowedForNewUsers = true;
 
-                options.User.AllowedUserNameCharacters = AllowedUserNameCharacters;
+                // Sem restrição: o UserName é o e-mail, que já foi validado e pode ter
+                // outros sinais (a/b@exemplo.com). O nome da pessoa segue o PersonName
+                options.User.AllowedUserNameCharacters = string.Empty;
                 options.User.RequireUniqueEmail = true;
 
                 options.Tokens.PasswordResetTokenProvider = PasswordResetCodeProvider.ProviderName;

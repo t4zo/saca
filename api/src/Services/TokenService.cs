@@ -32,7 +32,7 @@ namespace SACA.Services
 
             var claims = new List<Claim>
             {
-                new(ClaimTypes.Name, user.UserName ?? string.Empty),
+                new(ClaimTypes.Name, user.DisplayName ?? string.Empty),
                 new(ClaimTypes.NameIdentifier, user.Id.ToString()),
             };
             claims.AddRange(roles.Select(role => new Claim(ClaimTypes.Role, role)));

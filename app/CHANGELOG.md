@@ -5,13 +5,17 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não publicado]
 
+## [0.4.2]
+
+Build 44.
+
 ### Alterado
 - As imagens guardadas no aparelho são reconhecidas mesmo quando o endereço delas vem com uma assinatura temporária. Prepara o app para as fotos deixarem de ter link público, sem perder a prancha offline.
 - Senha nova: pelo menos 8 caracteres, sem exigir número nem letra minúscula. Senhas só com números ou fáceis de adivinhar são recusadas, com o motivo. As senhas atuais continuam valendo.
 
-## [0.4.1]
+## [0.4.1] — 2026-12-25
 
-Build 43. Precisa da API com as rotas `/auth/password`.
+Build 43. Enviada para o teste interno da Google Play em 2026-12-25 (tag `app-v0.4.1`). Não foi enviada para a App Store. Precisa da API com as rotas `/auth/password`.
 
 ### Adicionado
 - **Trocar senha**, na aba Conta. Os outros aparelhos saem da conta.

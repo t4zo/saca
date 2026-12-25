@@ -77,7 +77,7 @@ O código precisa estar formatado com `dart format lib test integration_test` (l
 
 - **CI** (`.github/workflows/app.yml`, na raiz do monorepo; só roda quando há mudanças em `app/`):
   - Em cada PR roda formatação, `flutter analyze`, `flutter test` e o build Android (APK debug, disponível como artefato).
-  - O build iOS (sem assinatura) roda só nos commits do `main` ou manualmente, em Actions → App → "Run workflow", escolhendo o branch. As máquinas macOS do GitHub às vezes ficam sem vaga.
+  - O build iOS (sem assinatura) vem desligado, porque as máquinas macOS do GitHub quase nunca têm vaga. Para rodar, use Actions → App → "Run workflow", escolha o branch e marque a opção do iOS.
 - **Dependabot** (`.github/dependabot.yml`, na raiz do monorepo): abre PRs de atualização do pub, do Gradle e das Actions (e também da API).
 - **Mudanças**: registre em [CHANGELOG.md](CHANGELOG.md), na seção "Não publicado".
 
@@ -85,7 +85,7 @@ O código precisa estar formatado com `dart format lib test integration_test` (l
 
 O workflow `.github/workflows/app-release.yml` (na raiz do monorepo) envia uma versão para os testes das lojas: a trilha de **teste interno da Google Play** e o **TestFlight**. Ele usa o fastlane de `android/fastlane` e `ios/fastlane`. A ida para produção continua manual, em cada loja.
 
-O **envio para o TestFlight vem desligado**: o job do iOS aparece como "skipped" até você ligá-lo (veja [Ligar e desligar o TestFlight](#ligar-e-desligar-o-testflight)). O build iOS sem assinatura do CI continua rodando normalmente.
+O **envio para o TestFlight vem desligado**: o job do iOS aparece como "skipped" até você ligá-lo (veja [Ligar e desligar o TestFlight](#ligar-e-desligar-o-testflight)). O build iOS sem assinatura do CI também só roda a pedido.
 
 ### Gerar uma versão
 

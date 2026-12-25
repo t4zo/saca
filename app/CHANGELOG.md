@@ -5,6 +5,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não publicado]
 
+### Alterado
+- As imagens guardadas no aparelho são reconhecidas mesmo quando o endereço delas vem com uma assinatura temporária. Prepara o app para as fotos deixarem de ter link público, sem perder a prancha offline.
+
 ## [0.4.1]
 
 Build 43. Precisa da API com as rotas `/auth/password`.

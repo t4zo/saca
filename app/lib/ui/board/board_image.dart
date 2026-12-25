@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saca/data/models/board.dart';
 import 'package:saca/providers.dart';
+import 'package:saca/services/image_cache_service.dart';
 
 /// Imagem da prancha, guardada em disco para aparecer também sem internet.
 ///
@@ -40,7 +41,8 @@ class _BoardImageState extends ConsumerState<BoardImage> {
   @override
   void didUpdateWidget(BoardImage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.url != widget.url) {
+    // Só a assinatura nova da URL não troca a imagem: mantém a contagem de falhas
+    if (ImageCacheService.cacheKeyOf(oldWidget.url) != ImageCacheService.cacheKeyOf(widget.url)) {
       _retryTimer?.cancel();
       _failures = 0;
       _failed = false;

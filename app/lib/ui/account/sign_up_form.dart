@@ -84,6 +84,7 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
             controller: _passwordController,
             focusNode: _passwordFocusNode,
             label: 'Senha',
+            helperText: newPasswordHint,
             textInputAction: TextInputAction.next,
             onFieldSubmitted: (_) => _confirmPasswordFocusNode.requestFocus(),
             validator: validateNewPassword,

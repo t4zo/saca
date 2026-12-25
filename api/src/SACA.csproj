@@ -5,6 +5,8 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Data\EasyPasswords\Names.txt" />
+    <EmbeddedResource Include="Data\EasyPasswords\Words.txt" />
     <EmbeddedResource Include="Data\Seed\Json\00Categories.json" />
     <EmbeddedResource Include="Data\Seed\Json\01Images.json" />
     <EmbeddedResource Include="Pages\privacidade.html" />

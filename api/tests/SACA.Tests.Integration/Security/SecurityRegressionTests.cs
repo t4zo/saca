@@ -43,7 +43,7 @@ public class SecurityRegressionTests : IAsyncLifetime
 
         // O campo roles não existe mais no contrato: enviado em JSON cru, deve ser ignorado
         var json = "{\"userName\":\"" + email + "\",\"email\":\"" + email
-            + "\",\"password\":\"123qwe\",\"confirmPassword\":\"123qwe\",\"roles\":[\"Superuser\"]}";
+            + "\",\"password\":\"caderno-azul-1\",\"confirmPassword\":\"caderno-azul-1\",\"roles\":[\"Superuser\"]}";
         var response = await _client.PostAsync("v0/Auth/signup", new StringContent(json, Encoding.UTF8, "application/json"));
         var user = await response.Content.ReadFromJsonAsync<UserResponse>();
 
@@ -114,7 +114,7 @@ public class SecurityRegressionTests : IAsyncLifetime
         }
 
         // Mesmo com a senha certa, a conta fica bloqueada por um tempo
-        var response = await _client.PostAsJsonAsync("v0/Auth/signin", new SignInRequest { Email = user.Email, Password = "123qwe" });
+        var response = await _client.PostAsJsonAsync("v0/Auth/signin", new SignInRequest { Email = user.Email, Password = "caderno-azul-1" });
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await response.Content.ReadAsStringAsync()).Should().Contain("bloqueada");

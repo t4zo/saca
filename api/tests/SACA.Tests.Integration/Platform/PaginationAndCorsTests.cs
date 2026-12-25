@@ -115,7 +115,7 @@ public class PaginationAndCorsTests : IAsyncLifetime
     {
         var email = $"{Guid.NewGuid():N}@saca.test";
         var signUp = await _client.PostAsJsonAsync("v0/Auth/signup",
-            new SignUpRequest { UserName = email, Email = email, Password = "123qwe", ConfirmPassword = "123qwe" });
+            new SignUpRequest { UserName = email, Email = email, Password = "caderno-azul-1", ConfirmPassword = "caderno-azul-1" });
         signUp.StatusCode.Should().Be(HttpStatusCode.OK);
         var token = (await signUp.Content.ReadFromJsonAsync<UserResponse>()).Token;
 

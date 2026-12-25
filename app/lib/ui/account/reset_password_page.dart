@@ -151,6 +151,7 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
             controller: _newController,
             focusNode: _newFocusNode,
             label: 'Senha nova',
+            helperText: newPasswordHint,
             textInputAction: TextInputAction.next,
             onFieldSubmitted: (_) => _confirmFocusNode.requestFocus(),
             validator: validateNewPassword,

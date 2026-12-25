@@ -49,5 +49,17 @@ namespace SACA.Repositories
         {
             return await _context.Users.FindAsync(id);
         }
+
+        public async Task<bool> ReloadIfUnsavedAsync(ApplicationUser user)
+        {
+            var entry = _context.Entry(user);
+            if (entry.State is not EntityState.Modified)
+            {
+                return false;
+            }
+
+            await entry.ReloadAsync();
+            return true;
+        }
     }
 }

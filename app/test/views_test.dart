@@ -7,6 +7,7 @@ import 'package:saca/data/models/category.dart';
 import 'package:saca/data/models/image_item.dart';
 import 'package:saca/providers.dart';
 import 'package:saca/ui/account/account_page.dart';
+import 'package:saca/ui/account/form_fields.dart';
 import 'package:saca/ui/app.dart';
 import 'package:saca/ui/board/board_page.dart';
 import 'package:saca/ui/home_shell.dart';
@@ -156,6 +157,24 @@ void main() {
       expect(find.text('Olá, ana'), findsOneWidget);
     });
 
+    testWidgets('aceita uma frase sem números', (tester) async {
+      final (fakes, _) = await openPage(tester);
+      expect(find.text(newPasswordHint), findsOneWidget);
+
+      await submit(tester, current: correctPassword, next: 'meu gato dorme cedo');
+
+      expect(fakes.auth.passwordCalls, ['trocar:$correctPassword:meu gato dorme cedo:refresh-1']);
+    });
+
+    testWidgets('senha fácil mostra o motivo que veio da API', (tester) async {
+      final (fakes, _) = await openPage(tester);
+      fakes.auth.passwordError = const AppException('Essa senha é fácil de adivinhar.', statusCode: 400);
+
+      await submit(tester, current: correctPassword, next: 'senha2026');
+
+      expect(find.text('Essa senha é fácil de adivinhar.'), findsOneWidget);
+    });
+
     testWidgets('senha atual errada mostra a mensagem e fica na tela', (tester) async {
       final (fakes, _) = await openPage(tester);
       fakes.auth.passwordError = const AppException('Senha atual incorreta', statusCode: 400);
@@ -169,8 +188,10 @@ void main() {
     testWidgets('senha fraca, repetida ou com confirmação diferente não é enviada', (tester) async {
       final (fakes, _) = await openPage(tester);
 
-      await submit(tester, current: 'atual123', next: 'ABC123');
-      expect(find.text('Deve conter letras minúsculas e números'), findsOneWidget);
+      await submit(tester, current: 'atual123', next: 'nova123');
+      expect(find.text('Use pelo menos 8 caracteres'), findsOneWidget);
+      await submit(tester, current: 'atual123', next: 'a' * 129);
+      expect(find.text('Use no máximo 128 caracteres'), findsOneWidget);
       await submit(tester, current: 'atual123', next: 'atual123');
       expect(find.text('Escolha uma senha diferente da atual'), findsOneWidget);
       await submit(tester, current: 'atual123', next: 'nova1234', confirmation: 'outra123');

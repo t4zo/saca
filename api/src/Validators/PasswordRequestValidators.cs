@@ -10,7 +10,6 @@ namespace SACA.Validators
             RuleFor(x => x.CurrentPassword).NotEmpty().WithMessage("Senha atual não informada");
 
             RuleFor(x => x.NewPassword).NotEmpty().WithMessage("Senha nova não informada")
-                .MinimumLength(6).WithMessage("Senha menor que 6 caracteres")
                 .NotEqual(x => x.CurrentPassword).WithMessage("A senha nova precisa ser diferente da atual");
 
             RuleFor(x => x.RefreshToken).MaximumLength(200).WithMessage("Refresh token inválido");
@@ -36,8 +35,7 @@ namespace SACA.Validators
             RuleFor(x => x.Code).NotEmpty().WithMessage("Código não informado")
                 .MaximumLength(50).WithMessage("Código inválido");
 
-            RuleFor(x => x.NewPassword).NotEmpty().WithMessage("Senha nova não informada")
-                .MinimumLength(6).WithMessage("Senha menor que 6 caracteres");
+            RuleFor(x => x.NewPassword).NotEmpty().WithMessage("Senha nova não informada");
         }
     }
 }

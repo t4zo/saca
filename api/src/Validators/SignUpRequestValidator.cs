@@ -13,8 +13,8 @@ namespace SACA.Validators
                 .EmailAddress().WithMessage("Endereço de email inválido")
                 .MaximumLength(256).WithMessage("Email com mais de 256 caracteres");
 
-            RuleFor(x => x.Password).NotEmpty().WithMessage("Senha não informada")
-                .MinimumLength(6).WithMessage("Senha menor que 6 caracteres");
+            // As regras da senha ficam no Identity, que responde com o "detail" que o app mostra
+            RuleFor(x => x.Password).NotEmpty().WithMessage("Senha não informada");
 
             RuleFor(x => x.ConfirmPassword).Equal(x => x.Password).WithMessage("Senhas não conferem");
         }

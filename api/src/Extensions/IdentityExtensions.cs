@@ -14,11 +14,13 @@ namespace SACA.Extensions
             // trazia autenticação por cookie e as telas Razor do Identity.UI
             var identityBuilder = services.AddIdentityCore<ApplicationUser>(options =>
             {
-                options.Password.RequireDigit = true;
-                options.Password.RequireLowercase = true;
+                // Sem exigir tipos de caractere: o AccountPasswordValidator recusa as
+                // senhas fáceis, e uma frase só de letras é uma boa senha
+                options.Password.RequireDigit = false;
+                options.Password.RequireLowercase = false;
                 options.Password.RequireNonAlphanumeric = false;
                 options.Password.RequireUppercase = false;
-                options.Password.RequiredLength = 6;
+                options.Password.RequiredLength = AccountPasswordValidator.MinLength;
                 options.Password.RequiredUniqueChars = 1;
 
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
@@ -36,10 +38,15 @@ namespace SACA.Extensions
             identityBuilder
                 .AddSignInManager()
                 .AddRoles<ApplicationRole>()
+                .AddPasswordValidator<AccountPasswordValidator>()
                 .AddErrorDescriber<PortugueseIdentityErrorDescriber>()
                 .AddEntityFrameworkStores<ApplicationDbContext>()
                 .AddDefaultTokenProviders()
                 .AddTokenProvider<PasswordResetCodeProvider>(PasswordResetCodeProvider.ProviderName);
+
+            // Recomendação da OWASP para PBKDF2-HMAC-SHA512 (o padrão do Identity é 100
+            // mil). As senhas antigas são regravadas no próximo login de cada conta
+            services.Configure<PasswordHasherOptions>(options => options.IterationCount = 220_000);
 
             return services;
         }

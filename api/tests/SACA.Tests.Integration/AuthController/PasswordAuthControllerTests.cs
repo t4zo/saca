@@ -13,7 +13,9 @@ using SACA.Entities.Responses;
 using SACA.Interfaces;
 using SACA.Services;
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -29,8 +31,8 @@ namespace SACA.Tests.Integration.AuthController;
 [Collection(IntegrationTestCollectionConstants.CollectionDefinitionName)]
 public class PasswordAuthControllerTests : IAsyncLifetime
 {
-    private const string OldPassword = "senha-1";
-    private const string NewPassword = "senha-nova-2";
+    private const string OldPassword = "caderno-azul-1";
+    private const string NewPassword = "caderno-verde-2";
 
     private readonly IntegrationTestFactory _integrationTestFactory;
     private readonly WebApplicationFactory<Program> _factory;
@@ -74,8 +76,9 @@ public class PasswordAuthControllerTests : IAsyncLifetime
 
     [Theory]
     [InlineData("errada-9", NewPassword, "Senha atual incorreta")]
-    // Regra do Identity: ao menos um número
-    [InlineData(OldPassword, "semnumero", "ao menos um digito")]
+    [InlineData(OldPassword, "curta-7", "ao menos 8 caracteres")]
+    [InlineData(OldPassword, "Flameng0@2026", "de adivinhar")]
+    [InlineData(OldPassword, "11987654321", "só números")]
     [InlineData(OldPassword, OldPassword, "diferente da atual")]
     public async Task ChangePassword_WhenRefused_KeepsTheSession(string current, string next, string message)
     {
@@ -88,6 +91,79 @@ public class PasswordAuthControllerTests : IAsyncLifetime
         (await GetUserAsync(user)).Should().Be(HttpStatusCode.OK);
         (await RefreshAsync(user)).Should().Be(HttpStatusCode.OK);
     }
+
+    [Fact]
+    public async Task ChangePassword_AcceptsAPhraseWithoutNumbers()
+    {
+        var user = await SignUpAsync();
+
+        (await ChangeAsync(user.Token, OldPassword, "meu gato dorme cedo")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await TrySignInAsync(user.Email, "meu gato dorme cedo")).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    // Senha criada antes das regras de hoje: entra, e o hash fraco é regravado
+    [Fact]
+    public async Task SignIn_WithAnOldPassword_Works_AndStrengthensTheHash()
+    {
+        const string oldRulesPassword = "abc123";
+        var user = await SignUpAsync();
+        using var scope = _factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Users.Where(u => u.Id == user.Id);
+        await SetOldHashAsync(users, oldRulesPassword);
+
+        var signedIn = await SignInAsync(user.Email, oldRulesPassword);
+
+        IterationsOf(await users.Select(u => u.PasswordHash).SingleAsync()).Should().Be(220_000);
+        (await GetUserAsync(signedIn)).Should().Be(HttpStatusCode.OK);
+        // O outro aparelho só renova o token de acesso: a sessão dele continua
+        (await RefreshAsync(user)).Should().Be(HttpStatusCode.OK);
+
+        (await SignInAsync(user.Email, oldRulesPassword)).Id.Should().Be(user.Id);
+        (await GetUserAsync(signedIn)).Should().Be(HttpStatusCode.OK, "o hash só é regravado uma vez");
+    }
+
+    // Antes, quem perdia a disputa para regravar o hash recebia 500
+    [Fact]
+    public async Task SignIn_Simultaneous_WithAnOldHash_WorksForEveryone()
+    {
+        var user = await SignUpAsync();
+        using var scope = _factory.Services.CreateScope();
+        await SetOldHashAsync(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Users.Where(u => u.Id == user.Id), OldPassword);
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => TrySignInAsync(user.Email, OldPassword)));
+
+        responses.Select(r => r.StatusCode).Should().OnlyContain(status => status == HttpStatusCode.OK);
+        foreach (var response in responses)
+        {
+            (await GetUserAsync(await response.Content.ReadFromJsonAsync<UserResponse>())).Should().Be(HttpStatusCode.OK);
+        }
+    }
+
+    // Duas trocas ao mesmo tempo: nenhuma responde 500, e a senha antiga deixa de valer
+    [Fact]
+    public async Task ChangePassword_Simultaneous_WithAnOldHash_ChangesOnce()
+    {
+        var user = await SignUpAsync();
+        using var scope = _factory.Services.CreateScope();
+        await SetOldHashAsync(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Users.Where(u => u.Id == user.Id), OldPassword);
+
+        var responses = await Task.WhenAll(ChangeAsync(user.Token, OldPassword, NewPassword), ChangeAsync(user.Token, OldPassword, "caderno-roxo-3"));
+
+        responses.Should().NotContain(r => (int)r.StatusCode >= 500);
+        responses.Should().Contain(r => r.StatusCode == HttpStatusCode.OK);
+        (await TrySignInAsync(user.Email, OldPassword)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    // Como as contas criadas antes de o número de repetições aumentar
+    private static async Task SetOldHashAsync(IQueryable<ApplicationUser> users, string password)
+    {
+        var hasher = new PasswordHasher<ApplicationUser>(Microsoft.Extensions.Options.Options.Create(new PasswordHasherOptions { IterationCount = 100_000 }));
+        var hash = hasher.HashPassword(new ApplicationUser(), password);
+        await users.ExecuteUpdateAsync(set => set.SetProperty(u => u.PasswordHash, hash));
+    }
+
+    // Formato do Identity V3: marcador (1 byte), algoritmo (4) e número de repetições (4)
+    private static uint IterationsOf(string hash) => BinaryPrimitives.ReadUInt32BigEndian(Convert.FromBase64String(hash).AsSpan(5));
 
     [Fact]
     public async Task ChangePassword_RequiresSignIn()
@@ -186,7 +262,7 @@ public class PasswordAuthControllerTests : IAsyncLifetime
         await ForgotAsync(user.Email);
         var code = CodeIn(await _emails.NextAsync());
 
-        (await ResetAsync(user.Email, code, "semnumero")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await ResetAsync(user.Email, code, "flamengo10")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await ResetAsync(user.Email, code, NewPassword)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 

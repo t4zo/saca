@@ -20,7 +20,7 @@ public class RequestValidatorTests
     [Fact]
     public void SignUp_ShouldRejectInvalidFields()
     {
-        var request = new SignUpRequest { UserName = "", Email = "não-é-email", Password = "123", ConfirmPassword = "outra" };
+        var request = new SignUpRequest { UserName = "", Email = "não-é-email", Password = "", ConfirmPassword = "outra" };
 
         var result = _signUp.TestValidate(request);
 

@@ -1,0 +1,56 @@
+# Nomes e sobrenomes comuns. Recusados sozinhos ou juntos ("mariajose", "joaosilva"),
+# com ou sem números em volta. Em minúsculas e sem acento (ver EasyPasswords.cs).
+
+# Nomes
+maria jose joao ana anna antonio antonia francisco francisca carlos paulo paula pedro lucas luca luiz luis luiza luisa marcos marco
+marcio marcia gabriel gabriela gabriele gabrielle gabrielly rafael rafaela daniel daniela daniele danielle danilo marcelo marcela bruno
+bruna eduardo eduarda duda felipe filipe rodrigo gustavo guilherme matheus mateus leonardo leandro vitor victor vitoria victoria fernando
+fernanda juliana juliano julia julio cesar camila camilla camile amanda leticia larissa beatriz bia mariana mariane marianne
+isabela isabella isabel isabelly isadora isis sophia sofia laura lara alice valentina helena heloisa eloisa manuela manuella manoela
+manoel manuel miguel arthur artur davi david bernardo bernardina heitor enzo lorenzo lorena theo samuel samara samira nicolas nicole
+nicolly henrique henry caio diego diogo thiago tiago vinicius igor iago yago patricia patricio adriana adriano vanessa jessica jessika
+aline alan allan alana carol carolina caroline karol karolina karoline natalia nathalia natasha andre andreia andrea alexandre
+alexandra alessandra alessandro alex alexia ricardo roberto roberta sandra sandro lucia luciana luciano luciene lucimar lucimara
+lucinda lucilene claudia claudio claudete renata renato renan tatiana tatiane tais thais thaisa taina tainara cristina cristiane
+cristiano cristian christian monica simone raquel rachel debora deborah priscila priscilla fabio fabiana fabiano fabiola fabricio
+anderson wellington everton emerson edson edilson ednaldo edna edmilson eder elder elias eliana eliane elisa elisabete
+elisangela elizabete elizangela eloa emanuel emanuelle emanuelly emilly emily erica erika erick eric ester esther eva evelyn evellyn
+fabiane fatima flavia flavio franciele gael geovana giovana giovanna giovanni geovanna gilberto gilmar gilson gilvan gisele giselle
+gislaine glaucia gleice graziela graziele guiomar gerson geraldo geralda helder henriqueta hugo humberto iara yara ines ingrid
+ione iracema irene iris isaac isaque ivan ivana ivone ivete jackson jacqueline jaqueline jair jairo janaina jane janete jean jeferson
+jefferson jennifer jenifer jeronimo joana joaquim joaquina joelma joel jonas jonatas jonathan jorge josefa josefina joselito josiane
+josue joyce juan judite julieta julinha jurandir jussara karen karina karine katia kaua kauan kelly kelvin keila kevin laiane lais larisa
+laryssa lavinia lazaro leandra leila lena leo leonel leonor lidia liliane lilian lilia livia lourdes luan luana luara lucio
+luna luzia madalena magda maicon maira maisa malu manu mara marcella margarida margarete mari mariah marielle marilene marilia marina
+marinalva mario marisa mariza marlene marli marta martha matilde maura mauricio mauro maya mayara melissa melina michel michele michelle
+micael milena milton mirela mirella miriam moacir moises murilo nadia nathan natan neide neusa neuza nelson neto newton nilton nina noah
+noemi norma odair olga olivia orlando oscar osvaldo otavio otto pablo pamela paloma paola pietra pietro poliana rai raimunda raimundo raissa
+ramon raul rebeca rebecca regiane regina reginaldo reinaldo rita rivaldo robson roger rogerio romulo ronaldo ronan rosa rosana rosangela
+rosane rose roseli rosemary rosilene rosimeire rosinha ruan rute ruth sabrina salete sara sarah saulo sebastiana sebastiao selma sergio
+sheila silmara silvana silvano silvia silvio silas solange sonia stefany stella estela stephanie suelen sueli suzana susana talita tania
+telma teresa tereza terezinha teresinha tamires thalita thales tales tatiele ulisses valdir valdirene valeria valter walter vagner wagner
+valdemar vanderlei vandeli vera veronica vicente vilma virginia viviane vivian vitinho waldir wallace washington wesley weslley
+willian william wilson yasmin yuri zelia zilda zeca zezinho zuleica agatha alicia allana antonella ayla benicio benjamin bento cecilia
+clara clarice catarina celia celio celso cintia cicero cleber cleide cleiton clarissa cassia cassio dalva damiao dario denis denise
+denilson diana dirce djalma domingos dora douglas durval edith afonso alberto albertina alcides alfredo alfonso aloisio alvaro amelia
+anita antonieta aparecido aparecida ari ariana ariane arnaldo artemis augusto aurora bela benedito benedita breno brenda bianca bryan
+joaquin levi liz maite otavia ravi rosalia stefanie sophie valentim zoe
+
+# Apelidos
+aninha belinha biel bibi cacau dani dede didi dudu fabi fefe fer gabi gabizinha gabs gigi gui guga isa isinha jojo juju juninho junior
+kaka lala lele leleo lili lipe lola lolo luh lulu mah maju mariazinha marcinho mel mimi naldo nando nanda nandinha natinha
+nati pati patty paulinha paulinho pedrinho rafa rafinha ricardinho rodrigao sasa soso tati tete thi tiaguinho toninho tonho vini
+vivi xande zequinha
+
+# Sobrenomes
+silva santos oliveira souza sousa rodrigues rodriguez ferreira alves pereira lima gomes costa ribeiro martins carvalho almeida lopes
+soares fernandes vieira barbosa rocha dias nascimento andrade moreira nunes marques machado mendes freitas cardoso ramos goncalves
+santana teixeira araujo pinto moura cavalcante cavalcanti melo mello castro campos correia correa monteiro batista baptista barros
+miranda borges aguiar farias matos mattos medeiros macedo duarte reis nogueira xavier azevedo cunha pires guimaraes coelho siqueira
+tavares moraes morais neves peixoto fonseca brito viana vianna rezende resende leite pacheco assis queiroz amaral torres figueiredo
+camargo bezerra sales dantas leal braga bastos bueno cabral caldas carneiro chagas cordeiro coutinho cruz damasceno esteves evangelista
+fagundes falcao faria feitosa ferraz fontes franco furtado galvao garcia godoy guedes guerra holanda lacerda leao lemos lins lira lobo
+loureiro lucena luz magalhaes maia marinho mata maciel menezes meneses mesquita modesto mota motta muniz novaes ortiz padilha
+paes paiva parente passos paz penha pessoa pimenta pimentel pontes porto prado quadros rangel rego rios sampaio
+saraiva serra severino simoes sobrinho sodre tenorio toledo trindade valadares valle vargas vasconcelos vaz veiga veloso ventura
+vidal vilela zanetti

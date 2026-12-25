@@ -15,7 +15,7 @@ namespace SACA.Tests.Unit.Email;
 public class EmailTests
 {
     private static readonly EmailOptions Configured = new() { ResendApiKey = "re_teste", From = "SACA <nao-responda@saca.test>" };
-    private static readonly EmailMessage Message = PasswordResetEmail.Create("maria@saca.test", "maria", "ABCD-2345");
+    private static readonly EmailMessage Message = PasswordResetEmail.Create("maria@saca.test", "ABCD-2345");
 
     [Fact]
     public async Task Resend_ReceivesTheMessage_WithTheRequiredHeaders()
@@ -78,12 +78,6 @@ public class EmailTests
 
         (await sent.Task.WaitAsync(TimeSpan.FromSeconds(10))).Should().Be(Message);
         await queue.StopAsync(CancellationToken.None);
-    }
-
-    [Fact]
-    public void PasswordResetEmail_EscapesTheUserNameInHtml()
-    {
-        PasswordResetEmail.Create("a@saca.test", "<b>x</b>", "ABCD-2345").Html.Should().Contain("&lt;b&gt;x&lt;/b&gt;").And.NotContain("<b>x</b>");
     }
 
     private static ResendEmailSender Sender(HttpMessageHandler handler) => new(new HttpClient(handler), MsOptions.Create(Configured));

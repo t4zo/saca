@@ -109,7 +109,7 @@ anônimas.
 | Rota | Descrição |
 | --- | --- |
 | `POST /signin` (anônima) | `{ email, password, remember }`. Devolve o usuário, `token` (acesso) e `refreshToken`, com as datas de expiração. Aceita e-mail ou nome de usuário. |
-| `POST /signup` (anônima) | `{ userName, email, password, confirmPassword }`. Cria o usuário (role `User`) e já devolve a sessão. |
+| `POST /signup` (anônima) | `{ userName, email, password, confirmPassword }`. Cria o usuário (role `User`) e já devolve a sessão. O `userName` é único e aceita letras (com acento), números, espaços e os sinais `- . _ @ + '`. |
 | `POST /refresh` (anônima) | `{ refreshToken }`. Troca por um novo par de tokens. Cada refresh token vale uma vez. Reapresentar um já usado (passada a tolerância de 30 s) revoga a sessão inteira. A troca é atômica: se a emissão do par novo falhar, o token antigo continua valendo. |
 | `POST /signout` (anônima) | `{ refreshToken }`. Encerra a sessão (204). |
 | `PUT /password` | `{ currentPassword, newPassword, refreshToken? }`. Troca a senha, encerra as sessões em todos os aparelhos e devolve uma sessão nova. Com o `refreshToken` da sessão atual, a nova mantém o "lembrar de mim". |

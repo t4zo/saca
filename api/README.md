@@ -56,6 +56,19 @@ dotnet test SACA.sln
 
 A CI roda os dois projetos a cada push e pull request.
 
+### Contrato da API
+
+O arquivo `openapi.json` guarda o contrato (rotas, campos e tipos), e um teste
+falha quando a API muda e ele não. Versões antigas do app continuam instaladas,
+então campos e rotas novos são aditivos, e nada que uma versão publicada use pode
+sair. Para gravar uma mudança de propósito:
+
+```bash
+UPDATE_OPENAPI=1 dotnet test tests/SACA.Tests.Integration --filter OpenApiContractTests
+```
+
+Depois confira o diff do arquivo antes do commit.
+
 ## Configuração
 
 Tudo pode vir de variáveis de ambiente. O `__` separa os níveis, por exemplo

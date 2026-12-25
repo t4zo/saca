@@ -9,6 +9,13 @@ String? validateEmail(String? value) {
   return null;
 }
 
+/// Regras de uma senha nova, as mesmas da API.
+String? validateNewPassword(String? value) {
+  if (value == null || value.length < 6) return 'Informe uma senha com pelo menos 6 caracteres';
+  if (!value.contains(RegExp(r'[a-z]')) || !value.contains(RegExp(r'[0-9]'))) return 'Deve conter letras minúsculas e números';
+  return null;
+}
+
 /// Campo de senha com botão para mostrar ou ocultar o que foi digitado.
 class PasswordField extends StatefulWidget {
   final TextEditingController controller;

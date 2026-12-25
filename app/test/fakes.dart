@@ -82,6 +82,10 @@ class FakeAuthRepository extends AuthRepository {
   String renewedToken = 'token-renovado';
   AppException? refreshError;
 
+  /// Chamadas de senha, com os dados enviados.
+  final List<String> passwordCalls = [];
+  AppException? passwordError;
+
   bool failRemoval = false;
   bool failSignOut = false;
   int signInCalls = 0;
@@ -136,6 +140,33 @@ class FakeAuthRepository extends AuthRepository {
   @override
   Future<User> signUp({required String username, required String email, required String password, required String confirmPassword}) async {
     signUpCalls++;
+    return user;
+  }
+
+  @override
+  Future<User> changePassword({required String currentPassword, required String newPassword, String? refreshToken}) async {
+    passwordCalls.add('trocar:$currentPassword:$newPassword:$refreshToken');
+    return _newSession();
+  }
+
+  @override
+  Future<void> requestPasswordReset(String email) async {
+    passwordCalls.add('pedir:$email');
+    if (passwordError case final error?) throw error;
+  }
+
+  @override
+  Future<User> resetPassword({required String email, required String code, required String newPassword, bool remember = false}) async {
+    passwordCalls.add('criar:$email:$code:$newPassword:$remember');
+    return _newSession();
+  }
+
+  /// Como a API: a troca de senha encerra as sessões e devolve uma nova.
+  User _newSession() {
+    if (passwordError case final error?) throw error;
+    token = 'token-da-senha-nova';
+    refreshToken = 'refresh-da-senha-nova';
+    refreshTokenExpiresAt = DateTime.now().add(const Duration(days: 30));
     return user;
   }
 

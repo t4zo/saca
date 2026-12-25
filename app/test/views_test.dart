@@ -1,11 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:saca/core/app_exception.dart';
 import 'package:saca/data/models/app_settings.dart';
 import 'package:saca/data/models/category.dart';
 import 'package:saca/data/models/image_item.dart';
 import 'package:saca/providers.dart';
 import 'package:saca/ui/account/account_page.dart';
+import 'package:saca/ui/app.dart';
 import 'package:saca/ui/board/board_page.dart';
 import 'package:saca/ui/home_shell.dart';
 import 'package:saca/ui/settings/settings_page.dart';
@@ -121,6 +123,132 @@ void main() {
     expect(find.text('ana@exemplo.com'), findsOneWidget);
     expect(find.text('Sair'), findsOneWidget);
     expect(find.text('Remover conta'), findsOneWidget);
+  });
+
+  group('trocar a senha', () {
+    Future<(Fakes, ProviderContainer)> openPage(WidgetTester tester) async {
+      final fakes = Fakes()..auth.refreshToken = 'refresh-1';
+      fakes.storeSession();
+      final container = await pumpPage(tester, const AccountPage(), fakes);
+      await tester.ensureVisible(find.text('Trocar senha'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Trocar senha'));
+      await tester.pumpAndSettle();
+      return (fakes, container);
+    }
+
+    Future<void> submit(WidgetTester tester, {required String current, required String next, String? confirmation}) async {
+      await tester.enterText(find.widgetWithText(TextFormField, 'Senha atual'), current);
+      await tester.enterText(find.widgetWithText(TextFormField, 'Senha nova'), next);
+      await tester.enterText(find.widgetWithText(TextFormField, 'Confirmar senha nova'), confirmation ?? next);
+      await tester.tap(find.text('Salvar senha nova'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('troca, avisa e volta para a conta', (tester) async {
+      final (fakes, container) = await openPage(tester);
+
+      await submit(tester, current: correctPassword, next: 'nova1234');
+
+      expect(fakes.auth.passwordCalls, ['trocar:$correctPassword:nova1234:refresh-1']);
+      expect(container.read(authProvider).value?.token, 'token-da-senha-nova');
+      expect(find.textContaining('Senha trocada'), findsOneWidget);
+      expect(find.text('Olá, ana'), findsOneWidget);
+    });
+
+    testWidgets('senha atual errada mostra a mensagem e fica na tela', (tester) async {
+      final (fakes, _) = await openPage(tester);
+      fakes.auth.passwordError = const AppException('Senha atual incorreta', statusCode: 400);
+
+      await submit(tester, current: 'errada', next: 'nova1234');
+
+      expect(find.text('Senha atual incorreta'), findsOneWidget);
+      expect(find.text('Salvar senha nova'), findsOneWidget);
+    });
+
+    testWidgets('senha fraca, repetida ou com confirmação diferente não é enviada', (tester) async {
+      final (fakes, _) = await openPage(tester);
+
+      await submit(tester, current: 'atual123', next: 'ABC123');
+      expect(find.text('Deve conter letras minúsculas e números'), findsOneWidget);
+      await submit(tester, current: 'atual123', next: 'atual123');
+      expect(find.text('Escolha uma senha diferente da atual'), findsOneWidget);
+      await submit(tester, current: 'atual123', next: 'nova1234', confirmation: 'outra123');
+      expect(find.text('Senhas não conferem'), findsOneWidget);
+
+      expect(fakes.auth.passwordCalls, isEmpty);
+    });
+  });
+
+  group('esqueci a senha', () {
+    Future<(Fakes, ProviderContainer)> openPage(WidgetTester tester, {String email = 'ana@exemplo.com'}) async {
+      final fakes = Fakes();
+      final container = await pumpPage(tester, const HomeShell(), fakes);
+      await tester.tap(find.text('Conta'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextFormField, 'Email'), email);
+      await tester.ensureVisible(find.text('Esqueci a senha'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Esqueci a senha'));
+      await tester.pumpAndSettle();
+      return (fakes, container);
+    }
+
+    Future<void> createPassword(WidgetTester tester) async {
+      await tester.enterText(find.widgetWithText(TextFormField, 'Código'), ' abcd-2345 ');
+      await tester.enterText(find.widgetWithText(TextFormField, 'Senha nova'), 'nova1234');
+      await tester.enterText(find.widgetWithText(TextFormField, 'Confirmar senha nova'), 'nova1234');
+      await tester.tap(find.text('Criar senha nova'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('pede o código, cria a senha, entra e volta para a prancha', (tester) async {
+      final (fakes, container) = await openPage(tester);
+
+      await tester.tap(find.text('Enviar código'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Se ana@exemplo.com tiver uma conta'), findsOneWidget);
+      await createPassword(tester);
+
+      expect(fakes.auth.passwordCalls, ['pedir:ana@exemplo.com', 'criar:ana@exemplo.com:abcd-2345:nova1234:true']);
+      expect(container.read(authProvider).value, isNotNull);
+      expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 0);
+    });
+
+    testWidgets('com um código já recebido, não pede outro', (tester) async {
+      final (fakes, _) = await openPage(tester);
+
+      await tester.tap(find.text('Já tenho um código'));
+      await tester.pumpAndSettle();
+      await createPassword(tester);
+
+      expect(fakes.auth.passwordCalls, ['criar:ana@exemplo.com:abcd-2345:nova1234:true']);
+    });
+
+    testWidgets('e-mail inválido não é enviado, e o erro da API aparece', (tester) async {
+      final (fakes, _) = await openPage(tester, email: 'ana');
+      await tester.tap(find.text('Enviar código'));
+      await tester.pumpAndSettle();
+      expect(find.text('Email inválido'), findsOneWidget);
+      expect(fakes.auth.passwordCalls, isEmpty);
+
+      fakes.auth.passwordError = const AppException('A recuperação de senha por e-mail ainda não está disponível.', statusCode: 503);
+      await tester.enterText(find.widgetWithText(TextFormField, 'Email').last, 'ana@exemplo.com');
+      await tester.tap(find.text('Enviar código'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('ainda não está disponível'), findsOneWidget);
+      expect(find.widgetWithText(TextFormField, 'Código'), findsNothing);
+    });
+  });
+
+  testWidgets('os textos dos componentes do Flutter ficam em português', (tester) async {
+    await tester.pumpWidget(ProviderScope(overrides: Fakes().overrides, retry: (_, _) => null, child: const SacaApp()));
+    await tester.pumpAndSettle();
+
+    final context = tester.element(find.byType(HomeShell));
+    expect(Localizations.localeOf(context), const Locale('pt', 'BR'));
+    expect(MaterialLocalizations.of(context).backButtonTooltip, 'Voltar');
+    expect(MaterialLocalizations.of(context).pasteButtonLabel, 'Colar');
   });
 
   testWidgets('prancha: erro com "Tentar novamente" e sem buscar de novo a cada rebuild', (tester) async {

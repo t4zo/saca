@@ -5,7 +5,21 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não publicado]
 
+## [0.4.1]
+
+Build 43. Precisa da API com as rotas `/auth/password`.
+
+### Adicionado
+- **Trocar senha**, na aba Conta. Os outros aparelhos saem da conta.
+- **Esqueci a senha**, na tela de entrar: um código chega por e-mail e serve para criar uma senha nova.
+
+### Corrigido
+- Fotos novas aparecem nítidas na prancha. Antes ficavam com no máximo 110x150 pixels; agora, até 600x600. As já enviadas só melhoram se a foto for trocada.
+- Textos do sistema que apareciam em inglês, como "Voltar" e "Colar", ficam em português.
+
 ### Alterado
+- Política de privacidade nova, com link nos Ajustes.
+- iOS: o app se declara em português e informa que só usa criptografia isenta (HTTPS), o que evita a pergunta a cada envio.
 - Dependências atualizadas (`cached_network_image` 4.1.2 e `path_provider` 2.1.7), sem mudança visível no app.
 
 ## [0.4.0] — 2026-12-24

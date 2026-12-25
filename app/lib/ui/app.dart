@@ -15,6 +15,10 @@ class SacaApp extends ConsumerWidget {
     return MaterialApp(
       title: 'SACA',
       debugShowCheckedModeBanner: false,
+      // Textos dos componentes do Flutter (ex.: "Voltar", "Colar"), que sem isto
+      // ficam em inglês.
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: const [Locale('pt', 'BR')],
       theme: buildSacaTheme(Brightness.light),
       darkTheme: buildSacaTheme(Brightness.dark),
       home: restoringSession ? const Scaffold(body: Center(child: CircularProgressIndicator())) : const HomeShell(),

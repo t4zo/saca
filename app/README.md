@@ -8,6 +8,7 @@ App Flutter de Comunicação Alternativa e Aumentativa: uma prancha de imagens q
 - Monta frases tocando em várias imagens.
 - Tem voz, velocidade e tamanho das imagens ajustáveis.
 - O modo edição pode ser protegido por um PIN do cuidador.
+- Com uma conta, guarda imagens pessoais. A senha pode ser trocada no app ou recuperada por um código enviado por e-mail.
 
 ## Como rodar
 
@@ -52,7 +53,7 @@ A liberação de HTTP fica em `android/app/src/debug/AndroidManifest.xml` e em `
 
 ### Política de privacidade (opcional)
 
-Defina `PRIVACY_POLICY_URL` no arquivo de ambiente para mostrar o link "Política de privacidade" nos Ajustes. As lojas pedem esse link.
+Defina `PRIVACY_POLICY_URL` no arquivo de ambiente para mostrar o link "Política de privacidade" nos Ajustes. As lojas pedem esse link. A API publica a política em `/privacidade`.
 
 ### Monitoramento de travamentos (opcional)
 

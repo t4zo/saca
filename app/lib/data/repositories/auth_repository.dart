@@ -58,6 +58,35 @@ class AuthRepository {
     );
   }
 
+  /// Troca a senha e encerra as sessões em todos os aparelhos. Devolve uma
+  /// sessão nova; com o [refreshToken] da atual, ela mantém o "lembrar de mim".
+  Future<User> changePassword({required String currentPassword, required String newPassword, String? refreshToken}) {
+    return sendRequest(
+      () => _dio.put('/auth/password', data: {'currentPassword': currentPassword, 'newPassword': newPassword, 'refreshToken': ?refreshToken}),
+      (data) => User.fromJson(data as Map<String, dynamic>),
+      fallback: 'Não foi possível trocar a senha.',
+    );
+  }
+
+  /// Pede um código por e-mail para criar uma senha nova. A API responde o
+  /// mesmo exista a conta ou não.
+  Future<void> requestPasswordReset(String email) {
+    return sendRequest(
+      () => _dio.post('/auth/password/forgot', data: {'email': email}, options: _anonymous),
+      (_) {},
+      fallback: 'Não foi possível enviar o código.',
+    );
+  }
+
+  /// Cria uma senha nova com o [code] recebido por e-mail e já entra.
+  Future<User> resetPassword({required String email, required String code, required String newPassword, bool remember = false}) {
+    return sendRequest(
+      () => _dio.post('/auth/password/reset', data: {'email': email, 'code': code, 'newPassword': newPassword, 'remember': remember}, options: _anonymous),
+      (data) => User.fromJson(data as Map<String, dynamic>),
+      fallback: 'Não foi possível criar a senha nova.',
+    );
+  }
+
   Future<void> removeAccount() {
     return sendRequest(() => _dio.delete('/auth/user'), (_) {}, fallback: 'Não foi possível remover a conta.');
   }

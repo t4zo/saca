@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saca/core/api_client.dart';
 import 'package:saca/core/app_exception.dart';
+import 'package:saca/data/repositories/auth_repository.dart';
 import 'package:saca/data/repositories/image_repository.dart';
 
 /// Responde sempre com [status] e guarda os cabeçalhos recebidos.
@@ -13,6 +14,7 @@ class FakeAdapter implements HttpClientAdapter {
   final int status;
   final Object? body;
   Map<String, dynamic>? lastHeaders;
+  RequestOptions? lastRequest;
   int requests = 0;
 
   FakeAdapter(this.status, [this.body]);
@@ -21,6 +23,7 @@ class FakeAdapter implements HttpClientAdapter {
   Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
     requests++;
     lastHeaders = options.headers;
+    lastRequest = options;
     return ResponseBody.fromString(
       jsonEncode(body),
       status,
@@ -196,6 +199,34 @@ void main() {
       await expectLater(logged.post('/auth/signin', options: Options(extra: {AuthInterceptor.anonymous: true})), throwsA(isA<DioException>()));
       expect(calls, 0);
     });
+  });
+
+  // Rotas e campos de api/openapi.json
+  test('AuthRepository: rotas de senha da API', () async {
+    final user = {'id': 1, 'username': 'ana', 'email': 'ana@exemplo.com', 'roles': <String>[], 'token': 'novo'};
+    final adapter = FakeAdapter(200, user);
+    final dio = createApiClient(
+      baseUrl: 'https://api.teste/v0',
+      authInterceptor: AuthInterceptor(readToken: () => 'abc', onUnauthorized: (_) async => null),
+    )..httpClientAdapter = adapter;
+    final auth = AuthRepository(dio);
+    String sent() => '${adapter.lastRequest!.method} ${adapter.lastRequest!.uri.path}';
+    bool withToken() => adapter.lastHeaders!.containsKey(HttpHeaders.authorizationHeader);
+
+    expect((await auth.changePassword(currentPassword: 'a', newPassword: 'b', refreshToken: 'r')).token, 'novo');
+    expect(sent(), 'PUT /v0/auth/password');
+    expect(adapter.lastRequest!.data, {'currentPassword': 'a', 'newPassword': 'b', 'refreshToken': 'r'});
+    expect(withToken(), isTrue);
+
+    await auth.requestPasswordReset('ana@exemplo.com');
+    expect(sent(), 'POST /v0/auth/password/forgot');
+    expect(adapter.lastRequest!.data, {'email': 'ana@exemplo.com'});
+    expect(withToken(), isFalse);
+
+    expect((await auth.resetPassword(email: 'e', code: 'c', newPassword: 'n', remember: true)).token, 'novo');
+    expect(sent(), 'POST /v0/auth/password/reset');
+    expect(adapter.lastRequest!.data, {'email': 'e', 'code': 'c', 'newPassword': 'n', 'remember': true});
+    expect(withToken(), isFalse);
   });
 
   test('sendRequest aceita qualquer 2xx (signout responde 204)', () async {

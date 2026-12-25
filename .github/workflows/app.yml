@@ -7,6 +7,11 @@ on:
     branches: [main]
     paths: ['app/**', '.github/workflows/app.yml']
   workflow_dispatch:
+    inputs:
+      ios:
+        description: Rodar também o build iOS (macOS)
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -69,12 +74,13 @@ jobs:
           path: app/build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 7
 
-  # Só no main ou manualmente (Actions → App → Run workflow): as máquinas macOS
-  # do GitHub às vezes ficam sem vaga, e isso não deve travar os PRs.
+  # Desligado: as máquinas macOS do GitHub quase nunca têm vaga, e o workflow
+  # ficava parado na fila. Só roda a pedido (Actions → App → Run workflow, com a
+  # opção do iOS marcada).
   ios:
     name: Build iOS (sem assinatura)
     needs: check
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    if: inputs.ios
     runs-on: macos-latest
     timeout-minutes: 45
     steps:

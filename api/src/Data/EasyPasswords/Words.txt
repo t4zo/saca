@@ -1,0 +1,192 @@
+# Palavras comuns demais para uma senha, com ou sem números em volta. Em minúsculas,
+# sem acento e no singular: o plural com "s" já é reconhecido (ver EasyPasswords.cs).
+
+# Senha e acesso
+senha minhasenha novasenha senhanova senhaforte senhasegura senhadificil senhafacil senhapadrao semsenha mudar mudarsenha mudei trocar
+trocarsenha segredo secreta secreto padrao provisoria temporaria password passw pass passwd mypassword newpassword passphrase admin
+administrador administrator adminadmin root user username usuario login acesso entrar entrada sistema conta minhaconta cadastro
+teste testar testando test testing bemvindo welcome default changeme guest convidado visitante master superuser superadmin
+secret letmein trustno access server servidor internet intranet computador computer desktop notebook laptop suporte support
+seguranca security chave codigo segura seguro protegido
+
+# Teclado e alfabeto
+qwer qwert qwerty asdf asdfg asdfgh zxcv zxcvb zxcvbn zxcvbnm abc abcd abcde abcdef abcdefg qazwsx qazxsw
+
+# Amor e família
+amor amore amorzinho amorosa amoroso meuamor meuamorzinho meugrandeamor amoreterno amorinfinito amorverdadeiro amordaminhavida
+amordemae amordefilho teamo euteamo teamomuito teamodemais amovoce euamovoce amote amominhafamilia euamominhafamilia amomeufilho
+amomeusfilhos amominhafilha minhavida minhavidinha vida vidaloka vidanova vidaboa felicidade feliz felizes serfeliz alegria alegre
+saudade saudoso paixao apaixonada apaixonado carinho carinhosa carinhoso ternura afeto abraco beijo beijinho beijos querida querido
+namorada namorado namoro noivado noiva noivo casamento casada casado solteira solteiro marido esposa esposo companheira companheiro
+familia minhafamilia familiaunida familiafeliz familiaabencoada mae maezinha mamae mainha mamaeteamo pai paizinho papai painho
+minhamae meupai vovo vovozinha vovozinho avo tia titia tio titio sobrinha sobrinho prima primo primos cunhada cunhado sogra sogro
+genro nora filha filho filhinha filhinho meufilho meufilhinho minhafilha minhafilhinha meusfilhos minhasfilhas meusamores minhasvidas
+irma irmao irmazinha irmaozinho irmaos gemeas gemeos madrinha padrinho afilhada afilhado crianca criancas menina menino menininha
+menininho garota garoto bebe bebezinho meubebe neto neta netinho netinha meuneto minhaneta herdeira herdeiro amiga amigo amigos
+amizade melhoramiga melhoramigo parceira parceiro galera pessoal pessoa gente humano humanidade
+
+# Fé
+deus deusefiel deusnocomando deusteama deuseamor deusebom deuseforte deuscomigo deusconosco deusnafrente deusacimadetudo
+deusnocontrole deuspai meudeus gracasadeus obrigadodeus confiaemdeus feemdeus filhodedeus filhadedeus servodedeus jesus jesuscristo
+jesusteama jesuseamor jesusefiel jesussalva jesuscomigo jesusmeusalvador jesusnocomando soudejesus cristo senhor senhora osenhoremeupastor
+meupastor nossasenhora nossasenhoraaparecida aparecida virgemmaria avemaria espiritosanto divinoespiritosanto santaana santateresinha
+saojorge saojudas saojudastadeu saomiguel saofrancisco santoantonio sagradafamilia gloria gloriadeus aleluia amem hosana salmo biblia
+evangelho evangelica evangelico catolica catolico crista cristao igreja capela catedral pastor pastora padre freira bispo papa
+apostolo profeta abencoada abencoado bencao milagre vitoria vitoriosa vitorioso vencedor vencedora vencer salvacao salvador libertador
+oracao orar rezar adorador adoradora adoracao louvor graca misericordia esperanca promessa proposito eternidade eterno eterna paraiso
+ceu celeste divina divino anjo anjinho meuanjo anjodaguarda arcanjo angel santuario fiel fidelidade gratidao obrigada obrigado
+obrigadosenhor umbanda candomble orixa ogum oxum iemanja oxossi budismo
+
+# Qualidades e sentimentos
+linda lindo lindinha lindinho lindona lindao bonita bonito gostosa gostoso maravilha maravilhosa maravilhoso perfeita perfeito
+fantastica fantastico incrivel especial sensacional excelente otimo poderosa poderoso guerreira guerreiro lutador lutadora batalhador
+batalhadora corajosa corajoso coragem forte fortaleza determinada determinado determinacao persistencia perseveranca paciencia
+tranquila tranquilo tranquilidade calma harmonia equilibrio sabedoria inteligente inteligencia conhecimento simpatia simpatica simpatico
+sincera sincero sinceridade verdade verdadeira verdadeiro honestidade honesto respeito humildade humilde bondade bondosa generosa
+generoso confianca confiante delicada delicado charmosa charmoso elegante elegancia princesa princesinha principe principezinho rainha
+rei reizinho imperador imperatriz majestade tesouro meutesouro preciosa precioso diamante esmeralda cristal rubi safira perola ouro
+prata joia joinha estrela estrelinha brilhante brilho sorriso sorridente sorrir risada gargalhada sonho sonhos sonhar sonhador
+sonhadora meusonho liberdade livre independente independencia sucesso prosperidade prospera prospero riqueza milionaria milionario
+milhao bilionario dinheiro muitodinheiro fortuna sorte sortuda sortudo abundancia conquista conquistar conquistador conquistadora
+realizacao realizada realizado superacao recomeco recomecar futuro destino presente passado momento eternamente parasempre
+simplesmente simplicidade simples loucura louca louco maluca maluco doida doido maluquinha maluquinho solidao sozinha sozinho
+tristeza triste lembranca lembrancas emocao coracao meucoracao coracaozinho felina morena moreninha moreno loira loirinha loiro ruiva
+baixinha baixinho gordinha gordinho magrela magrinho gatinha gatinho gata gato gatao gatona boneca bonequinha docinho chuchu fofinha
+fofinho fofura delicia segredinho mistura mistico misterio
+
+# Animais
+cachorro cachorra cachorrinha cachorrinho cadela cachorrao filhote gatosiames cavalo cavalos egua potro burro jumento boi vaca
+bezerro touro porco porquinho galinha galo pintinho pato patinho ganso ovelha ovelhinha carneiro cabra cabrito coelha coelho coelhinha
+coelhinho hamster passaro passarinho papagaio periquito calopsita canario beijaflor coruja corujinha aguia falcao gaviao arara tucano
+pinguim pombo urubu borboleta borboletinha joaninha abelha abelhinha formiga formiguinha aranha escorpiao mosquito lagarta lagartixa
+jacare crocodilo tartaruga tartaruguinha cobra serpente sapo sapinho perereca peixe peixinho tubarao baleia golfinho polvo caranguejo
+camarao leao leaozinho leoa tigre tigresa onca pantera leopardo guepardo elefante elefantinho girafa zebra hipopotamo rinoceronte macaco
+macaquinho gorila chimpanze urso ursinho ursinha ursopanda panda lobo loba lobinho lobomau raposa raposinha esquilo canguru coala camelo
+dinossauro dragao unicornio pegasus fenix sereia vampiro lobisomem animal bicho bichinho pitbull labrador poodle pinscher rottweiler
+bulldog golden vira viralata toto
+
+# Comidas e bebidas
+chocolate chocolates brigadeiro bolo bolinho boloconfeitado biscoito bolacha sorvete picole acai pudim pave torta doce doceria
+bombom caramelo pirulito paocomovo paodequeijo pao paozinho manteiga margarina queijo queijinho presunto mortadela salame salsicha
+linguica hamburguer hamburger pizza pizzaria lasanha macarrao macarronada espaguete feijao feijoada arroz arrozdoce farofa farinha
+tapioca cuscuz mandioca macaxeira batata batatinha batatafrita batatadoce cenoura beterraba tomate cebola pimenta pimentao alface
+repolho abobora abobrinha berinjela pepino milho pipoca amendoim castanha banana bananinha morango abacaxi laranja laranjinha
+limao limonada melancia melao mamao manga maracuja goiaba goiabada acerola caju cereja framboesa pessego ameixa uva abacate
+tangerina mexerica jabuticaba jabuticabeira coco cocada coqueiro cafe cafezinho cafecomleite leite leitinho iogurte achocolatado suco
+refrigerante cocacola guarana cerveja cervejinha cachaca caipirinha vinho vodka whisky tequila churrasco churrasqueira picanha frango
+galinhada costela carne bife ovo salada comida almoco jantar lanche cozinha cozinheira cozinheiro panela receita delicioso tempero
+canela baunilha acucar rapadura melado granola
+
+# Casa e objetos
+casa casinha casarao minhacasa casapropria apartamento barraco sitio chacara fazenda fazendinha rancho janela porta portao parede telhado
+varanda jardim jardineiro quintal garagem banheiro quarto sala sofa cadeira mesa armario geladeira fogao televisao televisor relogio
+espelho travesseiro cobertor lencol tapete cortina lampada vassoura tesoura martelo parafuso ferramenta chaveiro caneta caneca lapis
+borracha caderno cadernos caderneta livro livraria papel mochila bolsa carteira oculos perfume batom maquiagem vestido camisa camiseta
+calca sapato sapatinho sandalia chinelo havaianas pulseira colar brinco alianca brinquedo boneco bicicleta bike patins skate carro
+carrinho carros caminhao caminhoes caminhoneiro moto motoca motoqueiro motocicleta motorista onibus trator aviao aviaozinho
+helicoptero navio barco barquinho foguete trem metro estrada caminho viagem viajar passagem passaporte mala guardachuva telefone
+celular meucelular radio musica maquina bateria violao guitarra teclado piano sanfona pandeiro tambor flauta violino trompete saxofone
+
+# Lugares
+brasil brazil brasileira brasileiro brasilia saopaulo riodejaneiro cariocas carioca paulista paulistano mineira mineiro mineirinho
+gaucha gaucho baiana baiano baianinha nordeste nordestina nordestino pernambuco pernambucana pernambucano paraiba paraibano cearense
+maranhao piaui sergipe alagoas riograndedonorte riograndedosul santacatarina parana paranaense matogrosso matogrossodosul goias
+tocantins rondonia roraima amapa amazonas amazonia acre minasgerais recife curitiba belohorizonte
+portoalegre florianopolis natal joaopessoa maceio aracaju teresina saoluis belem manaus portovelho riobranco boavista
+macapa palmas goiania anapolis cuiaba campogrande campinas guarulhos osasco santos sorocaba ribeiraopreto uberlandia
+uberaba contagem juizdefora londrina maringa joinville blumenau caxiasdosul pelotas niteroi petropolis petrolina juazeiro
+juazeirodonorte caruaru olinda jaboatao campinagrande mossoro feiradesantana vitoriadaconquista ilheus itabuna portoseguro barreiras
+copacabana ipanema interior capital cidade bairro favela comunidade praia praias montanha cachoeira floresta sertao pantanal
+argentina portugal portuguesa portugues espanha espanhola franca francesa italia italiana italiano alemanha inglaterra londres
+paris roma lisboa madrid barcelona newyork miami orlando california america americana americano estadosunidos japao japones japonesa
+china chinesa australia canada mexico europa africa africana jamaica egito israel jerusalem grecia russia cuba chile uruguai
+paraguai colombia venezuela bolivia peru
+
+# Futebol e esportes
+futebol futebolista flamengo flamenguista meuflamengo mengao mengo corinthians corinthiano corintiana corintiano timao vaicorinthians
+palmeiras palmeirense verdao saopaulino saopaulofc tricolor santista vasco vascaino vascodagama fluminense
+fluzao botafogo gremio gremista internacional colorado cruzeiro cruzeirense atletico atleticomg atleticomineiro
+galodoido bahia sport sportrecife santacruz nautico ceara fortalezaec athletico athleticopr coritiba chapecoense
+ponte pontepreta guarani portuguesinha juventude selecao selecaobrasileira hexacampeao pentacampeao campeao campea campeoes neymar
+neymarjr pele ronaldo ronaldinho ronaldinhogaucho cristianoronaldo messi romario kaka robinho zico garrincha adriano gabigol
+arrascaeta realmadrid barcelonafc manchester liverpool chelsea arsenal juventus futsal basquete voleibol volei handebol
+natacao capoeira jiujitsu karate judo boxe muaythai ginastica corrida corredor maratona surfista surf treino treinamento academia
+musculacao esporte esportes torcida torcedor goleiro atacante artilheiro jogador jogadora football soccer baseball basketball
+softball hockey tennis golfer lakers yankees cowboys steelers
+
+# Escola e trabalho
+escola escolinha colegio faculdade universidade estudante estudar estudo educacao educadora educador professor professora professorinha
+aluna aluno matematica historia geografia ciencias biologia quimica fisica filosofia sociologia literatura engenharia
+engenheira engenheiro medicina medica medico enfermagem enfermeira enfermeiro veterinaria veterinario dentista psicologia psicologa
+psicologo fisioterapia fisioterapeuta farmacia farmaceutica nutricao nutricionista direito advocacia advogada advogado juiz delegado
+policia policial policiamilitar bombeiro militar soldado sargento capitao tenente coronel marinha exercito aeronautica arquiteta
+arquiteto arquitetura designer jornalista jornalismo publicidade marketing administracao contabilidade contador contadora secretaria
+secretario recepcionista vendedor vendedora vendas comercio comerciante empresa empresaria empresario negocio negocios escritorio
+trabalho trabalhador trabalhadora trabalhar emprego empregada empregado diretor diretora diretoria gerente gerencia presidente
+prefeitura prefeito governo ministerio hospital clinica consultorio laboratorio oficina mecanica mecanico eletricista pedreiro pintor
+marceneiro costureira cabeleireira cabeleireiro manicure estetica esteticista fotografia fotografa fotografo artista artesanato
+bailarina bailarino cantor cantora musico escritor escritora poeta poesia agricultor agricultura pescador pescaria padaria padeiro
+mercado mercadinho supermercado restaurante lanchonete farmacias aposentada aposentado projeto planejamento reuniao financeiro
+tecnologia informatica programador programadora desenvolvedor developer engineer manager business company office student teacher
+
+# Natureza, cores e tempo
+sol solzinho solnascente lua luazinha luacheia luar mar maresia oceano rio riacho lago lagoa chuva chuvinha tempestade trovao
+relampago arcoiris vento ventania brisa neve nevoeiro fogo fogueira terra planeta planetaterra universo galaxia infinito cometa saturno
+jupiter mercurio netuno natureza arvore flor florzinha flores florida florisbela rosa rosinha rosavermelha rosas girassol
+margarida violeta orquidea orquideas tulipa jasmim lirio lavanda primavera verao outono inverno manha tarde noite madrugada amanhecer
+anoitecer entardecer segunda terca quarta quinta sexta sabado domingo segundafeira sextafeira finaldesemana janeiro fevereiro
+marco abril maio junho julho agosto setembro outubro novembro dezembro feliznatal anonovo felizanonovo carnaval pascoa saojoao
+aniversario feriado ferias azul azulzinho vermelha vermelho amarela amarelo verde verdinho branca branco preta preto pretinha pretinho
+pretinhosidade rosachoque roxo lilas laranjado cinza marrom dourada dourado prateada colorida purple orange yellow
+
+# Aplicativos, marcas e jogos
+google gmail hotmail outlook yahoo facebook instagram whatsapp whats youtube youtuber twitter tiktok telegram snapchat pinterest
+linkedin netflix spotify amazon mercadolivre shopee magazineluiza americanas samsung motorola xiaomi iphone apple nokia huawei android
+windows microsoft linux ubuntu macbook positivo toshiba lenovo multilaser playstation nintendo xbox gamer gamers gameover videogame
+minecraft roblox freefire fortnite pokemon pikachu charizard digimon naruto narutouzumaki sasuke kakashi itachi goku vegeta dragonball
+dragonballz onepiece luffy counterstrike callofduty leagueoflegends valorant sonic mario supermario luigi zelda mortalkombat streetfighter
+worldofwarcraft warcraft starcraft gta clashroyale clashofclans honda yamaha hornet chevrolet volkswagen fiat ford toyota corolla
+corvette mercedes ferrari porsche lamborghini mustang camaro harley harleydavidson kawasaki suzuki hyundai renault peugeot citroen
+adidas nike puma
+
+# Filmes, música e personagens
+batman superman supergirl homemaranha homem homemdeferro spiderman ironman avengers vingadores wolverine hulk thor capitaoamerica
+captain starwars skywalker darthvader yoda harrypotter hogwarts hermione voldemort gandalf frodo matrix terminator rocky rambo
+scooby scoobydoo snoopy garfield mickey mickeymouse minnie donald pateta tinkerbell cinderela cinderella rapunzel brancadeneve bela
+belaadormecida frozen elsa peterpan pinoquio simba reileao nemo procurandonemo toystory buzzlightyear shrek minions peppa peppapig
+galinhapintadinha mundobita turmadamonica monica cebolinha cascao magali chaves chapolin chapolincolorado seumadruga doraemon hellokitty
+barbie corinthia metallica ironmaiden slipknot nirvana beatles queen coldplay eminem rihanna beyonce shakira anitta
+gusttavolima mariliamendonca luansantana henriqueejuliano jorgeemateus sertanejo sertaneja forro pagode samba sambista rock
+rockandroll rocknroll metal funk funkeira funkeiro reggae bobmarley legiaourbana charliebrown charliebrownjr raulseixas
+michaeljackson hannahmontana rebelde rebeldes crepusculo
+
+# SACA
+saca sacaapp prancha pranchinha autismo autista comunicacao comunicacaoalternativa fonoaudiologa fonoaudiologia terapia terapeuta
+inclusao cuidador cuidadora
+
+# Do dia a dia
+bomdia boatarde boanoite tudobem seilamano seila naosei naolembro esqueci esquecimento qualquer qualquercoisa nenhuma nenhum nada
+tudo tudonosso sempre nunca agora hoje amanha ontem legal legalize bacana massa show tchau adeus alo oioi palavra numero nome
+meunome sobrenome telefonecelular documento endereco mensagem informacao importante diferente diferenca original especialista
+primeira primeiro segundo terceiro ultima ultimo unico unica melhor grande pequena pequeno pequenina pequenino gigante mundo
+novomundo meumundo mundinho cabelo cabeca olhos olhosverdes olhosazuis boquinha barriga perfeicao beleza belezinha
+dancarina dancarino dancando cantando correndo sorrindo amando vivendo sonhando esperando pensando estudando trabalhando
+brincadeira brincando brincar passear passeio aventura aventureira aventureiro descanso soneca preguica preguicosa preguicoso
+bagunca baguncinha confusao problema solucao resposta pergunta historinha pirata pirataria ninja samurai soldadinho cavaleiro
+bandido ladrao caveira caveirinha demonio diabo diabinha capeta inferno satanas maconha bebado palhaco palhacinho palhacada
+
+# Inglês
+iloveyou iloveyousomuch ilovejesus ilovemyself lovely loveme lover love mylove forever foreverlove together friend friends friendship
+bestfriend family mother father brother sister daughter husband girlfriend boyfriend babygirl babyboy baby babe sweetheart sweetie
+sweety honey darling princess prince queenbee king kingdom angels heaven blessed blessing believe faith jesuschrist godisgood godislove
+freedom success victory winner champion champions destiny beautiful gorgeous handsome pretty smile happy happiness sunshine sunflower
+sunset summer winter spring autumn midnight starlight moonlight rainbow diamond silver flower flowers butterfly dolphin dolphins
+monkey dragon tiger lion eagle panther wolf shadow phoenix elephant kitten puppy chicken cheese cookie cookies cupcake strawberry
+blueberry pineapple peaches pepper ginger peanut coffee chocolat hello helloworld goodbye goodluck whatever nothing
+something everything anything someone nobody maverick thunder lightning hurricane fire freeze hunter killer soldier warrior
+warriors ranger rangers gangster pirate pirates wizard magic magician mystery fantasy creative genius awesome amazing fantastic
+perfect special chance choice change future dreamer dreams dream college school house garden kitchen window letter number
+music guitar dancer dancing singer player playboy sexy money million millionaire dollar dollars gold bitch asshole
+fuckyou fuckoff bullshit biteme scooter trinity merlin buster charlie george jordan jordans justin michael michelle jennifer
+jessica ashley amanda nicole daniel andrew joshua matthew robert william thomas anthony joseph christopher elizabeth stephanie
+samantha victoria alexander alexandra benjamin jonathan patrick

@@ -161,8 +161,8 @@ public class SessionAuthControllerTests : IAsyncLifetime
         {
             UserName = email,
             Email = email,
-            Password = "senha-1",
-            ConfirmPassword = "senha-1",
+            Password = "caderno-azul-1",
+            ConfirmPassword = "caderno-azul-1",
         });
         signUp.StatusCode.Should().Be(HttpStatusCode.OK);
         var session = await signUp.Content.ReadFromJsonAsync<UserResponse>();

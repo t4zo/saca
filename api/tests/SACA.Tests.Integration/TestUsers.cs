@@ -9,7 +9,7 @@ namespace SACA.Tests.Integration;
 /// </summary>
 public static class TestUsers
 {
-    public const string Password = "test123";
+    public const string Password = "prancha-azul-7";
 
     public static readonly (int Id, string Email, string Role)[] All =
     {

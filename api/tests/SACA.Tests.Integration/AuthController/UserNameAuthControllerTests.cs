@@ -21,7 +21,7 @@ namespace SACA.Tests.Integration.AuthController;
 [Collection(IntegrationTestCollectionConstants.CollectionDefinitionName)]
 public class UserNameAuthControllerTests : IAsyncLifetime
 {
-    private const string Password = "senha-1";
+    private const string Password = "caderno-azul-1";
 
     private readonly IntegrationTestFactory _factory;
     private readonly HttpClient _client;

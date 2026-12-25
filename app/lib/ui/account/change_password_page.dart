@@ -75,6 +75,7 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
                   controller: _newController,
                   focusNode: _newFocusNode,
                   label: 'Senha nova',
+                  helperText: newPasswordHint,
                   textInputAction: TextInputAction.next,
                   onFieldSubmitted: (_) => _confirmFocusNode.requestFocus(),
                   validator: (value) => validateNewPassword(value) ?? (value == _currentController.text ? 'Escolha uma senha diferente da atual' : null),

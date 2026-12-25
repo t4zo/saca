@@ -58,9 +58,7 @@ namespace SACA.Services
             // conta com o e-mail de outra pessoa como nome tomar o login dela
             var user = await _userManager.FindByEmailAsync(email) ?? throw new BadRequestException(InvalidCredentials);
 
-            // CheckPasswordSignInAsync: confere a senha e conta as falhas para o
-            // bloqueio (lockout), sem emitir o cookie do Identity, inútil numa API JWT
-            var result = await _signInManager.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true);
+            var result = await CheckPasswordAsync(user, password);
             if (result.IsLockedOut)
             {
                 throw new BadRequestException(LockedOut);
@@ -177,7 +175,7 @@ namespace SACA.Services
 
             // Conta as falhas para o bloqueio, como no login: um token vazado não
             // pode servir para descobrir a senha por tentativa
-            var check = await _signInManager.CheckPasswordSignInAsync(user, request.CurrentPassword, lockoutOnFailure: true);
+            var check = await CheckPasswordAsync(user, request.CurrentPassword);
             if (check.IsLockedOut)
             {
                 throw new BadRequestException(LockedOut);
@@ -261,6 +259,21 @@ namespace SACA.Services
             await _s3Service.RemoveFolderAsync(user.Id.ToString());
 
             return response;
+        }
+
+        // CheckPasswordSignInAsync: confere a senha e conta as falhas para o bloqueio
+        // (lockout), sem emitir o cookie do Identity, inútil numa API JWT
+        private async Task<SignInResult> CheckPasswordAsync(ApplicationUser user, string password)
+        {
+            var result = await _signInManager.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true);
+
+            // Conferir a senha também grava: regrava um hash antigo e conta ou zera as
+            // falhas. Se outra requisição gravou antes, o Identity descarta a gravação sem
+            // avisar, e o próximo SaveChanges responderia 500. Relê a conta e confere de
+            // novo, porque a senha pode ter mudado
+            return await _userRepository.ReloadIfUnsavedAsync(user)
+                ? await _signInManager.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true)
+                : result;
         }
 
         private async Task<UserResponse> RestartSessionsAsync(ApplicationUser user, bool remember)

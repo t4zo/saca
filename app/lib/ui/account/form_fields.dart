@@ -9,10 +9,14 @@ String? validateEmail(String? value) {
   return null;
 }
 
-/// Regras de uma senha nova, as mesmas da API.
+/// Orientação mostrada embaixo do campo de senha nova.
+const newPasswordHint = 'Pelo menos 8 caracteres. Uma frase curta é segura e fácil de lembrar.';
+
+/// Tamanho de uma senha nova, o mesmo da API. As senhas fáceis de adivinhar são
+/// recusadas só por ela, que responde com o motivo.
 String? validateNewPassword(String? value) {
-  if (value == null || value.length < 6) return 'Informe uma senha com pelo menos 6 caracteres';
-  if (!value.contains(RegExp(r'[a-z]')) || !value.contains(RegExp(r'[0-9]'))) return 'Deve conter letras minúsculas e números';
+  if (value == null || value.length < 8) return 'Use pelo menos 8 caracteres';
+  if (value.length > 128) return 'Use no máximo 128 caracteres';
   return null;
 }
 
@@ -21,6 +25,7 @@ class PasswordField extends StatefulWidget {
   final TextEditingController controller;
   final FocusNode? focusNode;
   final String label;
+  final String? helperText;
   final TextInputAction textInputAction;
   final ValueChanged<String>? onFieldSubmitted;
   final FormFieldValidator<String>? validator;
@@ -29,6 +34,7 @@ class PasswordField extends StatefulWidget {
     super.key,
     required this.controller,
     required this.label,
+    this.helperText,
     this.focusNode,
     this.textInputAction = TextInputAction.done,
     this.onFieldSubmitted,
@@ -55,6 +61,8 @@ class _PasswordFieldState extends State<PasswordField> {
       validator: widget.validator,
       decoration: InputDecoration(
         labelText: widget.label,
+        helperText: widget.helperText,
+        helperMaxLines: 3,
         suffixIcon: IconButton(
           tooltip: _obscure ? 'Mostrar senha' : 'Ocultar senha',
           icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),

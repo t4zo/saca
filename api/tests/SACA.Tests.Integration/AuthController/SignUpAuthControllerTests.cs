@@ -21,8 +21,8 @@ public class SignUpAuthControllerTests : IAsyncLifetime
     private readonly Faker<SignUpRequest> _faker = new Faker<SignUpRequest>()
         .RuleFor(x => x.UserName, faker => faker.Person.UserName)
         .RuleFor(x => x.Email, faker => faker.Person.Email)
-        .RuleFor(x => x.Password, _ => "123qwe")
-        .RuleFor(x => x.ConfirmPassword, _ => "123qwe");
+        .RuleFor(x => x.Password, _ => "caderno-azul-1")
+        .RuleFor(x => x.ConfirmPassword, _ => "caderno-azul-1");
 
 
     public SignUpAuthControllerTests(IntegrationTestFactory integrationTestFactory)

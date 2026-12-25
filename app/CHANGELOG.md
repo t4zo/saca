@@ -7,6 +7,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Alterado
 - As imagens guardadas no aparelho são reconhecidas mesmo quando o endereço delas vem com uma assinatura temporária. Prepara o app para as fotos deixarem de ter link público, sem perder a prancha offline.
+- Senha nova: pelo menos 8 caracteres, sem exigir número nem letra minúscula. Senhas só com números ou fáceis de adivinhar são recusadas, com o motivo. As senhas atuais continuam valendo.
 
 ## [0.4.1]
 

@@ -24,8 +24,7 @@ cp .env.example .env
 ```
 
 Preencha o `.env`. A chave JWT precisa de pelo menos 32 caracteres, e a senha
-do usuário inicial precisa de pelo menos 6 caracteres, com letra minúscula e
-número.
+do usuário inicial segue as [regras de senha](#autenticação-v0auth).
 
 ```bash
 docker compose up --build
@@ -117,6 +116,13 @@ anônimas.
 | `POST /password/reset` (anônima) | `{ email, code, newPassword, remember }`. Cria uma senha nova com o código, encerra as outras sessões e já devolve a sessão. O código vale 30 minutos, uma vez, e deixa de valer depois de 5 erros. |
 | `DELETE /user` | Remove a própria conta, com as imagens. |
 | `DELETE /user/{id}` | Remove outro usuário (Superuser). |
+
+Uma senha nova precisa ter de 8 a 128 caracteres e não pode ser fácil de
+adivinhar: só números, palavras e nomes comuns (com ou sem números), sequências
+e repetições. Não há exigência de número, maiúscula ou símbolo. As regras valem
+ao criar a conta, trocar ou recuperar a senha. As listas ficam em
+`src/Data/EasyPasswords`: para recusar outra palavra, basta incluí-la em
+minúsculas e sem acento.
 
 O token de acesso deixa de valer na hora quando o usuário é removido ou troca a
 senha.

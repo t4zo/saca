@@ -215,7 +215,7 @@ public class RobustnessTests : IAsyncLifetime
     {
         var email = $"{Guid.NewGuid():N}@saca.test";
         var response = await _client.PostAsJsonAsync("v0/Auth/signup",
-            new SignUpRequest { UserName = email, Email = email, Password = "123qwe", ConfirmPassword = "123qwe" });
+            new SignUpRequest { UserName = email, Email = email, Password = "caderno-azul-1", ConfirmPassword = "caderno-azul-1" });
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         return await response.Content.ReadFromJsonAsync<UserResponse>();
     }

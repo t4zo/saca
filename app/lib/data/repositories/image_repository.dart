@@ -6,8 +6,12 @@ import 'package:saca/core/api_client.dart';
 import 'package:saca/data/models/image_item.dart';
 
 class ImageRepository {
-  /// Tamanho em que o servidor guarda as imagens.
-  static const _resize = {'resizeWidth': 110, 'resizeHeight': 150, 'compress': false};
+  /// Maior lado das imagens, em pixels: a maior da prancha tem 220 pontos de
+  /// largura, e as telas atuais usam até 3 pixels por ponto.
+  static const maxImageSize = 600;
+
+  /// Tamanho em que o servidor guarda as imagens (ele não amplia as menores).
+  static const _resize = {'resizeWidth': maxImageSize, 'resizeHeight': maxImageSize, 'compress': false};
 
   /// Mesmo limite da API.
   static const maxNameLength = 50;

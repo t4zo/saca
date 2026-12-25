@@ -224,6 +224,44 @@ void main() {
     });
   });
 
+  test('trocar a senha passa a usar e a salvar a sessão nova', () async {
+    fakes.auth.refreshToken = 'refresh-1';
+    final auth = await ready();
+    await auth.signIn(email: 'ana@exemplo.com', password: correctPassword);
+
+    await auth.changePassword(currentPassword: correctPassword, newPassword: ' nova 1 ');
+
+    // As senhas vão sem trim, com o refresh token da sessão atual
+    expect(fakes.auth.passwordCalls, ['trocar:$correctPassword: nova 1 :refresh-1']);
+    expect(container.read(authProvider).value?.token, 'token-da-senha-nova');
+    expect(fakes.storage.value, contains('refresh-da-senha-nova'));
+  });
+
+  test('se a API recusar a troca de senha, a sessão atual continua', () async {
+    fakes.auth
+      ..refreshToken = 'refresh-1'
+      ..passwordError = const AppException('Senha atual incorreta', statusCode: 400);
+    final auth = await ready();
+    await auth.signIn(email: 'ana@exemplo.com', password: correctPassword);
+
+    await expectLater(auth.changePassword(currentPassword: 'errada', newPassword: 'nova1234'), throwsA(isA<AppException>()));
+
+    expect(container.read(authProvider).value?.refreshToken, 'refresh-1');
+    expect(fakes.storage.value, contains('refresh-1'));
+  });
+
+  test('criar a senha nova com o código já entra na conta', () async {
+    final auth = await ready();
+
+    await auth.requestPasswordReset('ana@exemplo.com');
+    expect(container.read(authProvider).value, isNull);
+    await auth.resetPassword(email: 'ana@exemplo.com', code: 'ABCD-2345', newPassword: 'nova1234', remember: true);
+
+    expect(fakes.auth.passwordCalls, ['pedir:ana@exemplo.com', 'criar:ana@exemplo.com:ABCD-2345:nova1234:true']);
+    expect(container.read(authProvider).value?.email, 'ana@exemplo.com');
+    expect(fakes.storage.value, contains('refresh-da-senha-nova'));
+  });
+
   test('remover a conta só sai depois que a API confirma', () async {
     final auth = await ready();
     await auth.signIn(email: 'ana@exemplo.com', password: correctPassword);

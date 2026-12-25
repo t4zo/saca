@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:saca/core/app_exception.dart';
 import 'package:saca/providers.dart';
 import 'package:saca/ui/account/form_fields.dart';
+import 'package:saca/ui/account/reset_password_page.dart';
 import 'package:saca/ui/widgets/button_progress.dart';
 
 class SignInForm extends ConsumerStatefulWidget {
@@ -78,6 +79,11 @@ class _SignInFormState extends ConsumerState<SignInForm> {
           SizedBox(
             width: double.infinity,
             child: FilledButton(onPressed: _busy ? null : _submitAsync, child: _busy ? const ButtonProgress() : const Text('Entrar')),
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: _busy ? null : () => ResetPasswordPage.open(context, email: _emailController.text.trim(), remember: _remember),
+            child: const Text('Esqueci a senha'),
           ),
         ],
       ),

@@ -2,13 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saca/data/models/user.dart';
 import 'package:saca/providers.dart';
+import 'package:saca/ui/account/change_password_page.dart';
 import 'package:saca/ui/account/remove_account_dialog.dart';
 import 'package:saca/ui/account/sign_in_form.dart';
 import 'package:saca/ui/account/sign_up_form.dart';
 import 'package:saca/ui/widgets/fill_scroll_view.dart';
 import 'package:saca/ui/widgets/saca_logo.dart';
 
-/// Aba "Conta": entrar ou criar conta; logado, sair ou remover a conta.
+/// Aba "Conta": entrar ou criar conta; logado, sair, trocar a
+/// senha ou remover a conta.
 class AccountPage extends ConsumerWidget {
   const AccountPage({super.key});
 
@@ -90,6 +92,11 @@ class _SignedInView extends ConsumerWidget {
         SizedBox(
           width: double.infinity,
           child: FilledButton(onPressed: () => ref.read(authProvider.notifier).signOut(), child: const Text('Sair')),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton(onPressed: () => ChangePasswordPage.open(context), child: const Text('Trocar senha')),
         ),
         const SizedBox(height: 8),
         TextButton(

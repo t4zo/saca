@@ -81,6 +81,22 @@ class AuthNotifier extends AsyncNotifier<User?> {
     if (refreshToken != null) unawaited(_endRemoteSessionAsync(refreshToken));
   }
 
+  /// Troca a senha. A API encerra todas as sessões e devolve uma nova, que
+  /// passa a ser a deste aparelho.
+  Future<void> changePassword({required String currentPassword, required String newPassword}) async {
+    final user = await _repository.changePassword(currentPassword: currentPassword, newPassword: newPassword, refreshToken: _user?.refreshToken);
+    await _startSessionAsync(user);
+  }
+
+  /// Pede o código para criar uma senha nova ("Esqueci a senha").
+  Future<void> requestPasswordReset(String email) => _repository.requestPasswordReset(email);
+
+  /// Cria uma senha nova com o código recebido por e-mail e entra na conta.
+  Future<void> resetPassword({required String email, required String code, required String newPassword, bool remember = false}) async {
+    final user = await _repository.resetPassword(email: email, code: code, newPassword: newPassword, remember: remember);
+    await _startSessionAsync(user);
+  }
+
   /// Remove a conta e sai. Se a API recusar, continua logado.
   Future<void> removeAccount() async {
     await _repository.removeAccount();

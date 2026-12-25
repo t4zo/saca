@@ -86,11 +86,7 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
             label: 'Senha',
             textInputAction: TextInputAction.next,
             onFieldSubmitted: (_) => _confirmPasswordFocusNode.requestFocus(),
-            validator: (value) {
-              if (value == null || value.length < 6) return 'Informe uma senha com pelo menos 6 caracteres';
-              if (!value.contains(RegExp(r'[A-Za-z]')) || !value.contains(RegExp(r'[0-9]'))) return 'Deve conter letras e números';
-              return null;
-            },
+            validator: validateNewPassword,
           ),
           const SizedBox(height: 12),
           PasswordField(

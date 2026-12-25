@@ -161,7 +161,11 @@ class _ImageFormSheetState extends ConsumerState<ImageFormSheet> {
     if (source == null) return;
 
     // Usa o arquivo temporário do picker direto, sem copiar para documentos.
-    final picked = await ImagePicker().pickImage(source: source, maxHeight: 200);
+    // Pede o dobro do tamanho final: o Android reduz sem suavizar, e a API faz a
+    // última redução com mais qualidade. Pedir um tamanho também faz o Android
+    // converter formatos que a API não aceita (HEIC); o iPhone sempre converte.
+    const maxSize = ImageRepository.maxImageSize * 2.0;
+    final picked = await ImagePicker().pickImage(source: source, maxWidth: maxSize, maxHeight: maxSize);
     if (picked == null || !mounted) return;
 
     setState(() {

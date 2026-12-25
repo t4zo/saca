@@ -33,7 +33,7 @@ namespace SACA.Extensions
             {
                 foreach (var userOptions in appOptions.Users)
                 {
-                    var user = new ApplicationUser { Email = userOptions.Email, UserName = userOptions.UserName };
+                    var user = new ApplicationUser { Name = userOptions.UserName, Email = userOptions.Email, UserName = userOptions.Email };
                     var result = await userManager.CreateAsync(user, userOptions.Password);
 
                     // Configuração inválida (ex.: senha fora das regras) para a

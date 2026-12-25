@@ -26,7 +26,7 @@ Para todos os itens abaixo: **coletado** (sim), **compartilhado** (não), **proc
 
 | Categoria | Tipo | Finalidade |
 |---|---|---|
-| Informações pessoais | Nome (o nome de usuário, que o app mostra em "Olá, …") | Funcionalidade do app, gerenciamento da conta |
+| Informações pessoais | Nome (o do cadastro, que o app mostra em "Olá, …") | Funcionalidade do app, gerenciamento da conta |
 | Informações pessoais | Endereço de e-mail | Funcionalidade do app, gerenciamento da conta |
 | Informações pessoais | IDs do usuário | Funcionalidade do app, gerenciamento da conta |
 | Fotos e vídeos | Fotos | Funcionalidade do app |

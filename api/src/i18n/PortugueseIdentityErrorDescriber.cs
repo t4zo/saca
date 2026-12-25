@@ -38,7 +38,7 @@ namespace SACA.i18n
             return new IdentityError
             {
                 Code = nameof(InvalidUserName),
-                Description = $"Nome '{userName}' é inválido. Use letras, números, espaços e os sinais - . _ @ + '."
+                Description = $"Nome '{userName}' é inválido."
             };
         }
 
@@ -47,9 +47,10 @@ namespace SACA.i18n
             return new IdentityError { Code = nameof(InvalidEmail), Description = $"Email '{email}' é inválido." };
         }
 
+        // O UserName é o e-mail da conta: a mensagem é a mesma do DuplicateEmail
         public override IdentityError DuplicateUserName(string userName)
         {
-            return new IdentityError { Code = nameof(DuplicateUserName), Description = $"Nome '{userName}' já está sendo utilizado." };
+            return new IdentityError { Code = nameof(DuplicateUserName), Description = $"Email '{userName}' já está sendo utilizado." };
         }
 
         public override IdentityError DuplicateEmail(string email)

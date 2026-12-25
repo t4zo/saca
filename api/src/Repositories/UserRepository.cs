@@ -22,7 +22,7 @@ namespace SACA.Repositories
         {
             var users = await _context.Users
                 .OrderBy(u => u.Id)
-                .Select(u => new { u.Id, u.UserName, u.Email })
+                .Select(u => new { u.Id, Name = u.Name ?? u.UserName, u.Email })
                 .ToPagedListAsync(page);
 
             var userIds = users.Items.Select(u => u.Id).ToList();
@@ -35,7 +35,7 @@ namespace SACA.Repositories
 
             var rolesByUser = roles.ToLookup(r => r.UserId, r => r.Name!);
 
-            return users.Map(u => new UserResponse(u.Id, u.UserName, u.Email, rolesByUser[u.Id].Order().ToList()));
+            return users.Map(u => new UserResponse(u.Id, u.Name, u.Email, rolesByUser[u.Id].Order().ToList()));
         }
 
         public async Task<ApplicationUser?> GetUserWithCategoriesAsync(int userId)

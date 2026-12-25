@@ -10,7 +10,8 @@ namespace SACA.Validators
             RuleFor(x => x.UserName).NotEmpty().WithMessage("Usuário não informado");
 
             RuleFor(x => x.Email).NotEmpty().WithMessage("Email não informado")
-                .EmailAddress().WithMessage("Endereço de email inválido");
+                .EmailAddress().WithMessage("Endereço de email inválido")
+                .MaximumLength(256).WithMessage("Email com mais de 256 caracteres");
 
             RuleFor(x => x.Password).NotEmpty().WithMessage("Senha não informada")
                 .MinimumLength(6).WithMessage("Senha menor que 6 caracteres");

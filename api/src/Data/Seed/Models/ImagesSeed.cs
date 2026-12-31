@@ -1,4 +1,4 @@
-using Amazon.S3;
+using Amazon.Runtime;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using SACA.Entities;
@@ -10,25 +10,32 @@ namespace SACA.Data.Seed.Models
 {
     /// <summary>
     /// A prancha compartilhada (01Images.json e as imagens de Data/Seed/Images). Num
-    /// banco que já tem uma prancha anterior, troca as imagens e inclui as palavras
-    /// que faltam, uma vez por versão.
+    /// banco que já tem uma prancha anterior, inclui as palavras que faltam, uma vez
+    /// por versão, e mantém as imagens atuais.
     /// </summary>
     public class ImagesSeed : EntitySeed<Image>
     {
         /// <summary>
-        /// Pasta da prancha no S3. Ao mudar uma imagem ou incluir palavras, suba o
-        /// número: a prancha é aplicada de novo, e o endereço novo faz os apps, que
-        /// guardam cada imagem pela URL, baixarem a imagem nova.
+        /// Pasta da prancha no S3. Ao incluir palavras, suba o número: a prancha é
+        /// aplicada de novo. O app usa o nome da pasta para reconhecer as imagens que
+        /// ele já tem (bundled_board.dart).
         /// </summary>
         private const string BoardFolder = "prancha-1";
 
+        // O container é reiniciado se a API não responder em cerca de 70 s
+        private static readonly TimeSpan DefaultUploadLimit = TimeSpan.FromSeconds(20);
+
         private readonly IS3Service _s3Service;
         private readonly ILogger _logger;
+        private readonly TimeSpan _uploadLimit;
 
-        public ImagesSeed(ApplicationDbContext context, IS3Service s3Service, ILogger<ImagesSeed>? logger = null) : base(context, "SACA.Data.Seed.Json.01Images.json")
+        /// <param name="uploadLimit">Tempo total dos envios num banco que já tem uma prancha.</param>
+        public ImagesSeed(ApplicationDbContext context, IS3Service s3Service, ILogger<ImagesSeed>? logger = null, TimeSpan? uploadLimit = null)
+            : base(context, "SACA.Data.Seed.Json.01Images.json")
         {
             _s3Service = s3Service;
             _logger = logger ?? NullLogger<ImagesSeed>.Instance;
+            _uploadLimit = uploadLimit ?? DefaultUploadLimit;
         }
 
         public override async Task LoadAsync()
@@ -41,13 +48,19 @@ namespace SACA.Data.Seed.Models
                 return;
             }
 
-            var isNewDatabase = !await images.AnyAsync();
+            // Sem prancha nenhuma não há o que manter: a falha impede a API de subir
+            if (!await images.AnyAsync())
+            {
+                await ApplyAsync(isNewDatabase: true, CancellationToken.None);
+                return;
+            }
 
+            using var limit = new CancellationTokenSource(_uploadLimit);
             try
             {
-                await ApplyAsync(isNewDatabase);
+                await ApplyAsync(isNewDatabase: false, limit.Token);
             }
-            catch (Exception e) when (!isNewDatabase && e is AmazonS3Exception or HttpRequestException)
+            catch (Exception e) when (IsStorageFailure(e))
             {
                 // A prancha anterior continua valendo; a próxima subida tenta de novo
                 _context.ChangeTracker.Clear();
@@ -55,7 +68,12 @@ namespace SACA.Data.Seed.Models
             }
         }
 
-        private async Task ApplyAsync(bool isNewDatabase)
+        // Conexão cortada no meio chega como IOException, e o limite de tempo como
+        // OperationCanceledException. Erro do banco não entra aqui: a API não sobe
+        private static bool IsStorageFailure(Exception e) =>
+            e is AmazonServiceException or AmazonClientException or HttpRequestException or IOException or TimeoutException or OperationCanceledException;
+
+        private async Task ApplyAsync(bool isNewDatabase, CancellationToken cancellationToken)
         {
             var images = _context.Set<Image>();
             var usedIds = (await images.Select(image => image.Id).ToListAsync()).ToHashSet();
@@ -71,15 +89,14 @@ namespace SACA.Data.Seed.Models
                     continue;
                 }
 
-                var storageKey = await _s3Service.UploadCommonSeedFileAsync(await ReadFileAsync(item.File), $"{BoardFolder}/{item.File}");
-
-                // A mesma palavra mantém o id. A imagem antiga fica no S3: um app com a
-                // prancha salva no aparelho ainda pode pedir o endereço dela
+                // A mesma palavra mantém o id e a imagem. O app até a 0.4.2 só guarda as
+                // imagens que aparecem na tela: um endereço novo tiraria a prancha offline
+                // de quem já a tinha inteira. Da 0.4.3 em diante o app mostra a imagem nova
+                // no lugar da antiga (docs/SIMBOLOS.md)
                 var current = shared.FirstOrDefault(image => image.Name == item.Name || image.Name == item.FormerName);
                 if (current is not null)
                 {
                     current.Name = item.Name;
-                    current.StorageKey = storageKey;
                     continue;
                 }
 
@@ -90,7 +107,7 @@ namespace SACA.Data.Seed.Models
                     Name = item.Name,
                     CategoryId = item.CategoryId,
                     UserId = item.UserId,
-                    StorageKey = storageKey,
+                    StorageKey = await _s3Service.UploadCommonSeedFileAsync(await ReadFileAsync(item.File), $"{BoardFolder}/{item.File}", cancellationToken),
                 });
             }
 

@@ -1,18 +1,28 @@
+using Amazon.Runtime;
 using Amazon.S3;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using SACA.Data;
 using SACA.Data.Seed.Models;
 using SACA.Entities;
 using SACA.Entities.Responses;
 using SACA.Interfaces;
+using SACA.Options;
+using SACA.Services;
 using SACA.Validators;
 using SkiaSharp;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace SACA.Tests.Integration.CategoriesController;
@@ -63,8 +73,10 @@ public class SharedBoardTests : IAsyncLifetime
         }
     }
 
+    // As versões do app até a 0.4.2 só guardam as imagens que aparecem na tela: com um
+    // endereço novo, quem já tinha a prancha inteira no aparelho ficaria sem ela offline
     [Fact]
-    public async Task ExistingDatabase_GetsNewImagesAndWords_KeepingIdsAndPersonalImages()
+    public async Task ExistingDatabase_GetsNewWords_KeepingCurrentAndPersonalImages()
     {
         await ReplaceBoardWithOldOneAsync();
 
@@ -73,10 +85,9 @@ public class SharedBoardTests : IAsyncLifetime
         var shared = await SharedImagesAsync();
         shared.Should().HaveCount(25);
         shared.Select(image => image.Name).Should().OnlyHaveUniqueItems();
-        shared.Single(image => image.Name == "Beber").Id.Should().Be(4);
-        shared.Single(image => image.Name == "Pode ajudar?").Id.Should().Be(18);
-        // Endereço novo: o app guarda cada imagem pela URL, e com a mesma mostraria a antiga
-        shared.Select(image => image.Url).Should().NotContain(url => url.EndsWith("/shared/beber.png") || url.EndsWith("/shared/podes-ajudar.png"));
+        shared.Single(image => image.Id == 4).Should().Match<ImageResponse>(image => image.Name == "Beber" && image.Url.EndsWith("/shared/beber.png"));
+        shared.Single(image => image.Id == 18).Should().Match<ImageResponse>(image => image.Name == "Pode ajudar?" && image.Url.EndsWith("/shared/podes-ajudar.png"));
+        shared.Single(image => image.Name == "Sim").Url.Should().EndWith("/shared/prancha-1/sim.png");
 
         var personal = await InDatabaseAsync(context => context.Images.SingleAsync(image => image.UserId == UserId));
         personal.Name.Should().Be("Água");
@@ -104,6 +115,29 @@ public class SharedBoardTests : IAsyncLifetime
         (await SharedImagesAsync()).Select(image => image.Name).Should().Equal("Beber", "Podes Ajudar");
     }
 
+    // O cliente real do S3, falando com um servidor que corta a conexão no meio da
+    // resposta ou que nunca responde: a API não pode deixar de subir por isso
+    [Theory]
+    [InlineData("HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\n")]
+    [InlineData(null)]
+    public async Task BrokenStorageConnection_KeepsTheOldBoard(string partialResponse)
+    {
+        await ReplaceBoardWithOldOneAsync();
+        using var storage = new BrokenStorage(partialResponse);
+
+        await LoadSeedAsync(StorageAt(storage.Url), TimeSpan.FromSeconds(3)).WaitAsync(TimeSpan.FromSeconds(15));
+
+        (await SharedImagesAsync()).Select(image => image.Name).Should().Equal("Beber", "Podes Ajudar");
+    }
+
+    private S3Service StorageAt(string url)
+    {
+        var services = _integrationTestFactory.Services;
+        var client = new AmazonS3Client(new BasicAWSCredentials("test", "test"),
+            new AmazonS3Config { ServiceURL = url, AuthenticationRegion = "us-east-1", ForcePathStyle = true });
+        return new S3Service(NullLogger<S3Service>.Instance, client, services.GetRequiredService<IImageUrlResolver>(), services.GetRequiredService<IOptions<AWSOptions>>());
+    }
+
     private async Task<Dictionary<string, List<string>>> BoardAsync() =>
         (await _client.GetFromJsonAsync<List<CategoryResponse>>("v0/categories"))
             .ToDictionary(category => category.Name, category => category.Images.Select(image => image.Name).ToList());
@@ -122,16 +156,16 @@ public class SharedBoardTests : IAsyncLifetime
         return await context.SaveChangesAsync();
     });
 
-    private Task LoadSeedAsync(IS3Service s3Service = null) => InScopeAsync(async services =>
+    private Task LoadSeedAsync(IS3Service s3Service = null, TimeSpan? uploadLimit = null) => InScopeAsync(async services =>
     {
-        await new ImagesSeed(services.GetRequiredService<ApplicationDbContext>(), s3Service ?? services.GetRequiredService<IS3Service>()).LoadAsync();
+        await new ImagesSeed(services.GetRequiredService<ApplicationDbContext>(), s3Service ?? services.GetRequiredService<IS3Service>(), uploadLimit: uploadLimit).LoadAsync();
         return true;
     });
 
-    private Task<T> InDatabaseAsync<T>(System.Func<ApplicationDbContext, Task<T>> action) =>
+    private Task<T> InDatabaseAsync<T>(Func<ApplicationDbContext, Task<T>> action) =>
         InScopeAsync(services => action(services.GetRequiredService<ApplicationDbContext>()));
 
-    private async Task<T> InScopeAsync<T>(System.Func<System.IServiceProvider, Task<T>> action)
+    private async Task<T> InScopeAsync<T>(Func<IServiceProvider, Task<T>> action)
     {
         await using var scope = _integrationTestFactory.Services.CreateAsyncScope();
         return await action(scope.ServiceProvider);
@@ -147,8 +181,54 @@ public class SharedBoardTests : IAsyncLifetime
 
         public Task<string> UploadCommonFileAsync(byte[] content, DetectedImageFormat format, string originalName) => Fail();
         public Task<string> UploadUserFileAsync(byte[] content, string userId, DetectedImageFormat format, string originalName) => Fail();
-        public Task<string> UploadCommonSeedFileAsync(byte[] png, string path) => Fail();
+        public Task<string> UploadCommonSeedFileAsync(byte[] png, string path, CancellationToken cancellationToken = default) => Fail();
         public Task RemoveFileAsync(string storedValue) => Task.CompletedTask;
         public Task RemoveFolderAsync(string userId) => Task.CompletedTask;
+    }
+    /// <summary>Aceita as conexões, manda <paramref name="partialResponse"/> e corta; com null, nunca responde.</summary>
+    private sealed class BrokenStorage : IDisposable
+    {
+        private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
+        private readonly List<TcpClient> _clients = [];
+
+        public BrokenStorage(string partialResponse)
+        {
+            _listener.Start();
+            _ = AcceptAsync(partialResponse);
+        }
+
+        public string Url => $"http://{_listener.LocalEndpoint}";
+
+        private async Task AcceptAsync(string partialResponse)
+        {
+            while (true)
+            {
+                TcpClient client;
+                try
+                {
+                    client = await _listener.AcceptTcpClientAsync();
+                }
+                catch (Exception e) when (e is SocketException or ObjectDisposedException)
+                {
+                    return; // O teste terminou
+                }
+
+                _clients.Add(client);
+                if (partialResponse is null)
+                {
+                    continue;
+                }
+
+                await client.GetStream().ReadAtLeastAsync(new byte[1024], minimumBytes: 1);
+                await client.GetStream().WriteAsync(Encoding.ASCII.GetBytes(partialResponse));
+                client.Dispose();
+            }
+        }
+
+        public void Dispose()
+        {
+            _listener.Dispose();
+            _clients.ForEach(client => client.Dispose());
+        }
     }
 }

@@ -38,9 +38,9 @@ namespace SACA.Services
             return UploadAsync($"{_prefix}users/{userId}/{Guid.NewGuid()}.{format.Extension}", content, format, originalName);
         }
 
-        public Task<string> UploadCommonSeedFileAsync(byte[] png, string path)
+        public Task<string> UploadCommonSeedFileAsync(byte[] png, string path, CancellationToken cancellationToken = default)
         {
-            return UploadAsync($"{_prefix}shared/{path}", png, new DetectedImageFormat("image/png", "png"), Path.GetFileName(path));
+            return UploadAsync($"{_prefix}shared/{path}", png, new DetectedImageFormat("image/png", "png"), Path.GetFileName(path), cancellationToken);
         }
 
         public async Task RemoveFileAsync(string storedValue)
@@ -94,7 +94,7 @@ namespace SACA.Services
             }
         }
 
-        private async Task<string> UploadAsync(string key, byte[] content, DetectedImageFormat format, string originalName)
+        private async Task<string> UploadAsync(string key, byte[] content, DetectedImageFormat format, string originalName, CancellationToken cancellationToken = default)
         {
             using var stream = new MemoryStream(content, writable: false);
             var request = new PutObjectRequest
@@ -108,7 +108,7 @@ namespace SACA.Services
             request.Metadata["originalname"] = Uri.EscapeDataString(originalName ?? string.Empty);
             request.Metadata["extension"] = format.Extension;
 
-            await _s3.PutObjectAsync(request);
+            await _s3.PutObjectAsync(request, cancellationToken);
 
             return key;
         }

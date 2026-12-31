@@ -14,7 +14,7 @@ namespace SACA.Interfaces
         Task<string> UploadUserFileAsync(byte[] content, string userId, DetectedImageFormat format, string originalName);
 
         /// <summary>Envia uma imagem da prancha inicial, com endereço fixo dentro de shared/.</summary>
-        Task<string> UploadCommonSeedFileAsync(byte[] png, string path);
+        Task<string> UploadCommonSeedFileAsync(byte[] png, string path, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Remove o arquivo pela chave (ou pela URL antiga, se for deste bucket).

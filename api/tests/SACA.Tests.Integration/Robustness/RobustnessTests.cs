@@ -19,6 +19,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
 
@@ -267,7 +268,7 @@ public class RobustnessTests : IAsyncLifetime
 
         public Task<string> UploadCommonFileAsync(byte[] content, DetectedImageFormat format, string originalName) => Fail();
         public Task<string> UploadUserFileAsync(byte[] content, string userId, DetectedImageFormat format, string originalName) => Fail();
-        public Task<string> UploadCommonSeedFileAsync(byte[] png, string path) => Fail();
+        public Task<string> UploadCommonSeedFileAsync(byte[] png, string path, CancellationToken cancellationToken = default) => Fail();
         public Task RemoveFileAsync(string url) => Task.CompletedTask;
         public Task RemoveFolderAsync(string userId) => Task.CompletedTask;
     }

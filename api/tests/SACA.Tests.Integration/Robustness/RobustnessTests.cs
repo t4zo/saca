@@ -267,7 +267,7 @@ public class RobustnessTests : IAsyncLifetime
 
         public Task<string> UploadCommonFileAsync(byte[] content, DetectedImageFormat format, string originalName) => Fail();
         public Task<string> UploadUserFileAsync(byte[] content, string userId, DetectedImageFormat format, string originalName) => Fail();
-        public Task<string> UploadCommonSeedFileAsync(string base64Png, string keyName) => Fail();
+        public Task<string> UploadCommonSeedFileAsync(byte[] png, string path) => Fail();
         public Task RemoveFileAsync(string url) => Task.CompletedTask;
         public Task RemoveFolderAsync(string userId) => Task.CompletedTask;
     }

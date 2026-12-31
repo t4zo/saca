@@ -11,4 +11,4 @@ O CI tem um workflow por pasta: `.github/workflows/api.yml` (testes, imagem e de
 
 ## Licença
 
-[Apache-2.0](LICENSE). A licença não autoriza o uso do nome "SACA" nem do logo. A fonte Quicksand é distribuída sob a [SIL Open Font License 1.1](app/assets/fonts/OFL.txt).
+[Apache-2.0](LICENSE). A licença não autoriza o uso do nome "SACA" nem do logo. A fonte Quicksand é distribuída sob a [SIL Open Font License 1.1](app/assets/fonts/OFL.txt). Os símbolos da prancha vêm do Mulberry Symbols e do OpenMoji e seguem a CC BY-SA 4.0 (veja [docs/SIMBOLOS.md](docs/SIMBOLOS.md)).

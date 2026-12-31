@@ -38,11 +38,9 @@ namespace SACA.Services
             return UploadAsync($"{_prefix}users/{userId}/{Guid.NewGuid()}.{format.Extension}", content, format, originalName);
         }
 
-        public Task<string> UploadCommonSeedFileAsync(string base64Png, string keyName)
+        public Task<string> UploadCommonSeedFileAsync(byte[] png, string path)
         {
-            var name = keyName.Replace(" ", "-").ToLowerInvariant().RemoveAccent();
-            return UploadAsync($"{_prefix}shared/{name}.png", Convert.FromBase64String(base64Png),
-                new DetectedImageFormat("image/png", "png"), keyName);
+            return UploadAsync($"{_prefix}shared/{path}", png, new DetectedImageFormat("image/png", "png"), Path.GetFileName(path));
         }
 
         public async Task RemoveFileAsync(string storedValue)

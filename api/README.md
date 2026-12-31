@@ -38,6 +38,11 @@ Na primeira subida a API aplica as migrations, cria as roles e o usuário
 inicial e semeia as categorias e as imagens de exemplo. Se algum desses passos
 falhar, a aplicação não sobe e o log diz o motivo.
 
+A prancha compartilhada também é aplicada num banco que já existe, uma vez por
+versão: troca as imagens, inclui as palavras novas e não mexe nas imagens
+pessoais. Se o S3 falhar nessa hora, a API sobe com a prancha anterior e tenta de
+novo na próxima subida. Veja [docs/SIMBOLOS.md](../docs/SIMBOLOS.md).
+
 Para rodar fora do Docker, use `dotnet run --project src`, com um PostgreSQL
 acessível e as mesmas variáveis do `.env` exportadas.
 

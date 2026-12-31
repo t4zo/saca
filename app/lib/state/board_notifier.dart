@@ -27,20 +27,24 @@ class BoardNotifier extends AsyncNotifier<Board> {
     final generation = ++_generation;
     _userId = ref.watch(authProvider.select((auth) => auth.value?.id));
 
-    final saved = await ref.read(boardCacheProvider).readAsync(_userId) ?? await ref.read(bundledBoardProvider).readAsync();
+    final bundled = ref.read(bundledBoardProvider);
+    final cached = await ref.read(boardCacheProvider).readAsync(_userId);
+    final saved = cached == null ? await bundled.readAsync() : await bundled.withBundledImagesAsync(cached);
     if (saved == null) return Board(categories: await _fetchAsync());
 
     unawaited(_refreshInBackgroundAsync(generation));
     return Board(categories: saved, isFromCache: true);
   }
 
-  /// Busca na API, atualiza a cópia salva e guarda as imagens no aparelho em
-  /// segundo plano. Lança `AppException` se a busca falhar.
+  /// Busca na API, atualiza a cópia salva e guarda no aparelho, em segundo plano,
+  /// as imagens que não vêm com o app. Lança `AppException` se a busca falhar.
   Future<List<Category>> _fetchAsync() async {
     final userId = _userId;
     final generation = _generation;
-    final categories = await ref.read(categoryRepositoryProvider).getAll();
-    await ref.read(boardCacheProvider).writeAsync(userId, categories);
+    final bundled = ref.read(bundledBoardProvider);
+    final fetched = await ref.read(categoryRepositoryProvider).getAll();
+    await ref.read(boardCacheProvider).writeAsync(userId, fetched);
+    final categories = await bundled.withBundledImagesAsync(fetched);
     // Alguém entrou ou saiu durante a busca: estas imagens não são mais as da tela
     if (ref.mounted && generation == _generation) {
       final urls = [

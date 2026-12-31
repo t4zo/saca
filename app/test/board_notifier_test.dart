@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:saca/data/models/category.dart';
 import 'package:saca/data/models/image_item.dart';
 import 'package:saca/providers.dart';
+import 'package:saca/services/image_cache_service.dart';
 
 import 'fakes.dart';
 
@@ -183,6 +184,82 @@ void main() {
     // Também quando a prancha chega em segundo plano ou ao puxar para atualizar
     await container.read(boardProvider.notifier).refresh();
     expect(fakes.imageCache.downloads, hasLength(2));
+    subscription.close();
+  });
+
+  group('com os símbolos embutidos', () {
+    const url = 'https://imagens.teste/shared/prancha-1/sim.png';
+    const other = 'https://imagens.teste/shared/outra.png';
+    const board = [
+      Category(
+        id: 6,
+        name: 'Social',
+        images: [
+          ImageItem(id: 25, categoryId: 6, userId: null, name: 'Sim', url: url),
+          ImageItem(id: 101, categoryId: 6, userId: null, name: 'Tchau', url: other),
+        ],
+      ),
+    ];
+
+    setUp(() {
+      fakes.categories.categories = board;
+      fakes.bundledBoard.categories = const [
+        Category(
+          id: 6,
+          name: 'Social',
+          images: [ImageItem(id: 25, categoryId: 6, userId: null, name: 'Sim', url: 'asset:assets/board/sim.png')],
+        ),
+      ];
+    });
+
+    test('a prancha da API não troca o símbolo que já está no app, e só baixa o que falta', () async {
+      final subscription = container.listen(boardProvider, (_, _) {});
+      await container.read(boardProvider.future);
+      await settle();
+
+      final shown = container.read(boardProvider).value!;
+      expect(shown.isFromCache, isFalse);
+      expect(shown.images().map((image) => image.url), ['asset:assets/board/sim.png', other]);
+      expect(fakes.boardCache.saved[null], board, reason: 'a cópia salva fica como veio da API');
+      expect(fakes.imageCache.downloads.single.where((url) => !url.startsWith('asset:')), [other]);
+      subscription.close();
+    });
+
+    test('sem internet, a cópia salva usa os símbolos do app mesmo que eles nunca tenham sido baixados', () async {
+      fakes.boardCache.saved[null] = board;
+      fakes.categories.fail = true;
+      final subscription = container.listen(boardProvider, (_, _) {});
+
+      expect((await container.read(boardProvider.future)).images().first.url, 'asset:assets/board/sim.png');
+      subscription.close();
+    });
+  });
+
+  test('sair da conta não apaga as imagens da prancha de visitante, mesmo que ela chegue antes da limpeza', () async {
+    final cache = MemoryCacheManager();
+    fakes.storage.deleteDelay = const Duration(milliseconds: 30);
+    fakes.categories.categories = const [
+      Category(
+        id: 6,
+        name: 'Social',
+        images: [ImageItem(id: 101, categoryId: 6, userId: null, name: 'Tchau', url: 'https://imagens.teste/tchau.png')],
+      ),
+    ];
+    container = ProviderContainer.test(
+      overrides: fakes.overridesWith(imageCache: ImageCacheService(cacheManager: cache)),
+      retry: (_, _) => null,
+    );
+    final subscription = container.listen(boardProvider, (_, _) {});
+    await container.read(authProvider.notifier).signIn(email: 'ana@exemplo.com', password: correctPassword);
+    await container.read(boardProvider.future);
+    await settle();
+    expect(cache.files.keys, ['https://imagens.teste/tchau.png']);
+
+    await container.read(authProvider.notifier).signOut();
+    await container.read(boardProvider.future);
+    await settle();
+
+    expect(cache.files.keys, ['https://imagens.teste/tchau.png']);
     subscription.close();
   });
 

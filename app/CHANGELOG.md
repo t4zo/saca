@@ -11,15 +11,16 @@ Build 45.
 
 ### Adicionado
 - Prancha básica dentro do app: a primeira abertura já mostra 25 palavras na hora, mesmo sem internet.
+- Símbolos novos e nítidos, com 600x600 pixels. Eles vêm com o app e aparecem sempre, mesmo sem internet.
 - Crédito dos símbolos da prancha nos Ajustes, em "Sobre".
 
 ### Corrigido
-- Prancha offline completa: todas as imagens ficam guardadas no aparelho, e não só as que já tinham aparecido na tela.
+- Prancha offline completa: todas as imagens ficam no aparelho, e não só as que já tinham aparecido na tela.
 - Android 11 ou mais novo: o app declara que usa o motor de voz do aparelho. Sem isso, alguns aparelhos podiam ficar sem fala.
 
 ### Na API (vale também para as versões já instaladas)
 - Palavras novas na prancha: Sim, Não, Água, Banheiro, Dor, Mais e Parar. "Podes Ajudar" virou "Pode ajudar?".
-- Símbolos novos e nítidos, com 600x600 pixels.
+- As 18 imagens que já existiam continuam iguais nas versões até a 0.4.2, para ninguém perder a prancha guardada no aparelho.
 - Conta nova já começa com a sessão de 30 dias. Antes, durava 12 horas.
 
 ## [0.4.2] — 2026-12-25

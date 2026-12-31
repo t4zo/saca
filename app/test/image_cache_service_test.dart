@@ -1,39 +1,10 @@
 import 'dart:async';
 
-import 'package:file/memory.dart';
 import 'package:flutter/painting.dart';
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saca/services/image_cache_service.dart';
 
-/// Cache em memória, no lugar do disco e da rede.
-class _MemoryCacheManager extends Fake implements BaseCacheManager {
-  final Map<String, FileInfo> files = {};
-  final List<String> downloads = [];
-  final Set<String> unavailable = {};
-
-  /// Segura os downloads até completar.
-  Completer<void>? gate;
-
-  FileInfo _file(String url) => FileInfo(MemoryFileSystem().file('imagem.png'), FileSource.Online, DateTime(2030), url);
-
-  @override
-  Future<FileInfo?> getFileFromCache(String key, {bool ignoreMemCache = false}) async => files[key];
-
-  @override
-  Future<FileInfo> downloadFile(String url, {String? key, Map<String, String>? authHeaders, bool force = false}) async {
-    downloads.add(url);
-    await gate?.future;
-    if (unavailable.contains(url)) throw Exception('sem conexão');
-    return files[key ?? url] = _file(url);
-  }
-
-  @override
-  Future<void> removeFile(String key) async => files.remove(key);
-
-  @override
-  Future<void> emptyCache() async => files.clear();
-}
+import 'fakes.dart';
 
 void main() {
   const url = 'https://bucket.s3.amazonaws.com/users/7/agua.jpg';
@@ -77,12 +48,12 @@ void main() {
   });
 
   group('guardar a prancha inteira no aparelho', () {
-    late _MemoryCacheManager cache;
+    late MemoryCacheManager cache;
     late ImageCacheService service;
 
     setUp(() {
-      cache = _MemoryCacheManager();
-      service = ImageCacheService(cacheManager: cache);
+      cache = MemoryCacheManager();
+      service = ImageCacheService(cacheManager: cache, downloadLimit: const Duration(milliseconds: 50));
     });
 
     test('baixa só o que falta, com a mesma chave usada na tela', () async {
@@ -101,17 +72,63 @@ void main() {
       expect(cache.files.keys, ['https://b/bolo.png']);
     });
 
+    test('um download travado não impede os outros', () async {
+      cache.gates['https://b/presa.png'] = Completer();
+
+      await service.downloadAllAsync(['https://b/presa.png', 'https://b/bolo.png']);
+
+      expect(cache.files.keys, ['https://b/bolo.png']);
+    });
+
     test('sair da conta no meio não deixa fotos no aparelho', () async {
-      cache.gate = Completer();
+      final gate = cache.gates['https://b/foto.png'] = Completer();
       final download = service.downloadAllAsync(['https://b/foto.png', 'https://b/outra.png']);
       await pumpEventQueue();
 
       await service.clearAsync();
-      cache.gate!.complete();
+      gate.complete();
       await download;
 
       expect(cache.files, isEmpty);
       expect(cache.downloads, ['https://b/foto.png']);
+    });
+
+    test('nem a foto de um download travado que só termina depois da saída', () async {
+      final gate = cache.gates['https://b/foto.png'] = Completer();
+      await service.downloadAllAsync(['https://b/foto.png']);
+
+      await service.clearAsync();
+      gate.complete();
+      await pumpEventQueue();
+
+      expect(cache.files, isEmpty);
+    });
+
+    test('sair da conta no meio não apaga a imagem que a prancha de visitante também usa', () async {
+      final gate = cache.gates['https://b/eu.png'] = Completer();
+      final old = service.downloadAllAsync(['https://b/eu.png']);
+      await pumpEventQueue();
+
+      await service.clearAsync();
+      final visitor = service.downloadAllAsync(['https://b/eu.png', 'https://b/bolo.png']);
+      await pumpEventQueue();
+      gate.complete();
+      await Future.wait([old, visitor]);
+      await pumpEventQueue();
+
+      expect(cache.files.keys, ['https://b/eu.png', 'https://b/bolo.png']);
+    });
+
+    test('a prancha de visitante espera a limpeza terminar para baixar', () async {
+      await service.downloadAllAsync(['https://b/eu.png']);
+
+      final clearing = service.clearAsync();
+      await Future.wait([
+        clearing,
+        service.downloadAllAsync(['https://b/eu.png']),
+      ]);
+
+      expect(cache.files.keys, ['https://b/eu.png']);
     });
   });
 }

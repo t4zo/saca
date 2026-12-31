@@ -9,8 +9,11 @@ class ImageCacheService {
 
   final BaseCacheManager _cacheManager;
 
+  /// Tempo máximo à espera de cada download de [downloadAllAsync].
+  final Duration _downloadLimit;
+
   /// [cacheManager] troca o cache em disco (testes).
-  ImageCacheService({BaseCacheManager? cacheManager}) : _cacheManager = cacheManager ?? _defaultCacheManager;
+  ImageCacheService({BaseCacheManager? cacheManager, this._downloadLimit = const Duration(seconds: 30)}) : _cacheManager = cacheManager ?? _defaultCacheManager;
 
   /// Início do endereço das imagens embutidas no app (`asset:assets/board/sim.png`).
   static const _assetScheme = 'asset:';
@@ -18,6 +21,12 @@ class ImageCacheService {
   /// Muda a cada [clearAsync], para um download em andamento não trazer de volta
   /// a foto de quem acabou de sair da conta.
   int _clears = 0;
+
+  /// Chaves das imagens da última prancha pedida a [downloadAllAsync].
+  Set<String> _wanted = const {};
+
+  /// Termina quando não houver mais nada para apagar.
+  Future<void> _cleaning = Future.value();
 
   ImageProvider imageFor(String url) => url.startsWith(_assetScheme)
       ? AssetImage(url.substring(_assetScheme.length))
@@ -43,25 +52,40 @@ class ImageCacheService {
   /// Baixa as imagens que ainda não estão no aparelho, uma de cada vez.
   ///
   /// A grade só carrega as imagens que aparecem na tela; sem isto, as que ninguém
-  /// chegou a ver não abririam sem internet. Uma falha não impede as outras, e o
-  /// que faltar é baixado na próxima atualização da prancha.
+  /// chegou a ver não abririam sem internet. Uma falha ou um download travado não
+  /// impede os outros, e o que faltar é baixado na próxima atualização da prancha.
   Future<void> downloadAllAsync(Iterable<String> urls) async {
     final clears = _clears;
-    for (final url in urls) {
+    final images = {
+      for (final url in urls)
+        if (!url.startsWith(_assetScheme)) cacheKeyOf(url): url,
+    };
+    _wanted = images.keys.toSet();
+    await _cleaning; // Senão contaria com arquivos que a limpeza vai apagar
+
+    for (final MapEntry(:key, value: url) in images.entries) {
       if (clears != _clears) return;
-      if (url.startsWith(_assetScheme)) continue;
-      final key = cacheKeyOf(url);
       try {
-        if (await _cacheManager.getFileFromCache(key) == null) await _cacheManager.downloadFile(url, key: key);
-        if (clears != _clears) await _cacheManager.removeFile(key);
+        if (await _cacheManager.getFileFromCache(key) == null) await _downloadAsync(url, key, clears).timeout(_downloadLimit);
       } catch (_) {}
     }
   }
 
-  Future<void> clearAsync() async {
-    _clears++;
-    try {
-      await _cacheManager.emptyCache();
-    } catch (_) {}
+  /// Se alguém saiu da conta durante o download, mesmo que ele só termine depois do
+  /// limite de tempo, a imagem só fica se a prancha de agora também a usar.
+  Future<void> _downloadAsync(String url, String key, int clears) async {
+    await _cacheManager.downloadFile(url, key: key);
+    if (clears == _clears) return;
+    await _cleanAsync(() async {
+      if (!_wanted.contains(key)) await _cacheManager.removeFile(key);
+    });
   }
+
+  Future<void> clearAsync() {
+    _clears++;
+    _wanted = const {};
+    return _cleanAsync(_cacheManager.emptyCache);
+  }
+
+  Future<void> _cleanAsync(Future<void> Function() clean) => _cleaning = _cleaning.then((_) => clean()).catchError((_) {});
 }

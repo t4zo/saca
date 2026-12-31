@@ -1,6 +1,11 @@
 # Símbolos da prancha
 
-As imagens da prancha compartilhada ficam em `api/src/Data/Seed/Images` (enviadas ao S3 pela API) e em `app/assets/board` (embutidas no app, para a primeira abertura sem internet). As duas pastas têm os mesmos arquivos.
+As imagens da prancha compartilhada ficam em `api/src/Data/Seed/Images` (enviadas ao S3 pela API) e em `app/assets/board` (embutidas no app). As duas pastas têm os mesmos arquivos.
+
+## Quem vê qual imagem
+
+- **App a partir da 0.4.3:** mostra o símbolo embutido no lugar do mesmo símbolo da API, ou de um mais antigo. Ele aparece mesmo sem internet, sem precisar ser baixado. Fotos pessoais, imagens incluídas pelo Superuser e palavras mais novas que o app vêm da API.
+- **App até a 0.4.2:** mostra a imagem da API e só guarda no aparelho as que já apareceram na tela. Por isso a API mantém o endereço das 18 imagens que já existiam: com um endereço novo, quem tinha a prancha inteira guardada ficaria sem ela até vê-la de novo com internet.
 
 ## Licença e créditos
 
@@ -45,6 +50,8 @@ A licença permite uso comercial. Ela pede o crédito (nos Ajustes do app, em "S
 ## Mudar uma imagem ou incluir uma palavra
 
 1. Coloque o PNG (600x600) nas duas pastas.
-2. Inclua a palavra em `api/src/Data/Seed/Json/01Images.json` e em `app/assets/board/board.json`, com o mesmo id e a mesma categoria.
-3. Suba o número de `BoardFolder` em `api/src/Data/Seed/Models/ImagesSeed.cs`. A API aplica a prancha de novo ao subir, com endereços novos, e os apps baixam as imagens novas. Isso também desfaz o que o Superuser tiver mudado nas imagens da prancha inicial.
+2. Se a palavra for nova, inclua-a em `api/src/Data/Seed/Json/01Images.json` e em `app/assets/board/board.json`, com o mesmo id e a mesma categoria.
+3. Suba juntos o número de `BoardFolder`, em `api/src/Data/Seed/Models/ImagesSeed.cs`, e o de `BundledBoard.version`, em `app/lib/services/bundled_board.dart`.
 4. Atualize a tabela acima.
+
+Uma palavra nova chega a todos os apps quando a API sobe. Isso também traz de volta as palavras da prancha inicial que o Superuser tiver removido. Já a imagem nova de uma palavra que existe só chega com a versão nova do app.

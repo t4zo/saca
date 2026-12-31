@@ -104,7 +104,7 @@ class SettingsPage extends ConsumerWidget {
             title: const Text('Símbolos da prancha'),
             subtitle: const Text('Adaptados de Mulberry Symbols, de Steve Lee, e OpenMoji. Licença CC BY-SA 4.0.'),
             trailing: const Icon(Icons.open_in_new),
-            onTap: () => launchUrl(Uri.parse('https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br'), mode: LaunchMode.externalApplication),
+            onTap: () => launchUrl(Uri.parse('https://github.com/t4zo/saca/blob/main/docs/SIMBOLOS.md'), mode: LaunchMode.externalApplication),
           ),
         ],
       ),

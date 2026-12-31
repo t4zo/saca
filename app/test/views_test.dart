@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -456,6 +459,19 @@ void main() {
 
     expect(find.textContaining('Mulberry Symbols, de Steve Lee, e OpenMoji'), findsOneWidget);
     expect(find.textContaining('CC BY-SA 4.0'), findsOneWidget);
+
+    // A página tem o que a licença pede: os símbolos originais, a licença e o que mudou
+    final opened = <String>[];
+    const channel = MethodChannel('plugins.flutter.io/url_launcher');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'launch') opened.add((call.arguments as Map)['url'] as String);
+      return true;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+    await tester.tap(find.text('Símbolos da prancha'));
+    await tester.pumpAndSettle();
+    expect(opened, ['https://github.com/t4zo/saca/blob/main/docs/SIMBOLOS.md']);
+    expect(File('../docs/SIMBOLOS.md').existsSync(), isTrue);
   });
 
   testWidgets('Ajustes: criar PIN', (tester) async {

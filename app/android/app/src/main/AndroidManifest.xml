@@ -44,6 +44,10 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- flutter_tts: encontrar o motor de voz (Android 11 em diante). -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE"/>
+        </intent>
         <!-- url_launcher: abrir a política de privacidade no navegador. -->
         <intent>
             <action android:name="android.intent.action.VIEW"/>

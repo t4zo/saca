@@ -450,6 +450,14 @@ void main() {
     expect(fakes.settingsStorage.read().tileSize, TileSize.large);
   });
 
+  testWidgets('Ajustes: mostra o crédito e a licença dos símbolos', (tester) async {
+    await pumpPage(tester, const SettingsPage(), Fakes());
+    await tester.scrollUntilVisible(find.text('Símbolos da prancha'), 200);
+
+    expect(find.textContaining('Mulberry Symbols, de Steve Lee, e OpenMoji'), findsOneWidget);
+    expect(find.textContaining('CC BY-SA 4.0'), findsOneWidget);
+  });
+
   testWidgets('Ajustes: criar PIN', (tester) async {
     final fakes = Fakes();
     await pumpPage(tester, const SettingsPage(), fakes);

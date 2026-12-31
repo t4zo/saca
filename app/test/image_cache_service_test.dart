@@ -1,5 +1,39 @@
+import 'dart:async';
+
+import 'package:file/memory.dart';
+import 'package:flutter/painting.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saca/services/image_cache_service.dart';
+
+/// Cache em memória, no lugar do disco e da rede.
+class _MemoryCacheManager extends Fake implements BaseCacheManager {
+  final Map<String, FileInfo> files = {};
+  final List<String> downloads = [];
+  final Set<String> unavailable = {};
+
+  /// Segura os downloads até completar.
+  Completer<void>? gate;
+
+  FileInfo _file(String url) => FileInfo(MemoryFileSystem().file('imagem.png'), FileSource.Online, DateTime(2030), url);
+
+  @override
+  Future<FileInfo?> getFileFromCache(String key, {bool ignoreMemCache = false}) async => files[key];
+
+  @override
+  Future<FileInfo> downloadFile(String url, {String? key, Map<String, String>? authHeaders, bool force = false}) async {
+    downloads.add(url);
+    await gate?.future;
+    if (unavailable.contains(url)) throw Exception('sem conexão');
+    return files[key ?? url] = _file(url);
+  }
+
+  @override
+  Future<void> removeFile(String key) async => files.remove(key);
+
+  @override
+  Future<void> emptyCache() async => files.clear();
+}
 
 void main() {
   const url = 'https://bucket.s3.amazonaws.com/users/7/agua.jpg';
@@ -36,5 +70,48 @@ void main() {
     expect(service.imageFor(signed('aaa')), service.imageFor(signed('bbb')));
     expect(service.imageFor(signed('aaa')), service.imageFor(url));
     expect(service.imageFor(signed('aaa')), isNot(service.imageFor('https://bucket.s3.amazonaws.com/users/7/pao.jpg')));
+  });
+
+  test('imagem embutida no app vem do próprio app, e não da internet', () {
+    expect(ImageCacheService().imageFor('asset:assets/board/sim.png'), const AssetImage('assets/board/sim.png'));
+  });
+
+  group('guardar a prancha inteira no aparelho', () {
+    late _MemoryCacheManager cache;
+    late ImageCacheService service;
+
+    setUp(() {
+      cache = _MemoryCacheManager();
+      service = ImageCacheService(cacheManager: cache);
+    });
+
+    test('baixa só o que falta, com a mesma chave usada na tela', () async {
+      await service.downloadAllAsync([signed('aaa'), 'https://b/pao.png', 'asset:assets/board/sim.png']);
+      expect(cache.files.keys, [url, 'https://b/pao.png']);
+
+      await service.downloadAllAsync([signed('bbb'), 'https://b/pao.png', 'https://b/bolo.png']);
+      expect(cache.downloads, [signed('aaa'), 'https://b/pao.png', 'https://b/bolo.png']);
+    });
+
+    test('uma imagem que falha não impede as outras', () async {
+      cache.unavailable.add('https://b/pao.png');
+
+      await service.downloadAllAsync(['https://b/pao.png', 'https://b/bolo.png']);
+
+      expect(cache.files.keys, ['https://b/bolo.png']);
+    });
+
+    test('sair da conta no meio não deixa fotos no aparelho', () async {
+      cache.gate = Completer();
+      final download = service.downloadAllAsync(['https://b/foto.png', 'https://b/outra.png']);
+      await pumpEventQueue();
+
+      await service.clearAsync();
+      cache.gate!.complete();
+      await download;
+
+      expect(cache.files, isEmpty);
+      expect(cache.downloads, ['https://b/foto.png']);
+    });
   });
 }

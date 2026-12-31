@@ -249,6 +249,8 @@ void main() {
       expect(fakes.tts.applied.last.voiceName, 'pt-br-x-voz');
       expect(fakes.tts.applied.last.voiceLocale, 'pt-BR');
 
+      await tester.scrollUntilVisible(find.textContaining('Velocidade:'), -100);
+      await tester.pumpAndSettle();
       await tester.drag(find.byType(Slider).first, const Offset(300, 0));
       await tester.pumpAndSettle();
       expect(fakes.tts.applied.last.speechRate, greaterThan(AppSettings.defaultSpeechRate));

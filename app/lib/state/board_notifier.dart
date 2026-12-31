@@ -10,7 +10,8 @@ import 'package:saca/providers.dart';
 /// Categorias e imagens da prancha.
 ///
 /// Funciona sem internet: abre na hora com a última cópia salva no aparelho
-/// e atualiza da API em segundo plano. Sem cópia salva, espera a API.
+/// ou, na primeira vez, com a prancha básica embutida no app, e atualiza da API
+/// em segundo plano.
 /// Recarrega sozinho quando alguém entra ou sai (as imagens pessoais mudam).
 /// Os métodos lançam `AppException` com a mensagem para o usuário.
 final boardProvider = AsyncNotifierProvider<BoardNotifier, Board>(BoardNotifier.new, retry: (_, _) => null);
@@ -26,18 +27,28 @@ class BoardNotifier extends AsyncNotifier<Board> {
     final generation = ++_generation;
     _userId = ref.watch(authProvider.select((auth) => auth.value?.id));
 
-    final cached = await ref.read(boardCacheProvider).readAsync(_userId);
-    if (cached == null) return Board(categories: await _fetchAsync());
+    final saved = await ref.read(boardCacheProvider).readAsync(_userId) ?? await ref.read(bundledBoardProvider).readAsync();
+    if (saved == null) return Board(categories: await _fetchAsync());
 
     unawaited(_refreshInBackgroundAsync(generation));
-    return Board(categories: cached, isFromCache: true);
+    return Board(categories: saved, isFromCache: true);
   }
 
-  /// Busca na API e atualiza a cópia salva. Lança `AppException` se falhar.
+  /// Busca na API, atualiza a cópia salva e guarda as imagens no aparelho em
+  /// segundo plano. Lança `AppException` se a busca falhar.
   Future<List<Category>> _fetchAsync() async {
     final userId = _userId;
+    final generation = _generation;
     final categories = await ref.read(categoryRepositoryProvider).getAll();
     await ref.read(boardCacheProvider).writeAsync(userId, categories);
+    // Alguém entrou ou saiu durante a busca: estas imagens não são mais as da tela
+    if (ref.mounted && generation == _generation) {
+      final urls = [
+        for (final category in categories)
+          for (final image in category.images) image.url,
+      ];
+      unawaited(ref.read(imageCacheServiceProvider).downloadAllAsync(urls));
+    }
     return categories;
   }
 
@@ -46,7 +57,7 @@ class BoardNotifier extends AsyncNotifier<Board> {
       final categories = await _fetchAsync();
       if (ref.mounted && generation == _generation) _setCategories(categories);
     } catch (_) {
-      // Sem internet: continua mostrando a cópia salva (`isFromCache`).
+      // Sem internet: continua mostrando o que já está no aparelho (`isFromCache`).
     }
   }
 

@@ -5,9 +5,23 @@ import 'package:material_ui/material_ui.dart';
 /// Imagens da prancha guardadas em disco, para continuarem aparecendo sem
 /// internet. Ficam até um ano sem uso antes de serem apagadas.
 class ImageCacheService {
-  static final _cacheManager = CacheManager(Config('sacaImages', stalePeriod: const Duration(days: 365), maxNrOfCacheObjects: 2000));
+  static final _defaultCacheManager = CacheManager(Config('sacaImages', stalePeriod: const Duration(days: 365), maxNrOfCacheObjects: 2000));
 
-  ImageProvider imageFor(String url) => CachedNetworkImageProvider(url, cacheKey: cacheKeyOf(url), cacheManager: _cacheManager);
+  final BaseCacheManager _cacheManager;
+
+  /// [cacheManager] troca o cache em disco (testes).
+  ImageCacheService({BaseCacheManager? cacheManager}) : _cacheManager = cacheManager ?? _defaultCacheManager;
+
+  /// Início do endereço das imagens embutidas no app (`asset:assets/board/sim.png`).
+  static const _assetScheme = 'asset:';
+
+  /// Muda a cada [clearAsync], para um download em andamento não trazer de volta
+  /// a foto de quem acabou de sair da conta.
+  int _clears = 0;
+
+  ImageProvider imageFor(String url) => url.startsWith(_assetScheme)
+      ? AssetImage(url.substring(_assetScheme.length))
+      : CachedNetworkImageProvider(url, cacheKey: cacheKeyOf(url), cacheManager: _cacheManager);
 
   /// Host do S3 com a região (`.s3.us-east-1.amazonaws.com`).
   static final _regionalHost = RegExp(r'^(https?://[^/]+\.s3)[.-][a-z0-9-]+(\.amazonaws\.com/)');
@@ -26,7 +40,26 @@ class ImageCacheService {
     return url.substring(0, query).replaceFirstMapped(_regionalHost, (host) => '${host[1]}${host[2]}');
   }
 
+  /// Baixa as imagens que ainda não estão no aparelho, uma de cada vez.
+  ///
+  /// A grade só carrega as imagens que aparecem na tela; sem isto, as que ninguém
+  /// chegou a ver não abririam sem internet. Uma falha não impede as outras, e o
+  /// que faltar é baixado na próxima atualização da prancha.
+  Future<void> downloadAllAsync(Iterable<String> urls) async {
+    final clears = _clears;
+    for (final url in urls) {
+      if (clears != _clears) return;
+      if (url.startsWith(_assetScheme)) continue;
+      final key = cacheKeyOf(url);
+      try {
+        if (await _cacheManager.getFileFromCache(key) == null) await _cacheManager.downloadFile(url, key: key);
+        if (clears != _clears) await _cacheManager.removeFile(key);
+      } catch (_) {}
+    }
+  }
+
   Future<void> clearAsync() async {
+    _clears++;
     try {
       await _cacheManager.emptyCache();
     } catch (_) {}

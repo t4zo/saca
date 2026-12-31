@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -131,7 +132,61 @@ void main() {
     subscription.close();
   });
 
-  test('erro ao carregar (sem cópia salva) fica no estado, sem novas tentativas', () async {
+  group('primeira abertura', () {
+    setUp(() {
+      fakes.bundledBoard.categories = const [
+        Category(
+          id: 6,
+          name: 'Social',
+          images: [ImageItem(id: 25, categoryId: 6, userId: null, name: 'Sim', url: 'asset:assets/board/sim.png')],
+        ),
+      ];
+    });
+
+    test('sem internet, fica com a prancha embutida e tenta a API de novo ao atualizar', () async {
+      fakes.categories.fail = true;
+      final subscription = container.listen(boardProvider, (_, _) {});
+
+      expect((await container.read(boardProvider.future)).images().single.name, 'Sim');
+      await settle();
+      expect(container.read(boardProvider).value!.isFromCache, isTrue);
+      expect(fakes.boardCache.saved, isEmpty, reason: 'a prancha embutida não vira a cópia salva');
+
+      fakes.categories.fail = false;
+      await container.read(boardProvider.notifier).refresh();
+      expect(container.read(boardProvider).value!.images().single.name, 'água');
+      expect(container.read(boardProvider).value!.isFromCache, isFalse);
+      subscription.close();
+    });
+
+    test('com a rede lenta, não espera a API para mostrar a prancha', () async {
+      final gate = fakes.categories.gate = Completer();
+      final subscription = container.listen(boardProvider, (_, _) {});
+
+      final board = await container.read(boardProvider.future).timeout(const Duration(seconds: 1));
+      expect(board.images().single.name, 'Sim');
+
+      gate.complete();
+      await settle();
+      expect(container.read(boardProvider).value!.images().single.name, 'água');
+      subscription.close();
+    });
+  });
+
+  test('guarda no aparelho todas as imagens da prancha que veio da API', () async {
+    final subscription = container.listen(boardProvider, (_, _) {});
+    await container.read(boardProvider.future);
+    expect(fakes.imageCache.downloads, [
+      ['https://imagens.teste/agua.png'],
+    ]);
+
+    // Também quando a prancha chega em segundo plano ou ao puxar para atualizar
+    await container.read(boardProvider.notifier).refresh();
+    expect(fakes.imageCache.downloads, hasLength(2));
+    subscription.close();
+  });
+
+  test('erro ao carregar (sem cópia salva nem embutida) fica no estado, sem novas tentativas', () async {
     fakes.categories.fail = true;
     final subscription = container.listen(boardProvider, (_, _) {});
 

@@ -5,9 +5,26 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não publicado]
 
-## [0.4.2]
+## [0.4.3]
 
-Build 44.
+Build 45.
+
+### Adicionado
+- Prancha básica dentro do app: a primeira abertura já mostra 25 palavras na hora, mesmo sem internet.
+- Crédito dos símbolos da prancha nos Ajustes, em "Sobre".
+
+### Corrigido
+- Prancha offline completa: todas as imagens ficam guardadas no aparelho, e não só as que já tinham aparecido na tela.
+- Android 11 ou mais novo: o app declara que usa o motor de voz do aparelho. Sem isso, alguns aparelhos podiam ficar sem fala.
+
+### Na API (vale também para as versões já instaladas)
+- Palavras novas na prancha: Sim, Não, Água, Banheiro, Dor, Mais e Parar. "Podes Ajudar" virou "Pode ajudar?".
+- Símbolos novos e nítidos, com 600x600 pixels.
+- Conta nova já começa com a sessão de 30 dias. Antes, durava 12 horas.
+
+## [0.4.2] — 2026-12-25
+
+Build 44. Enviada para o teste interno da Google Play em 2026-12-25 (tag `app-v0.4.2`). Não foi enviada para a App Store.
 
 ### Alterado
 - As imagens guardadas no aparelho são reconhecidas mesmo quando o endereço delas vem com uma assinatura temporária. Prepara o app para as fotos deixarem de ter link público, sem perder a prancha offline.

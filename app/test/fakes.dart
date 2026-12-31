@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -14,6 +15,7 @@ import 'package:saca/data/repositories/category_repository.dart';
 import 'package:saca/data/repositories/image_repository.dart';
 import 'package:saca/providers.dart';
 import 'package:saca/services/board_cache.dart';
+import 'package:saca/services/bundled_board.dart';
 import 'package:saca/services/caregiver_pin_storage.dart';
 import 'package:saca/services/image_cache_service.dart';
 import 'package:saca/services/session_storage.dart';
@@ -48,8 +50,22 @@ class FakeBoardCache implements BoardCache {
   Future<void> deleteAsync(int? userId) async => saved.remove(userId);
 }
 
+/// `null`: sem prancha embutida, para os testes verem o erro da API.
+class FakeBundledBoard implements BundledBoard {
+  List<Category>? categories;
+
+  @override
+  Future<List<Category>?> readAsync() async => categories;
+}
+
 class FakeImageCacheService implements ImageCacheService {
   int clears = 0;
+
+  /// O que a prancha pediu para guardar no aparelho, uma lista por pedido.
+  final List<List<String>> downloads = [];
+
+  @override
+  Future<void> downloadAllAsync(Iterable<String> urls) async => downloads.add(urls.toList());
 
   @override
   ImageProvider imageFor(String url) => NetworkImage(url);
@@ -180,6 +196,9 @@ class FakeAuthRepository extends AuthRepository {
 class FakeCategoryRepository extends CategoryRepository {
   int calls = 0;
   bool fail = false;
+
+  /// Segura a resposta até completar, como numa rede lenta.
+  Completer<void>? gate;
   List<Category> categories = [
     const Category(
       id: 1,
@@ -193,6 +212,7 @@ class FakeCategoryRepository extends CategoryRepository {
   @override
   Future<List<Category>> getAll() async {
     calls++;
+    await gate?.future;
     if (fail) throw const AppException('Sem conexão com o servidor.');
     return categories;
   }
@@ -273,6 +293,7 @@ class Fakes {
   late final images = FakeImageRepository(categories);
   final tts = FakeTtsService();
   final boardCache = FakeBoardCache();
+  final bundledBoard = FakeBundledBoard();
   FakeImageCacheService imageCache = FakeImageCacheService();
   final pinStorage = FakeCaregiverPinStorage();
   final settingsStorage = SettingsStorage.memory();
@@ -284,6 +305,7 @@ class Fakes {
     imageRepositoryProvider.overrideWithValue(images),
     ttsServiceProvider.overrideWithValue(tts),
     boardCacheProvider.overrideWithValue(boardCache),
+    bundledBoardProvider.overrideWithValue(bundledBoard),
     imageCacheServiceProvider.overrideWithValue(imageCache),
     caregiverPinStorageProvider.overrideWithValue(pinStorage),
     settingsStorageProvider.overrideWithValue(settingsStorage),

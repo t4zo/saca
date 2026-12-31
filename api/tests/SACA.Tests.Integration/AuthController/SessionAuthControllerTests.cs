@@ -52,6 +52,24 @@ public class SessionAuthControllerTests : IAsyncLifetime
         session.RefreshTokenExpiresAt.Should().BeCloseTo(DateTimeOffset.UtcNow.AddHours(refreshHours), TimeSpan.FromMinutes(1));
     }
 
+    // Quem acabou de criar a conta não vê o "lembrar de mim": com a sessão curta, o
+    // app abria deslogado no dia seguinte, sem as fotos pessoais
+    [Fact]
+    public async Task SignUp_StartsLongSession()
+    {
+        var response = await _client.PostAsJsonAsync("v0/auth/signup", new SignUpRequest
+        {
+            UserName = "Conta Nova",
+            Email = $"{Guid.NewGuid():N}@saca.test",
+            Password = "sessao-longa-73",
+            ConfirmPassword = "sessao-longa-73",
+        });
+        var session = await response.Content.ReadFromJsonAsync<UserResponse>();
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        session.RefreshTokenExpiresAt.Should().BeCloseTo(DateTimeOffset.UtcNow.AddDays(30), TimeSpan.FromMinutes(1));
+    }
+
     [Fact]
     public async Task Refresh_RotatesTokens_AndNewAccessTokenWorks()
     {

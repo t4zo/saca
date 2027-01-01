@@ -38,6 +38,12 @@ Na primeira subida a API aplica as migrations, cria as roles e o usuário
 inicial e semeia as categorias e as imagens de exemplo. Se algum desses passos
 falhar, a aplicação não sobe e o log diz o motivo.
 
+A prancha compartilhada também é aplicada num banco que já existe, uma vez por
+versão: inclui as palavras novas e não mexe nas imagens atuais nem nas pessoais.
+Se o S3 falhar ou demorar mais de 20 segundos nessa hora, a API sobe com a
+prancha anterior e tenta de novo na próxima subida. Veja
+[docs/SIMBOLOS.md](../docs/SIMBOLOS.md).
+
 Para rodar fora do Docker, use `dotnet run --project src`, com um PostgreSQL
 acessível e as mesmas variáveis do `.env` exportadas.
 
@@ -108,7 +114,7 @@ anônimas.
 | Rota | Descrição |
 | --- | --- |
 | `POST /signin` (anônima) | `{ email, password, remember }`. Devolve o usuário, `token` (acesso) e `refreshToken`, com as datas de expiração. A conta é procurada só pelo e-mail. |
-| `POST /signup` (anônima) | `{ userName, email, password, confirmPassword }`. Cria o usuário (role `User`) e já devolve a sessão. O `userName` é o nome da pessoa: pode se repetir e aceita letras (com acento), números, espaços e os sinais `- . _ @ + '`. O e-mail é único. |
+| `POST /signup` (anônima) | `{ userName, email, password, confirmPassword }`. Cria o usuário (role `User`) e já devolve a sessão, com o "lembrar de mim" ligado. O `userName` é o nome da pessoa: pode se repetir e aceita letras (com acento), números, espaços e os sinais `- . _ @ + '`. O e-mail é único. |
 | `POST /refresh` (anônima) | `{ refreshToken }`. Troca por um novo par de tokens. Cada refresh token vale uma vez. Reapresentar um já usado (passada a tolerância de 30 s) revoga a sessão inteira. A troca é atômica: se a emissão do par novo falhar, o token antigo continua valendo. |
 | `POST /signout` (anônima) | `{ refreshToken }`. Encerra a sessão (204). |
 | `PUT /password` | `{ currentPassword, newPassword, refreshToken? }`. Troca a senha, encerra as sessões em todos os aparelhos e devolve uma sessão nova. Com o `refreshToken` da sessão atual, a nova mantém o "lembrar de mim". |

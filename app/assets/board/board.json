@@ -1,0 +1,57 @@
+[
+  {
+    "id": 2,
+    "name": "Pessoas",
+    "images": [
+      {"id": 1, "categoryId": 2, "userId": null, "name": "Eu", "url": "asset:assets/board/eu.png"},
+      {"id": 2, "categoryId": 2, "userId": null, "name": "Você", "url": "asset:assets/board/voce.png"},
+      {"id": 3, "categoryId": 2, "userId": null, "name": "Nós", "url": "asset:assets/board/nos.png"}
+    ]
+  },
+  {
+    "id": 3,
+    "name": "Verbo",
+    "images": [
+      {"id": 4, "categoryId": 3, "userId": null, "name": "Beber", "url": "asset:assets/board/beber.png"},
+      {"id": 5, "categoryId": 3, "userId": null, "name": "Comer", "url": "asset:assets/board/comer.png"},
+      {"id": 6, "categoryId": 3, "userId": null, "name": "Quero", "url": "asset:assets/board/quero.png"},
+      {"id": 20, "categoryId": 3, "userId": null, "name": "Parar", "url": "asset:assets/board/parar.png"}
+    ]
+  },
+  {
+    "id": 4,
+    "name": "Substantivos",
+    "images": [
+      {"id": 7, "categoryId": 4, "userId": null, "name": "Bolo", "url": "asset:assets/board/bolo.png"},
+      {"id": 8, "categoryId": 4, "userId": null, "name": "Fruta", "url": "asset:assets/board/fruta.png"},
+      {"id": 9, "categoryId": 4, "userId": null, "name": "Leite", "url": "asset:assets/board/leite.png"},
+      {"id": 10, "categoryId": 4, "userId": null, "name": "Sorvete", "url": "asset:assets/board/sorvete.png"},
+      {"id": 11, "categoryId": 4, "userId": null, "name": "Suco de Laranja", "url": "asset:assets/board/suco-de-laranja.png"},
+      {"id": 12, "categoryId": 4, "userId": null, "name": "Suco de Maçã", "url": "asset:assets/board/suco-de-maca.png"},
+      {"id": 21, "categoryId": 4, "userId": null, "name": "Água", "url": "asset:assets/board/agua.png"},
+      {"id": 22, "categoryId": 4, "userId": null, "name": "Banheiro", "url": "asset:assets/board/banheiro.png"},
+      {"id": 23, "categoryId": 4, "userId": null, "name": "Dor", "url": "asset:assets/board/dor.png"}
+    ]
+  },
+  {
+    "id": 5,
+    "name": "Adjetivos",
+    "images": [
+      {"id": 13, "categoryId": 5, "userId": null, "name": "Frio", "url": "asset:assets/board/frio.png"},
+      {"id": 14, "categoryId": 5, "userId": null, "name": "Gostoso", "url": "asset:assets/board/gostoso.png"},
+      {"id": 15, "categoryId": 5, "userId": null, "name": "Quente", "url": "asset:assets/board/quente.png"},
+      {"id": 24, "categoryId": 5, "userId": null, "name": "Mais", "url": "asset:assets/board/mais.png"}
+    ]
+  },
+  {
+    "id": 6,
+    "name": "Social",
+    "images": [
+      {"id": 16, "categoryId": 6, "userId": null, "name": "Oi", "url": "asset:assets/board/oi.png"},
+      {"id": 17, "categoryId": 6, "userId": null, "name": "Obrigado", "url": "asset:assets/board/obrigado.png"},
+      {"id": 18, "categoryId": 6, "userId": null, "name": "Pode ajudar?", "url": "asset:assets/board/pode-ajudar.png"},
+      {"id": 25, "categoryId": 6, "userId": null, "name": "Sim", "url": "asset:assets/board/sim.png"},
+      {"id": 26, "categoryId": 6, "userId": null, "name": "Não", "url": "asset:assets/board/nao.png"}
+    ]
+  }
+]

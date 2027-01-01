@@ -163,7 +163,9 @@ namespace SACA.Services
                 await transaction.CommitAsync();
             }
 
-            return await LogInAsync(signUpRequest.Email, signUpRequest.Password);
+            // Sessão longa: o cadastro não pergunta o "lembrar de mim", e com a curta
+            // (12 h) o app abria deslogado no dia seguinte, sem as fotos pessoais
+            return await LogInAsync(signUpRequest.Email, signUpRequest.Password, remember: true);
         }
 
         // A troca muda o security stamp (os tokens de acesso já emitidos deixam de

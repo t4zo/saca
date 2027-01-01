@@ -6,6 +6,7 @@ import 'package:saca/data/repositories/auth_repository.dart';
 import 'package:saca/data/repositories/category_repository.dart';
 import 'package:saca/data/repositories/image_repository.dart';
 import 'package:saca/services/board_cache.dart';
+import 'package:saca/services/bundled_board.dart';
 import 'package:saca/services/caregiver_pin_storage.dart';
 import 'package:saca/services/image_cache_service.dart';
 import 'package:saca/services/session_storage.dart';
@@ -42,6 +43,7 @@ final imageRepositoryProvider = Provider((ref) => ImageRepository(ref.watch(dioP
 final sessionStorageProvider = Provider((ref) => SessionStorage());
 final caregiverPinStorageProvider = Provider((ref) => CaregiverPinStorage());
 final boardCacheProvider = Provider((ref) => BoardCache());
+final bundledBoardProvider = Provider((ref) => BundledBoard());
 final imageCacheServiceProvider = Provider((ref) => ImageCacheService());
 
 /// Carregado antes do `runApp` (veja `main.dart`) e passado por override.

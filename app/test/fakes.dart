@@ -1,9 +1,13 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:flutter_riverpod/misc.dart';
+import 'package:file/memory.dart';
 import 'package:flutter/painting.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:flutter_riverpod/misc.dart';
+import 'package:flutter_test/flutter_test.dart' show Fake;
 import 'package:saca/core/app_exception.dart';
 import 'package:saca/data/models/app_settings.dart';
 import 'package:saca/data/models/category.dart';
@@ -14,6 +18,7 @@ import 'package:saca/data/repositories/category_repository.dart';
 import 'package:saca/data/repositories/image_repository.dart';
 import 'package:saca/providers.dart';
 import 'package:saca/services/board_cache.dart';
+import 'package:saca/services/bundled_board.dart';
 import 'package:saca/services/caregiver_pin_storage.dart';
 import 'package:saca/services/image_cache_service.dart';
 import 'package:saca/services/session_storage.dart';
@@ -25,6 +30,9 @@ const correctPassword = 'senha 123 ';
 class FakeSessionStorage extends SessionStorage {
   String? value;
 
+  /// Demora para apagar, como o armazenamento seguro de alguns aparelhos.
+  Duration deleteDelay = Duration.zero;
+
   @override
   Future<String?> readAsync() async => value;
 
@@ -32,7 +40,10 @@ class FakeSessionStorage extends SessionStorage {
   Future<void> writeAsync(String value) async => this.value = value;
 
   @override
-  Future<void> deleteAsync() async => value = null;
+  Future<void> deleteAsync() async {
+    if (deleteDelay > Duration.zero) await Future<void>.delayed(deleteDelay);
+    value = null;
+  }
 }
 
 class FakeBoardCache implements BoardCache {
@@ -48,8 +59,60 @@ class FakeBoardCache implements BoardCache {
   Future<void> deleteAsync(int? userId) async => saved.remove(userId);
 }
 
+/// `null`: sem prancha embutida, para os testes verem o erro da API.
+class FakeBundledBoard extends BundledBoard {
+  List<Category>? categories;
+
+  @override
+  Future<List<Category>?> readAsync() async => categories;
+}
+
+/// Cache de imagens em memória, no lugar do disco e da rede.
+class MemoryCacheManager extends Fake implements BaseCacheManager {
+  final Map<String, FileInfo> files = {};
+  final List<String> downloads = [];
+  final Set<String> unavailable = {};
+
+  /// Segura os downloads destas URLs até completar.
+  final Map<String, Completer<void>> gates = {};
+
+  /// Como no pacote: pedidos simultâneos da mesma chave usam o mesmo download.
+  final Map<String, Future<FileInfo>> _downloading = {};
+
+  @override
+  Future<FileInfo?> getFileFromCache(String key, {bool ignoreMemCache = false}) async => files[key];
+
+  @override
+  Future<FileInfo> downloadFile(String url, {String? key, Map<String, String>? authHeaders, bool force = false}) =>
+      _downloading[key ?? url] ??= _downloadAsync(url, key ?? url).whenComplete(() => unawaited(_downloading.remove(key ?? url)));
+
+  Future<FileInfo> _downloadAsync(String url, String key) async {
+    downloads.add(url);
+    await gates[url]?.future;
+    if (unavailable.contains(url)) throw Exception('sem conexão');
+    return files[key] = FileInfo(MemoryFileSystem().file('imagem.png'), FileSource.Online, DateTime(2030), url);
+  }
+
+  @override
+  Future<void> removeFile(String key) async => files.remove(key);
+
+  /// Como no disco, apaga aos poucos o que havia no começo.
+  @override
+  Future<void> emptyCache() async {
+    final keys = files.keys.toList();
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    keys.forEach(files.remove);
+  }
+}
+
 class FakeImageCacheService implements ImageCacheService {
   int clears = 0;
+
+  /// O que a prancha pediu para guardar no aparelho, uma lista por pedido.
+  final List<List<String>> downloads = [];
+
+  @override
+  Future<void> downloadAllAsync(Iterable<String> urls) async => downloads.add(urls.toList());
 
   @override
   ImageProvider imageFor(String url) => NetworkImage(url);
@@ -180,6 +243,9 @@ class FakeAuthRepository extends AuthRepository {
 class FakeCategoryRepository extends CategoryRepository {
   int calls = 0;
   bool fail = false;
+
+  /// Segura a resposta até completar, como numa rede lenta.
+  Completer<void>? gate;
   List<Category> categories = [
     const Category(
       id: 1,
@@ -193,6 +259,7 @@ class FakeCategoryRepository extends CategoryRepository {
   @override
   Future<List<Category>> getAll() async {
     calls++;
+    await gate?.future;
     if (fail) throw const AppException('Sem conexão com o servidor.');
     return categories;
   }
@@ -273,18 +340,23 @@ class Fakes {
   late final images = FakeImageRepository(categories);
   final tts = FakeTtsService();
   final boardCache = FakeBoardCache();
+  final bundledBoard = FakeBundledBoard();
   FakeImageCacheService imageCache = FakeImageCacheService();
   final pinStorage = FakeCaregiverPinStorage();
   final settingsStorage = SettingsStorage.memory();
 
-  List<Override> get overrides => [
+  List<Override> get overrides => overridesWith();
+
+  /// [imageCache] troca o dublê pelo serviço de verdade.
+  List<Override> overridesWith({ImageCacheService? imageCache}) => [
     sessionStorageProvider.overrideWithValue(storage),
     authRepositoryProvider.overrideWithValue(auth),
     categoryRepositoryProvider.overrideWithValue(categories),
     imageRepositoryProvider.overrideWithValue(images),
     ttsServiceProvider.overrideWithValue(tts),
     boardCacheProvider.overrideWithValue(boardCache),
-    imageCacheServiceProvider.overrideWithValue(imageCache),
+    bundledBoardProvider.overrideWithValue(bundledBoard),
+    imageCacheServiceProvider.overrideWithValue(imageCache ?? this.imageCache),
     caregiverPinStorageProvider.overrideWithValue(pinStorage),
     settingsStorageProvider.overrideWithValue(settingsStorage),
   ];

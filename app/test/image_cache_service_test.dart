@@ -1,5 +1,10 @@
+import 'dart:async';
+
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saca/services/image_cache_service.dart';
+
+import 'fakes.dart';
 
 void main() {
   const url = 'https://bucket.s3.amazonaws.com/users/7/agua.jpg';
@@ -36,5 +41,94 @@ void main() {
     expect(service.imageFor(signed('aaa')), service.imageFor(signed('bbb')));
     expect(service.imageFor(signed('aaa')), service.imageFor(url));
     expect(service.imageFor(signed('aaa')), isNot(service.imageFor('https://bucket.s3.amazonaws.com/users/7/pao.jpg')));
+  });
+
+  test('imagem embutida no app vem do próprio app, e não da internet', () {
+    expect(ImageCacheService().imageFor('asset:assets/board/sim.png'), const AssetImage('assets/board/sim.png'));
+  });
+
+  group('guardar a prancha inteira no aparelho', () {
+    late MemoryCacheManager cache;
+    late ImageCacheService service;
+
+    setUp(() {
+      cache = MemoryCacheManager();
+      service = ImageCacheService(cacheManager: cache, downloadLimit: const Duration(milliseconds: 50));
+    });
+
+    test('baixa só o que falta, com a mesma chave usada na tela', () async {
+      await service.downloadAllAsync([signed('aaa'), 'https://b/pao.png', 'asset:assets/board/sim.png']);
+      expect(cache.files.keys, [url, 'https://b/pao.png']);
+
+      await service.downloadAllAsync([signed('bbb'), 'https://b/pao.png', 'https://b/bolo.png']);
+      expect(cache.downloads, [signed('aaa'), 'https://b/pao.png', 'https://b/bolo.png']);
+    });
+
+    test('uma imagem que falha não impede as outras', () async {
+      cache.unavailable.add('https://b/pao.png');
+
+      await service.downloadAllAsync(['https://b/pao.png', 'https://b/bolo.png']);
+
+      expect(cache.files.keys, ['https://b/bolo.png']);
+    });
+
+    test('um download travado não impede os outros', () async {
+      cache.gates['https://b/presa.png'] = Completer();
+
+      await service.downloadAllAsync(['https://b/presa.png', 'https://b/bolo.png']);
+
+      expect(cache.files.keys, ['https://b/bolo.png']);
+    });
+
+    test('sair da conta no meio não deixa fotos no aparelho', () async {
+      final gate = cache.gates['https://b/foto.png'] = Completer();
+      final download = service.downloadAllAsync(['https://b/foto.png', 'https://b/outra.png']);
+      await pumpEventQueue();
+
+      await service.clearAsync();
+      gate.complete();
+      await download;
+
+      expect(cache.files, isEmpty);
+      expect(cache.downloads, ['https://b/foto.png']);
+    });
+
+    test('nem a foto de um download travado que só termina depois da saída', () async {
+      final gate = cache.gates['https://b/foto.png'] = Completer();
+      await service.downloadAllAsync(['https://b/foto.png']);
+
+      await service.clearAsync();
+      gate.complete();
+      await pumpEventQueue();
+
+      expect(cache.files, isEmpty);
+    });
+
+    test('sair da conta no meio não apaga a imagem que a prancha de visitante também usa', () async {
+      final gate = cache.gates['https://b/eu.png'] = Completer();
+      final old = service.downloadAllAsync(['https://b/eu.png']);
+      await pumpEventQueue();
+
+      await service.clearAsync();
+      final visitor = service.downloadAllAsync(['https://b/eu.png', 'https://b/bolo.png']);
+      await pumpEventQueue();
+      gate.complete();
+      await Future.wait([old, visitor]);
+      await pumpEventQueue();
+
+      expect(cache.files.keys, ['https://b/eu.png', 'https://b/bolo.png']);
+    });
+
+    test('a prancha de visitante espera a limpeza terminar para baixar', () async {
+      await service.downloadAllAsync(['https://b/eu.png']);
+
+      final clearing = service.clearAsync();
+      await Future.wait([
+        clearing,
+        service.downloadAllAsync(['https://b/eu.png']),
+      ]);
+
+      expect(cache.files.keys, ['https://b/eu.png']);
+    });
   });
 }

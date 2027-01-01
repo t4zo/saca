@@ -24,7 +24,7 @@ namespace SACA.Extensions
             var s3Service = scope.ServiceProvider.GetRequiredService<IS3Service>();
 
             await new CategoriesSeed(context).LoadAsync();
-            await new ImagesSeed(context, s3Service).LoadAsync();
+            await new ImagesSeed(context, s3Service, scope.ServiceProvider.GetRequiredService<ILogger<ImagesSeed>>()).LoadAsync();
 
             return app;
         }

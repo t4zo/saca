@@ -7,7 +7,7 @@ import 'package:saca/services/tts_service.dart';
 import 'package:saca/ui/caregiver/caregiver_gate.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// Aba "Ajustes": prancha, voz, PIN do cuidador e privacidade.
+/// Aba "Ajustes": prancha, voz, PIN do cuidador, privacidade e créditos.
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
 
@@ -89,16 +89,23 @@ class SettingsPage extends ConsumerWidget {
             onChanged: (value) => value ? _createPinAsync(context, ref) : ref.read(caregiverPinProvider.notifier).clearPin(),
           ),
           if (hasPin) ListTile(leading: const Icon(Icons.pin_outlined), title: const Text('Trocar PIN'), onTap: () => _createPinAsync(context, ref)),
-          if (Environment.privacyPolicyUrl.isNotEmpty) ...[
-            const Divider(),
-            const _SectionTitle('Sobre'),
+          const Divider(),
+          const _SectionTitle('Sobre'),
+          if (Environment.privacyPolicyUrl.isNotEmpty)
             ListTile(
               leading: const Icon(Icons.privacy_tip_outlined),
               title: const Text('Política de privacidade'),
               trailing: const Icon(Icons.open_in_new),
               onTap: () => launchUrl(Uri.parse(Environment.privacyPolicyUrl), mode: LaunchMode.externalApplication),
             ),
-          ],
+          // A licença dos símbolos pede o crédito (veja docs/SIMBOLOS.md)
+          ListTile(
+            leading: const Icon(Icons.image_outlined),
+            title: const Text('Símbolos da prancha'),
+            subtitle: const Text('Adaptados de Mulberry Symbols, de Steve Lee, e OpenMoji. Licença CC BY-SA 4.0.'),
+            trailing: const Icon(Icons.open_in_new),
+            onTap: () => launchUrl(Uri.parse('https://github.com/t4zo/saca/blob/main/docs/SIMBOLOS.md'), mode: LaunchMode.externalApplication),
+          ),
         ],
       ),
     );

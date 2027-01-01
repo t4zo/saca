@@ -4,7 +4,7 @@
 
 App Flutter de Comunicação Alternativa e Aumentativa: uma prancha de imagens que fala o nome de cada imagem ao toque.
 
-- Funciona sem internet, com a última versão da prancha salva no aparelho.
+- Funciona sem internet, com a última versão da prancha salva no aparelho. Na primeira abertura, usa uma prancha básica que já vem no app (veja [docs/SIMBOLOS.md](../docs/SIMBOLOS.md)).
 - Monta frases tocando em várias imagens.
 - Tem voz, velocidade e tamanho das imagens ajustáveis.
 - O modo edição pode ser protegido por um PIN do cuidador.

@@ -9,6 +9,7 @@
     <EmbeddedResource Include="Data\EasyPasswords\Words.txt" />
     <EmbeddedResource Include="Data\Seed\Json\00Categories.json" />
     <EmbeddedResource Include="Data\Seed\Json\01Images.json" />
+    <EmbeddedResource Include="Data\Seed\Images\*.png" LogicalName="SACA.Data.Seed.Images.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Pages\privacidade.html" />
   </ItemGroup>
   <ItemGroup>

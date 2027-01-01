@@ -192,12 +192,13 @@ class AuthNotifier extends AsyncNotifier<User?> {
     _timer = null;
     final userId = _user?.id;
     _user = null;
+    // Começa antes de trocar o usuário: a troca carrega a prancha de visitante, que
+    // espera a limpeza terminar para guardar as imagens dela
+    final clearing = userId == null ? null : ref.read(imageCacheServiceProvider).clearAsync();
     state = const AsyncData(null);
     await _storage.deleteAsync();
-    if (userId != null) {
-      await ref.read(boardCacheProvider).deleteAsync(userId);
-      await ref.read(imageCacheServiceProvider).clearAsync();
-    }
+    if (userId != null) await ref.read(boardCacheProvider).deleteAsync(userId);
+    await clearing;
   }
 
   Future<void> _endRemoteSessionAsync(String refreshToken) async {

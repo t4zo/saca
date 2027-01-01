@@ -13,7 +13,8 @@ namespace SACA.Interfaces
         /// <summary>Envia uma imagem do usuário. Falhas do S3 propagam como exceção.</summary>
         Task<string> UploadUserFileAsync(byte[] content, string userId, DetectedImageFormat format, string originalName);
 
-        Task<string> UploadCommonSeedFileAsync(string base64Png, string keyName);
+        /// <summary>Envia uma imagem da prancha inicial, com endereço fixo dentro de shared/.</summary>
+        Task<string> UploadCommonSeedFileAsync(byte[] png, string path, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Remove o arquivo pela chave (ou pela URL antiga, se for deste bucket).

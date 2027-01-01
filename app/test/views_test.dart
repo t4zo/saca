@@ -13,6 +13,7 @@ import 'package:saca/ui/account/account_page.dart';
 import 'package:saca/ui/account/form_fields.dart';
 import 'package:saca/ui/app.dart';
 import 'package:saca/ui/board/board_page.dart';
+import 'package:saca/ui/board/image_form_sheet.dart';
 import 'package:saca/ui/home_shell.dart';
 import 'package:saca/ui/settings/settings_page.dart';
 
@@ -682,6 +683,46 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Editar'), findsNothing);
+    });
+  });
+
+  group('erro ao escolher a imagem', () {
+    const picker = MethodChannel('plugins.flutter.io/image_picker');
+
+    Future<void> pick(WidgetTester tester, String source, Future<Object?> Function() result) async {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(picker, (_) => result());
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(picker, null));
+      await tester.tap(find.bySemanticsLabel('Escolher imagem'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(source));
+      await tester.pumpAndSettle();
+    }
+
+    for (final (code, source, message) in const [
+      ('camera_access_denied', 'Câmera', 'O SACA está sem permissão para usar a câmera. Libere nos ajustes do aparelho ou escolha uma foto da galeria.'),
+      ('camera_access_restricted', 'Câmera', 'O SACA está sem permissão para usar a câmera. Libere nos ajustes do aparelho ou escolha uma foto da galeria.'),
+      ('no_available_camera', 'Câmera', 'Não há câmera disponível neste aparelho. Escolha uma foto da galeria.'),
+      ('photo_access_denied', 'Galeria', 'O SACA está sem permissão para ver suas fotos. Libere nos ajustes do aparelho.'),
+      ('photo_access_restricted', 'Galeria', 'O SACA está sem permissão para ver suas fotos. Libere nos ajustes do aparelho.'),
+      ('invalid_image', 'Galeria', 'Não foi possível usar esta imagem. Tente novamente.'),
+    ]) {
+      testWidgets('$code mostra o motivo', (tester) async {
+        await pumpPage(tester, const Scaffold(body: ImageFormSheet()), Fakes());
+
+        await pick(tester, source, () async => throw PlatformException(code: code));
+
+        expect(find.text(message), findsOneWidget);
+      });
+    }
+
+    testWidgets('depois do erro da câmera, a foto da galeria é aceita e o aviso some', (tester) async {
+      await pumpPage(tester, const Scaffold(body: ImageFormSheet()), Fakes());
+      await pick(tester, 'Câmera', () async => throw PlatformException(code: 'no_available_camera'));
+
+      await pick(tester, 'Galeria', () async => 'assets/images/logo.png');
+
+      expect(find.textContaining('Não há câmera'), findsNothing);
+      expect(find.byIcon(Icons.camera_alt), findsNothing);
     });
   });
 

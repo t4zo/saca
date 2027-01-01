@@ -16,6 +16,9 @@ Build 46. Precisa da API que aceita a categoria ao atualizar uma imagem.
 - Suas imagens podem ser editadas e removidas em qualquer categoria. Até a 0.4.3, uma foto fora de "Pessoal" aparece e fala, mas não abre para edição.
 - A câmera deixa de ser obrigatória para instalar o app. Tablets sem câmera, ou sem foco automático, podem encontrá-lo na Google Play e usar fotos da galeria.
 
+### Corrigido
+- Sem permissão para a câmera, ou num aparelho sem câmera, o formulário da imagem explica o motivo. Antes, nada acontecia.
+
 ## [0.4.3] — 2027-01-01
 
 Build 45. Publicada em produção na Google Play em 2027-01-01, depois do teste interno (tag `app-v0.4.3`). Não foi enviada para a App Store.

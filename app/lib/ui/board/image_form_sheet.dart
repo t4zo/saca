@@ -196,14 +196,26 @@ class _ImageFormSheetState extends ConsumerState<ImageFormSheet> {
     // última redução com mais qualidade. Pedir um tamanho também faz o Android
     // converter formatos que a API não aceita (HEIC); o iPhone sempre converte.
     const maxSize = ImageRepository.maxImageSize * 2.0;
-    final picked = await ImagePicker().pickImage(source: source, maxWidth: maxSize, maxHeight: maxSize);
-    if (picked == null || !mounted) return;
+    try {
+      final picked = await ImagePicker().pickImage(source: source, maxWidth: maxSize, maxHeight: maxSize);
+      if (picked == null || !mounted) return;
 
-    setState(() {
-      _file = File(picked.path);
-      _error = null;
-    });
+      setState(() {
+        _file = File(picked.path);
+        _error = null;
+      });
+    } on PlatformException catch (error) {
+      if (mounted) setState(() => _error = _pickErrorMessage(error.code));
+    }
   }
+
+  static String _pickErrorMessage(String code) => switch (code) {
+    'camera_access_denied' ||
+    'camera_access_restricted' => 'O SACA está sem permissão para usar a câmera. Libere nos ajustes do aparelho ou escolha uma foto da galeria.',
+    'no_available_camera' => 'Não há câmera disponível neste aparelho. Escolha uma foto da galeria.',
+    'photo_access_denied' || 'photo_access_restricted' => 'O SACA está sem permissão para ver suas fotos. Libere nos ajustes do aparelho.',
+    _ => 'Não foi possível usar esta imagem. Tente novamente.',
+  };
 
   Future<void> _saveAsync() async {
     if (!_form.currentState!.validate()) return;

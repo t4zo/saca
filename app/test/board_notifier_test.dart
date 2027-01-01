@@ -92,7 +92,7 @@ void main() {
     await container.read(boardProvider.future);
     final board = container.read(boardProvider.notifier);
 
-    await board.addImage(name: 'suco', file: File('suco.png'));
+    await board.addImage(name: 'suco', file: File('suco.png'), categoryId: 1);
     expect(fakes.images.calls, ['create:1:suco']);
     expect(fakes.categories.calls, 2);
 
@@ -112,6 +112,20 @@ void main() {
 
     expect(fakes.images.calls, ['update:1:suco:sem-arquivo']);
     expect((await container.read(boardProvider.future)).images().single.name, 'suco');
+    subscription.close();
+  });
+
+  test('adicionar e mover imagem usam a categoria escolhida', () async {
+    fakes.categories.categories = [...fakes.categories.categories, const Category(id: 3, name: 'Verbo', images: [])];
+    final subscription = container.listen(boardProvider, (_, _) {});
+    final image = (await container.read(boardProvider.future)).images().single;
+    final board = container.read(boardProvider.notifier);
+
+    await board.addImage(name: 'correr', file: File('correr.png'), categoryId: 3);
+    await board.updateImage(image, name: 'água', categoryId: 3);
+
+    expect(fakes.images.calls, ['create:3:correr', 'update:1:água:sem-arquivo:3']);
+    expect((await container.read(boardProvider.future)).images(categoryId: 3).single.name, 'água');
     subscription.close();
   });
 

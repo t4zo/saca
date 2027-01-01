@@ -5,6 +5,17 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não publicado]
 
+## [0.5.0]
+
+Build 46. Precisa da API que aceita a categoria ao atualizar uma imagem.
+
+### Adicionado
+- Categoria da imagem: ao adicionar ou editar uma foto, dá para escolher entre Pessoal, Pessoas, Verbo, Substantivos, Adjetivos e Social. A imagem nova já vem com a categoria do filtro aberto na prancha.
+
+### Alterado
+- Suas imagens podem ser editadas e removidas em qualquer categoria. Até a 0.4.3, uma foto fora de "Pessoal" aparece e fala, mas não abre para edição.
+- A câmera deixa de ser obrigatória para instalar o app. Tablets sem câmera, ou sem foco automático, podem encontrá-lo na Google Play e usar fotos da galeria.
+
 ## [0.4.3] — 2027-01-01
 
 Build 45. Publicada em produção na Google Play em 2027-01-01, depois do teste interno (tag `app-v0.4.3`). Não foi enviada para a App Store.

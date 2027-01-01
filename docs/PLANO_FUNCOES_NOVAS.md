@@ -1,13 +1,13 @@
 # Plano: categoria da imagem e voz própria
 
-> **Situação em 01/01/2027:** nada foi implementado. A categoria da imagem está definida. Na voz, falta decidir onde guardar as gravações (seção 5). Favoritos e ordem ficaram para depois (anexo).
+> **Situação em 01/01/2027:** a categoria da imagem e a câmera opcional estão prontas no código (0.5.0), ainda não publicadas. A voz própria não foi começada; as gravações ficarão no aparelho. Favoritos e ordem ficaram para depois (anexo).
 
 ## Resumo
 
 | Entrega | Versão do app | O que a pessoa ganha | Muda a API? |
 |---|---|---|---|
 | 1. Categoria da imagem | 0.5.0 | Escolher onde a foto entra (Pessoas, Verbo, Social…) e mudar depois | Sim, um acréscimo pequeno |
-| 2. Voz própria | 0.6.0 | Gravar a voz da família para cada imagem, no lugar da voz do aparelho | Depende de onde guardar; no mínimo, o texto da política |
+| 2. Voz própria | 0.6.0 | Gravar a voz da família para cada imagem, no lugar da voz do aparelho | Só o texto da política de privacidade |
 
 Cada entrega é um PR separado. A voz fica numa versão própria porque pede a permissão do microfone e mexe na fala, que é a função principal do app.
 
@@ -17,10 +17,10 @@ Cada entrega é um PR separado. A voz fica numa versão própria porque pede a p
 |---|---|
 | Categorias | Só as seis que existem. Criar categorias próprias fica fora por enquanto |
 | Favoritos e ordem | Não agora. O desenho está no anexo, para quando for a hora |
-| Onde guardar as gravações | **Em aberto.** A recomendação é começar no aparelho (seção 5) |
-| Gravar voz sem conta | **Em aberto.** A recomendação é permitir, se as gravações ficarem no aparelho |
+| Onde guardar as gravações | No aparelho. A AWS fica como segunda etapa, opcional (seção 5) |
+| Gravar voz sem conta | Sim, porque as gravações ficam no aparelho |
 
-## 2. Como funciona hoje
+## 2. Como funcionava até a 0.4.3
 
 - Toda foto nova vai para "Pessoal" (categoria 1), fixo em `BoardNotifier.addImage`. O app só deixa editar imagens dessa categoria (`ImageItem.isEditable`).
 - **A API já aceita qualquer categoria** ao criar uma imagem. Ao atualizar (`PUT /v0/images/{id}`), ela ignora a categoria.
@@ -65,7 +65,7 @@ Sem migration, sem campo novo na resposta e sem rota nova.
 
 **Cuidado:** a prancha embutida não tem "Pessoal" (só as categorias 2 a 6). Se ela for a que está na tela, o formulário precisa incluir "Pessoal" mesmo assim.
 
-**Testes:** categoria inicial conforme o filtro; trocar só a categoria envia só ela; foto em "Verbo" é editável; imagem compartilhada não é; formulário com a prancha embutida.
+**Testes:** categoria inicial conforme o filtro; trocar só a categoria não reenvia a foto; foto em "Verbo" é editável; imagem compartilhada não é; formulário com a prancha embutida.
 
 ### Versões já instaladas
 
@@ -106,8 +106,6 @@ No menu da imagem (modo edição), a opção "Gravar voz" abre:
 
 ### Parte técnica
 
-Com as gravações no aparelho, que é a recomendação:
-
 | Item | Escolha |
 |---|---|
 | Gravar | Pacote `record` 7.2.0. Android e iOS, compatível com o nosso Flutter 3.50 |
@@ -138,7 +136,7 @@ Com as gravações no aparelho, que é a recomendação:
 
 ### Privacidade e loja: o que fazer na hora de publicar
 
-Com as gravações no aparelho. Os passos seguem esta ordem:
+Os passos seguem esta ordem:
 
 1. **Política, antes do app.** Num PR da API, mudar `api/src/Pages/privacidade.html`: a data no topo; o microfone ao lado de "Câmera e fotos"; as gravações em "O que fica só no aparelho", com o backup do Android e como apagar. Atualizar também `docs/PRIVACIDADE_LOJAS.md`.
 2. **Merge do PR.** O deploy da API publica a página sozinho.
@@ -173,15 +171,15 @@ Com as gravações no aparelho. Os passos seguem esta ordem:
 
 **Custo:** o S3 cobra cerca de [US$ 0,023 por GB ao mês](https://aws.amazon.com/s3/pricing/). Mil contas com 30 gravações de 80 KB dão 2,4 GB, menos de US$ 0,10 por mês, fora a transferência. O custo não pesa na decisão; o que pesa é a privacidade e o trabalho.
 
-### Recomendação
+### Decisão (01/01/2027)
 
 **Começar no aparelho e deixar a AWS como segunda etapa, opcional.** A primeira versão já entrega a voz sem internet e sem conta, e nada dela é jogado fora se a AWS vier depois. Vale ir direto para a AWS se usar a mesma conta em dois aparelhos, como o do cuidador e o da criança, for o caso comum.
 
 ## 6. Ordem de execução
 
-- [ ] **PR 1 (API e app):** categoria da imagem e câmera opcional
+- [x] **PR 1 (API e app):** categoria da imagem e câmera opcional
 - [ ] Versão 0.5.0 (build 46): teste interno, teste no aparelho, produção
-- [ ] Decidir onde guardar as gravações
+- [x] Decidir onde guardar as gravações: no aparelho
 - [ ] **PR 2 (API):** política de privacidade com o microfone
 - [ ] **PR 3 (app):** voz própria
 - [ ] Versão 0.6.0 (build 47): passos de "Privacidade e loja"

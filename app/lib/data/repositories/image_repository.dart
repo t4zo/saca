@@ -30,11 +30,12 @@ class ImageRepository {
     );
   }
 
-  /// Atualiza o nome e, se houver [file], a imagem. Sem [file], só renomeia:
-  /// o arquivo atual não é reenviado nem recomprimido.
-  Future<ImageItem> update({required int id, required String name, File? file}) async {
+  /// Atualiza o nome e, se informados, a imagem e a categoria. Sem [file], o
+  /// arquivo atual não é reenviado nem recomprimido.
+  Future<ImageItem> update({required int id, required String name, File? file, int? categoryId}) async {
     final formData = FormData.fromMap({
       'name': name,
+      'categoryId': ?categoryId,
       if (file != null) ...{'file': await _toMultipartFile(name, file), ..._resize},
     });
 

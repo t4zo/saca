@@ -55,7 +55,8 @@ class _ImageFormSheetState extends ConsumerState<ImageFormSheet> {
     super.initState();
     _nameController.text = widget.image?.name ?? '';
 
-    final categories = ref.read(boardProvider).value?.categories ?? const <Category>[];
+    final board = ref.read(boardProvider).value;
+    final categories = board?.categories ?? const <Category>[];
     _categories = [
       // A prancha embutida, da primeira abertura sem internet, não tem esta
       if (!categories.any((category) => category.id == ImageItem.personalCategoryId))
@@ -63,9 +64,8 @@ class _ImageFormSheetState extends ConsumerState<ImageFormSheet> {
       ...categories,
     ];
 
-    // Imagem nova: a categoria do filtro aberto na prancha
-    final categoryId = widget.image?.categoryId ?? ref.read(selectedCategoryProvider);
-    _categoryId = _categories.any((category) => category.id == categoryId) ? categoryId! : ImageItem.personalCategoryId;
+    // Imagem nova: a categoria do filtro aberto na prancha ou, com "Todas", "Pessoal"
+    _categoryId = widget.image?.categoryId ?? board?.openFilter(ref.read(selectedCategoryProvider)) ?? ImageItem.personalCategoryId;
   }
 
   @override

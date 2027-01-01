@@ -10,7 +10,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 Build 46. Precisa da API que aceita a categoria ao atualizar uma imagem.
 
 ### Adicionado
-- Categoria da imagem: ao adicionar ou editar uma foto, dá para escolher entre Pessoal, Pessoas, Verbo, Substantivos, Adjetivos e Social. A imagem nova já vem com a categoria do filtro aberto na prancha.
+- Categoria da imagem: ao adicionar ou editar uma foto, dá para escolher entre Pessoal, Pessoas, Verbo, Substantivos, Adjetivos e Social. A imagem nova já vem com a categoria do filtro aberto na prancha ou, com "Todas", em Pessoal.
 
 ### Alterado
 - Suas imagens podem ser editadas e removidas em qualquer categoria. Até a 0.4.3, uma foto fora de "Pessoal" aparece e fala, mas não abre para edição.

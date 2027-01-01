@@ -583,6 +583,31 @@ void main() {
       expect(selected('Social').hitTestable(), findsOneWidget);
     });
 
+    testWidgets('se o filtro aberto fica vazio, a prancha volta para "Todas", e a imagem nova, para "Pessoal"', (tester) async {
+      final fakes = await pumpBoard(tester, [
+        ...categories(imageCategory: 3),
+        const Category(
+          id: 2,
+          name: 'Pessoas',
+          images: [ImageItem(id: 20, categoryId: 2, userId: null, name: 'Eu', url: 'https://imagens.teste/eu.png')],
+        ),
+      ]);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Verbo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('correr'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Remover'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 6)); // O "Desfazer" expira.
+      await tester.pumpAndSettle();
+      expect(fakes.images.calls, ['remove:1']);
+      expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Todas')).selected, isTrue);
+
+      await openNewImage(tester);
+
+      expect(selected('Pessoal').hitTestable(), findsOneWidget);
+    });
+
     testWidgets('oferece "Pessoal" mesmo com a prancha embutida, que não tem essa categoria', (tester) async {
       final fakes = Fakes()..storeSession();
       fakes.categories.fail = true;

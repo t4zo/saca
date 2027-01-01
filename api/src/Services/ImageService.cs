@@ -95,10 +95,23 @@ namespace SACA.Services
             // Busca pelo dono: uma imagem de outro usuário ou compartilhada é 404
             var image = await _imageRepository.GetAsync(userId, imageId) ?? throw ImageNotFound();
 
-            // Só o nome: não reenvia nem recomprime o arquivo
+            // Opcional: o app até a 0.4.3 não envia a categoria, e a imagem fica na atual.
+            // Conferida antes do upload, para não deixar arquivo órfão no S3
+            if (upload.CategoryId != 0)
+            {
+                image.CategoryId = (await GetCategoryAsync(upload.CategoryId)).Id;
+            }
+
+            // Só o nome ou a categoria: não reenvia nem recomprime o arquivo
             if (upload.File is null)
             {
-                image.Name = RequestedName(upload) ?? throw new BadRequestException("Envie um arquivo de imagem ou um novo nome");
+                var name = RequestedName(upload);
+                if (name is null && upload.CategoryId == 0)
+                {
+                    throw new BadRequestException("Envie um arquivo de imagem, um novo nome ou uma categoria");
+                }
+
+                image.Name = name ?? image.Name;
                 await _uow.SaveChangesAsync();
                 return ImageResponse.From(image).WithResolvedUrl(_urlResolver);
             }

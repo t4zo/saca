@@ -77,14 +77,14 @@ class BoardNotifier extends AsyncNotifier<Board> {
     if (ref.mounted && generation == _generation) _setCategories(categories);
   }
 
-  Future<void> addImage({required String name, required File file}) async {
-    await ref.read(imageRepositoryProvider).create(categoryId: ImageItem.personalCategoryId, name: name, file: file);
+  Future<void> addImage({required String name, required File file, required int categoryId}) async {
+    await ref.read(imageRepositoryProvider).create(categoryId: categoryId, name: name, file: file);
     await _reloadAfterChange();
   }
 
-  /// Sem [file], só renomeia.
-  Future<void> updateImage(ImageItem image, {required String name, File? file}) async {
-    await ref.read(imageRepositoryProvider).update(id: image.id, name: name, file: file);
+  /// Sem [file] e sem [categoryId], só renomeia.
+  Future<void> updateImage(ImageItem image, {required String name, File? file, int? categoryId}) async {
+    await ref.read(imageRepositoryProvider).update(id: image.id, name: name, file: file, categoryId: categoryId);
     await _reloadAfterChange();
   }
 

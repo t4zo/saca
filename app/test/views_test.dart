@@ -13,6 +13,7 @@ import 'package:saca/ui/account/account_page.dart';
 import 'package:saca/ui/account/form_fields.dart';
 import 'package:saca/ui/app.dart';
 import 'package:saca/ui/board/board_page.dart';
+import 'package:saca/ui/board/image_form_sheet.dart';
 import 'package:saca/ui/home_shell.dart';
 import 'package:saca/ui/settings/settings_page.dart';
 
@@ -526,6 +527,203 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('água'), findsOneWidget);
     expect(fakes.images.calls, isEmpty);
+  });
+
+  group('categoria da imagem', () {
+    final category = find.byType(DropdownButtonFormField<int>);
+
+    List<Category> categories({int imageCategory = 1, bool withPersonal = true}) => [
+      for (final (id, name) in const [(1, 'Pessoal'), (3, 'Verbo'), (6, 'Social')])
+        if (id != 1 || withPersonal)
+          Category(
+            id: id,
+            name: name,
+            images: [
+              if (id == imageCategory) ImageItem(id: 1, categoryId: id, userId: 1, name: 'correr', url: 'https://imagens.teste/1.png'),
+              if (id == 6) const ImageItem(id: 16, categoryId: 6, userId: null, name: 'Oi', url: 'https://imagens.teste/oi.png'),
+            ],
+          ),
+    ];
+
+    Future<Fakes> pumpBoard(WidgetTester tester, List<Category> categories) async {
+      final fakes = Fakes()..storeSession();
+      fakes.categories.categories = categories;
+      await pumpPage(tester, const BoardPage(), fakes);
+      await tester.tap(find.byTooltip('Editar prancha'));
+      await tester.pumpAndSettle();
+      return fakes;
+    }
+
+    Future<void> openNewImage(WidgetTester tester) async {
+      await tester.tap(find.text('Adicionar imagem'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> choose(WidgetTester tester, String name) async {
+      await tester.tap(category);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(name).last);
+      await tester.pumpAndSettle();
+    }
+
+    Finder selected(String name) => find.descendant(of: category, matching: find.text(name));
+
+    testWidgets('com "Todas", a imagem nova começa em "Pessoal"', (tester) async {
+      await pumpBoard(tester, categories());
+      await openNewImage(tester);
+
+      expect(selected('Pessoal').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('com um filtro aberto, a imagem nova começa na categoria dele', (tester) async {
+      await pumpBoard(tester, categories());
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Social'));
+      await tester.pumpAndSettle();
+      await openNewImage(tester);
+
+      expect(selected('Social').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('se o filtro aberto fica vazio, a prancha volta para "Todas", e a imagem nova, para "Pessoal"', (tester) async {
+      final fakes = await pumpBoard(tester, [
+        ...categories(imageCategory: 3),
+        const Category(
+          id: 2,
+          name: 'Pessoas',
+          images: [ImageItem(id: 20, categoryId: 2, userId: null, name: 'Eu', url: 'https://imagens.teste/eu.png')],
+        ),
+      ]);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Verbo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('correr'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Remover'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 6)); // O "Desfazer" expira.
+      await tester.pumpAndSettle();
+      expect(fakes.images.calls, ['remove:1']);
+      expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Todas')).selected, isTrue);
+
+      await openNewImage(tester);
+
+      expect(selected('Pessoal').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('oferece "Pessoal" mesmo com a prancha embutida, que não tem essa categoria', (tester) async {
+      final fakes = Fakes()..storeSession();
+      fakes.categories.fail = true;
+      fakes.bundledBoard.categories = categories(withPersonal: false, imageCategory: 0);
+      await pumpPage(tester, const BoardPage(), fakes);
+      await tester.tap(find.byTooltip('Editar prancha'));
+      await tester.pumpAndSettle();
+      await openNewImage(tester);
+
+      expect(selected('Pessoal').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('imagem nova vai para a categoria escolhida', (tester) async {
+      const picker = MethodChannel('plugins.flutter.io/image_picker');
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(picker, (_) async => 'assets/images/logo.png');
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(picker, null));
+      final fakes = await pumpBoard(tester, categories());
+      await openNewImage(tester);
+      await tester.tap(find.bySemanticsLabel('Escolher imagem'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Galeria'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextFormField, 'Nome da Imagem'), 'pular');
+      await choose(tester, 'Verbo');
+      await tester.tap(find.text('Salvar'));
+      await tester.pumpAndSettle();
+
+      expect(fakes.images.calls, ['create:3:pular']);
+    });
+
+    testWidgets('mover só a categoria, a partir de uma que não é "Pessoal"', (tester) async {
+      final fakes = await pumpBoard(tester, categories(imageCategory: 3));
+      await tester.tap(find.text('correr'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Editar'));
+      await tester.pumpAndSettle();
+      expect(selected('Verbo').hitTestable(), findsOneWidget);
+
+      await choose(tester, 'Social');
+      await tester.tap(find.text('Atualizar'));
+      await tester.pumpAndSettle();
+
+      expect(fakes.images.calls, ['update:1:correr:sem-arquivo:6']);
+      expect(find.text('correr'), findsOneWidget);
+    });
+
+    testWidgets('o formulário cabe na horizontal com o teclado aberto', (tester) async {
+      await pumpBoard(tester, categories());
+      await openNewImage(tester);
+      tester.view
+        ..physicalSize = const Size(640, 360)
+        ..devicePixelRatio = 1
+        ..viewInsets = const FakeViewPadding(bottom: 200);
+      addTearDown(tester.view.reset);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      await tester.ensureVisible(find.text('Salvar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Salvar').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('imagem compartilhada não abre o menu de edição, nem em "Pessoal"', (tester) async {
+      await pumpBoard(tester, [
+        const Category(
+          id: 1,
+          name: 'Pessoal',
+          images: [ImageItem(id: 30, categoryId: 1, userId: null, name: 'Oi', url: 'https://imagens.teste/oi.png')],
+        ),
+      ]);
+      await tester.tap(find.text('Oi'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Editar'), findsNothing);
+    });
+  });
+
+  group('erro ao escolher a imagem', () {
+    const picker = MethodChannel('plugins.flutter.io/image_picker');
+
+    Future<void> pick(WidgetTester tester, String source, Future<Object?> Function() result) async {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(picker, (_) => result());
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(picker, null));
+      await tester.tap(find.bySemanticsLabel('Escolher imagem'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(source));
+      await tester.pumpAndSettle();
+    }
+
+    for (final (code, source, message) in const [
+      ('camera_access_denied', 'Câmera', 'O SACA está sem permissão para usar a câmera. Libere nos ajustes do aparelho ou escolha uma foto da galeria.'),
+      ('camera_access_restricted', 'Câmera', 'O SACA está sem permissão para usar a câmera. Libere nos ajustes do aparelho ou escolha uma foto da galeria.'),
+      ('no_available_camera', 'Câmera', 'Não há câmera disponível neste aparelho. Escolha uma foto da galeria.'),
+      ('photo_access_denied', 'Galeria', 'O SACA está sem permissão para ver suas fotos. Libere nos ajustes do aparelho.'),
+      ('photo_access_restricted', 'Galeria', 'O SACA está sem permissão para ver suas fotos. Libere nos ajustes do aparelho.'),
+      ('invalid_image', 'Galeria', 'Não foi possível usar esta imagem. Tente novamente.'),
+    ]) {
+      testWidgets('$code mostra o motivo', (tester) async {
+        await pumpPage(tester, const Scaffold(body: ImageFormSheet()), Fakes());
+
+        await pick(tester, source, () async => throw PlatformException(code: code));
+
+        expect(find.text(message), findsOneWidget);
+      });
+    }
+
+    testWidgets('depois do erro da câmera, a foto da galeria é aceita e o aviso some', (tester) async {
+      await pumpPage(tester, const Scaffold(body: ImageFormSheet()), Fakes());
+      await pick(tester, 'Câmera', () async => throw PlatformException(code: 'no_available_camera'));
+
+      await pick(tester, 'Galeria', () async => 'assets/images/logo.png');
+
+      expect(find.textContaining('Não há câmera'), findsNothing);
+      expect(find.byIcon(Icons.camera_alt), findsNothing);
+    });
   });
 
   group('editar imagem pessoal', () {

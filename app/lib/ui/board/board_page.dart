@@ -87,8 +87,7 @@ class _BoardContent extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final categories = board.visibleCategories;
-    var selected = ref.watch(selectedCategoryProvider);
-    if (!categories.any((category) => category.id == selected)) selected = null;
+    final selected = board.openFilter(ref.watch(selectedCategoryProvider));
     final images = board.images(categoryId: selected);
 
     return Column(

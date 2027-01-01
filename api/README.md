@@ -142,7 +142,7 @@ senha.
 | `GET /v0/images` | Imagens do usuário. Aceita paginação. |
 | `GET /v0/images/{id}` | Uma imagem do usuário. |
 | `POST /v0/images` | Envia uma imagem (`multipart/form-data`): `file`, `categoryId` e, opcionais, `name` (sem ele, vale o nome do arquivo), `resizeWidth`, `resizeHeight` e `compress`. |
-| `PUT /v0/images/{id}` | Atualiza uma imagem do usuário. Mesmo formulário, com `file` opcional: só com `name`, a imagem é renomeada sem reenviar o arquivo. |
+| `PUT /v0/images/{id}` | Atualiza uma imagem do usuário. Mesmo formulário, com tudo opcional: sem `file`, só o nome e a categoria mudam, sem reenviar o arquivo; sem `categoryId`, a imagem continua na categoria atual. |
 | `DELETE /v0/images/{id}` | Remove uma imagem do usuário. |
 | `POST /v0/images/superuser` | Envia uma imagem compartilhada (Superuser). |
 | `DELETE /v0/images/superuser/{id}` | Remove qualquer imagem (Superuser). |

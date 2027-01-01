@@ -278,11 +278,19 @@ class FakeImageRepository extends ImageRepository {
   }
 
   @override
-  Future<ImageItem> update({required int id, required String name, File? file}) async {
-    calls.add('update:$id:$name:${file == null ? 'sem-arquivo' : 'com-arquivo'}');
-    // Como a API: o novo nome aparece na próxima busca de categorias.
+  Future<ImageItem> update({required int id, required String name, File? file, int? categoryId}) async {
+    calls.add(['update', id, name, file == null ? 'sem-arquivo' : 'com-arquivo', ?categoryId].join(':'));
+    // Como a API: a mudança aparece na próxima busca de categorias.
     final repository = categories;
-    if (repository != null) {
+    final current = repository?.categories.expand((category) => category.images).where((image) => image.id == id).firstOrNull;
+    final updated = ImageItem(
+      id: id,
+      categoryId: categoryId ?? current?.categoryId ?? ImageItem.personalCategoryId,
+      userId: 1,
+      name: name,
+      url: current?.url ?? 'https://imagens.teste/$id.png',
+    );
+    if (repository != null && current != null) {
       repository.categories = [
         for (final category in repository.categories)
           Category(
@@ -290,12 +298,13 @@ class FakeImageRepository extends ImageRepository {
             name: category.name,
             images: [
               for (final image in category.images)
-                image.id == id ? ImageItem(id: id, categoryId: image.categoryId, userId: image.userId, name: name, url: image.url) : image,
+                if (image.id != id) image else if (category.id == updated.categoryId) updated,
+              if (category.id == updated.categoryId && category.id != current.categoryId) updated,
             ],
           ),
       ];
     }
-    return ImageItem(id: id, categoryId: ImageItem.personalCategoryId, userId: 1, name: name, url: 'https://imagens.teste/$id.png');
+    return updated;
   }
 
   @override

@@ -6,7 +6,9 @@ using SACA.Entities.Requests;
 using SACA.Entities.Responses;
 using SACA.Tests.Integration.AuthController;
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -126,6 +128,97 @@ public class UpdateImageControllerTests : IAsyncLifetime
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         updated.Name.Should().Be("Maçã é ótima");
+    }
+
+    [Theory]
+    [InlineData(1, 19)]
+    public async Task Should_ChangeOnlyTheCategory(int userId, int imageId)
+    {
+        var image = await SignInAndGetImageAsync(userId, imageId);
+        var category = OtherCategoryThan(image);
+
+        var response = await _client.PutAsync($"v0/Images/{imageId}", Form(("categoryId", $"{category}")));
+        var updated = await response.Content.ReadFromJsonAsync<ImageResponse>();
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        updated.Should().Be(image with { CategoryId = category });
+
+        // A prancha mostra a imagem na categoria nova, e só nela
+        var board = await _client.GetFromJsonAsync<List<CategoryResponse>>("v0/Categories");
+        board.Where(c => c.Images.Any(i => i.Id == imageId)).Select(c => c.Id).Should().Equal(category);
+    }
+
+    [Theory]
+    [InlineData(1, 19)]
+    public async Task Should_ChangeCategory_TogetherWithNameAndFile(int userId, int imageId)
+    {
+        var image = await SignInAndGetImageAsync(userId, imageId);
+        var category = OtherCategoryThan(image);
+
+        var bytes = await File.ReadAllBytesAsync(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "gato.jpg"));
+        using var formData = Form(("name", "Correr"), ("categoryId", $"{category}"));
+        formData.Add(new ByteArrayContent(bytes), "file", "gato.jpg");
+
+        var response = await _client.PutAsync($"v0/Images/{imageId}", formData);
+        var updated = await response.Content.ReadFromJsonAsync<ImageResponse>();
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        updated.Name.Should().Be("Correr");
+        updated.CategoryId.Should().Be(category);
+        updated.Url.Should().NotBe(image.Url);
+    }
+
+    // O app até a 0.4.3 não envia a categoria ao atualizar
+    [Theory]
+    [InlineData(1, 19)]
+    public async Task Should_KeepTheCategory_WhenItIsNotSent(int userId, int imageId)
+    {
+        var image = await SignInAndGetImageAsync(userId, imageId);
+        var category = OtherCategoryThan(image);
+        (await _client.PutAsync($"v0/Images/{imageId}", Form(("categoryId", $"{category}")))).EnsureSuccessStatusCode();
+
+        var response = await _client.PutAsync($"v0/Images/{imageId}", Form(("name", "Gato renomeado")));
+        var updated = await response.Content.ReadFromJsonAsync<ImageResponse>();
+
+        updated.Name.Should().Be("Gato renomeado");
+        updated.CategoryId.Should().Be(category);
+    }
+
+    [Theory]
+    [InlineData(1, 19)]
+    public async Task Should_ReturnBadRequest_AndChangeNothing_WhenCategoryDoesNotExist(int userId, int imageId)
+    {
+        var image = await SignInAndGetImageAsync(userId, imageId);
+
+        var response = await _client.PutAsync($"v0/Images/{imageId}", Form(("name", "Outro"), ("categoryId", "9999")));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("Categoria n");
+        (await _client.GetFromJsonAsync<ImageResponse>($"v0/Images/{imageId}")).Should().Be(image);
+    }
+
+    [Theory]
+    [InlineData(1, 19, 1)]
+    public async Task Should_ReturnNotFound_WhenMovingASharedImage(int userId, int ownImageId, int sharedImageId)
+    {
+        await SignInAndGetImageAsync(userId, ownImageId);
+
+        var response = await _client.PutAsync($"v0/Images/{sharedImageId}", Form(("categoryId", "1")));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    private static int OtherCategoryThan(ImageResponse image) => image.CategoryId == 3 ? 6 : 3;
+
+    private static MultipartFormDataContent Form(params (string Name, string Value)[] fields)
+    {
+        var formData = new MultipartFormDataContent();
+        foreach (var (name, value) in fields)
+        {
+            formData.Add(new StringContent(value), name);
+        }
+
+        return formData;
     }
 
     private async Task<ImageResponse> SignInAndGetImageAsync(int userId, int imageId)

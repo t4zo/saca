@@ -229,6 +229,18 @@ void main() {
     expect(withToken(), isFalse);
   });
 
+  test('ImageRepository: só envia a categoria ao atualizar quando ela muda', () async {
+    final adapter = FakeAdapter(200, {'id': 7, 'categoryId': 3, 'userId': 1, 'name': 'correr', 'url': 'https://imagens.teste/7.png'});
+    final repository = ImageRepository(Dio()..httpClientAdapter = adapter);
+    Map<String, String> sent() => Map.fromEntries((adapter.lastRequest!.data as FormData).fields);
+
+    await repository.update(id: 7, name: 'correr');
+    expect(sent(), {'name': 'correr'});
+
+    await repository.update(id: 7, name: 'correr', categoryId: 3);
+    expect(sent(), {'name': 'correr', 'categoryId': '3'});
+  });
+
   test('sendRequest aceita qualquer 2xx (signout responde 204)', () async {
     final dio = Dio()..httpClientAdapter = FakeAdapter(204);
     await sendRequest(() => dio.post('https://api.teste/auth/signout'), (_) {}, fallback: 'Falhou');

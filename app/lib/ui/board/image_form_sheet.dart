@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saca/core/app_exception.dart';
+import 'package:saca/data/models/category.dart';
 import 'package:saca/data/models/image_item.dart';
 import 'package:saca/data/repositories/image_repository.dart';
 import 'package:saca/providers.dart';
@@ -39,6 +40,11 @@ class _ImageFormSheetState extends ConsumerState<ImageFormSheet> {
   /// Arquivo escolhido agora. Na edição, `null` mantém a imagem atual: ela
   /// não é baixada nem reenviada.
   File? _file;
+
+  /// Fixas enquanto o formulário está aberto, mesmo que a prancha atualize.
+  late final List<Category> _categories;
+  late int _categoryId;
+
   bool _saving = false;
   String? _error;
 
@@ -48,6 +54,18 @@ class _ImageFormSheetState extends ConsumerState<ImageFormSheet> {
   void initState() {
     super.initState();
     _nameController.text = widget.image?.name ?? '';
+
+    final board = ref.read(boardProvider).value;
+    final categories = board?.categories ?? const <Category>[];
+    _categories = [
+      // A prancha embutida, da primeira abertura sem internet, não tem esta
+      if (!categories.any((category) => category.id == ImageItem.personalCategoryId))
+        const Category(id: ImageItem.personalCategoryId, name: 'Pessoal', images: []),
+      ...categories,
+    ];
+
+    // Imagem nova: a categoria do filtro aberto na prancha ou, com "Todas", "Pessoal"
+    _categoryId = widget.image?.categoryId ?? board?.openFilter(ref.read(selectedCategoryProvider)) ?? ImageItem.personalCategoryId;
   }
 
   @override
@@ -64,7 +82,8 @@ class _ImageFormSheetState extends ConsumerState<ImageFormSheet> {
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(
-        child: Padding(
+        // Na horizontal, com o teclado aberto, o formulário não cabe inteiro
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -96,15 +115,27 @@ class _ImageFormSheetState extends ConsumerState<ImageFormSheet> {
                   Expanded(
                     child: Form(
                       key: _form,
-                      child: TextFormField(
-                        controller: _nameController,
-                        textInputAction: TextInputAction.done,
-                        autocorrect: false,
-                        // Mesmo limite da API, que cortaria o excesso
-                        inputFormatters: [LengthLimitingTextInputFormatter(ImageRepository.maxNameLength)],
-                        decoration: const InputDecoration(labelText: 'Nome da Imagem', border: OutlineInputBorder()),
-                        validator: (value) => (value == null || value.trim().isEmpty) ? 'Informe um nome' : null,
-                        onFieldSubmitted: (_) => _saveAsync(),
+                      child: Column(
+                        children: [
+                          TextFormField(
+                            controller: _nameController,
+                            textInputAction: TextInputAction.done,
+                            autocorrect: false,
+                            // Mesmo limite da API, que cortaria o excesso
+                            inputFormatters: [LengthLimitingTextInputFormatter(ImageRepository.maxNameLength)],
+                            decoration: const InputDecoration(labelText: 'Nome da Imagem', border: OutlineInputBorder()),
+                            validator: (value) => (value == null || value.trim().isEmpty) ? 'Informe um nome' : null,
+                            onFieldSubmitted: (_) => _saveAsync(),
+                          ),
+                          const SizedBox(height: 16),
+                          DropdownButtonFormField<int>(
+                            initialValue: _categoryId,
+                            isExpanded: true,
+                            decoration: const InputDecoration(labelText: 'Categoria', border: OutlineInputBorder()),
+                            items: [for (final category in _categories) DropdownMenuItem(value: category.id, child: Text(category.name))],
+                            onChanged: _saving ? null : (value) => setState(() => _categoryId = value!),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -165,14 +196,26 @@ class _ImageFormSheetState extends ConsumerState<ImageFormSheet> {
     // última redução com mais qualidade. Pedir um tamanho também faz o Android
     // converter formatos que a API não aceita (HEIC); o iPhone sempre converte.
     const maxSize = ImageRepository.maxImageSize * 2.0;
-    final picked = await ImagePicker().pickImage(source: source, maxWidth: maxSize, maxHeight: maxSize);
-    if (picked == null || !mounted) return;
+    try {
+      final picked = await ImagePicker().pickImage(source: source, maxWidth: maxSize, maxHeight: maxSize);
+      if (picked == null || !mounted) return;
 
-    setState(() {
-      _file = File(picked.path);
-      _error = null;
-    });
+      setState(() {
+        _file = File(picked.path);
+        _error = null;
+      });
+    } on PlatformException catch (error) {
+      if (mounted) setState(() => _error = _pickErrorMessage(error.code));
+    }
   }
+
+  static String _pickErrorMessage(String code) => switch (code) {
+    'camera_access_denied' ||
+    'camera_access_restricted' => 'O SACA está sem permissão para usar a câmera. Libere nos ajustes do aparelho ou escolha uma foto da galeria.',
+    'no_available_camera' => 'Não há câmera disponível neste aparelho. Escolha uma foto da galeria.',
+    'photo_access_denied' || 'photo_access_restricted' => 'O SACA está sem permissão para ver suas fotos. Libere nos ajustes do aparelho.',
+    _ => 'Não foi possível usar esta imagem. Tente novamente.',
+  };
 
   Future<void> _saveAsync() async {
     if (!_form.currentState!.validate()) return;
@@ -180,6 +223,7 @@ class _ImageFormSheetState extends ConsumerState<ImageFormSheet> {
     final image = widget.image;
     final file = _file;
     final name = _nameController.text.trim();
+    final categoryChanged = image != null && image.categoryId != _categoryId;
 
     if (image == null && file == null) {
       setState(() => _error = 'Escolha uma imagem antes de salvar.');
@@ -187,7 +231,7 @@ class _ImageFormSheetState extends ConsumerState<ImageFormSheet> {
     }
 
     // Nada mudou: não há o que enviar
-    if (image != null && file == null && name == image.name) {
+    if (image != null && file == null && name == image.name && !categoryChanged) {
       Navigator.of(context).pop();
       return;
     }
@@ -201,9 +245,9 @@ class _ImageFormSheetState extends ConsumerState<ImageFormSheet> {
 
     try {
       if (image != null) {
-        await board.updateImage(image, name: name, file: file);
+        await board.updateImage(image, name: name, file: file, categoryId: categoryChanged ? _categoryId : null);
       } else {
-        await board.addImage(name: name, file: file!);
+        await board.addImage(name: name, file: file!, categoryId: _categoryId);
       }
       if (mounted) Navigator.of(context).pop();
     } catch (error) {

@@ -28,6 +28,13 @@ class Board {
       if (category.images.any((image) => !hiddenImageIds.contains(image.id))) category,
   ];
 
+  /// O filtro aberto na tela: [categoryId], ou `null` ("Todas") quando a categoria
+  /// escolhida ficou sem imagens ou quando só há uma, e os filtros não aparecem.
+  int? openFilter(int? categoryId) {
+    final visible = visibleCategories;
+    return visible.length > 1 && visible.any((category) => category.id == categoryId) ? categoryId : null;
+  }
+
   Board copyWith({bool? isFromCache, Set<int>? hiddenImageIds}) =>
       Board(categories: categories, isFromCache: isFromCache ?? this.isFromCache, hiddenImageIds: hiddenImageIds ?? this.hiddenImageIds);
 }

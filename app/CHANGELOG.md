@@ -5,9 +5,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não publicado]
 
-## [0.4.3]
+## [0.4.3] — 2027-01-01
 
-Build 45.
+Build 45. Publicada em produção na Google Play em 2027-01-01, depois do teste interno (tag `app-v0.4.3`). Não foi enviada para a App Store.
 
 ### Adicionado
 - Prancha básica dentro do app: a primeira abertura já mostra 25 palavras na hora, mesmo sem internet.
